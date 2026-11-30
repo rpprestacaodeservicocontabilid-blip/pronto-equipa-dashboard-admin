@@ -53,8 +53,8 @@ const messages = {
     description: 'Managing platform reports requires the SUPER_ADMIN role.',
   },
   'ai-assistant': {
-    title: 'AI assistant access required',
-    description: 'Managing the platform assistant requires the SUPER_ADMIN role.',
+    title: $localize`:@@ai-assistant-ai-assistant-access-required:AI assistant access required`,
+    description: $localize`:@@ai-assistant-managing-the-platform-assistant-requires-the-super-admin-role:Managing the platform assistant requires the SUPER_ADMIN role.`,
   },
   audit: {
     title: 'Audit access required',
@@ -65,8 +65,8 @@ const messages = {
     description: 'Managing platform subscriptions requires the SUPER_ADMIN role.',
   },
   notifications: {
-    title: 'Notifications access required',
-    description: 'You need the platform notifications permission for this section.',
+    title: $localize`:@@notifications-access-required:Notifications access required`,
+    description: $localize`:@@notifications-access-required-description:You need the platform notifications permission for this section.`,
   },
   support: {
     title: 'Support access required',
@@ -79,16 +79,23 @@ const messages = {
   template: `<app-auth-form-frame [title]="message().title" [description]="message().description">
     @if (auth.claims(); as account) {
       <p class="mb-4 text-sm text-gray-600 dark:text-gray-400">
-        Signed in as account #{{ account.sub }}{{ auth.isPlatformAdmin() ? ' · Platform super-admin' : '' }}
+        <ng-container i18n="@@access-denied-signed-in-as">Signed in as account #{{ account.sub }}</ng-container>
+        @if (auth.isPlatformAdmin()) {
+          · <ng-container i18n="@@access-denied-platform-admin">Platform super-admin</ng-container>
+        }
       </p>
-      <a routerLink="/account/security" class="mb-5 block text-sm text-brand-500 dark:text-brand-400">Account security</a>
+      <a routerLink="/account/security" class="mb-5 block text-sm text-brand-500 dark:text-brand-400"><ng-container i18n="@@account-account-security">Account security</ng-container></a>
       @if (error()) { <p role="alert" class="mb-3 text-sm text-error-700 dark:text-error-400">{{ error() }}</p> }
       <button type="button" (click)="signOut()" [disabled]="busy()"
         class="h-11 w-full rounded-lg bg-brand-500 text-white hover:bg-brand-600 disabled:opacity-50 dark:hover:bg-brand-400">
-        {{ busy() ? 'Signing out…' : 'Sign in with another account' }}
+        @if (busy()) {
+          <ng-container i18n="@@access-denied-signing-out">Signing out…</ng-container>
+        } @else {
+          <ng-container i18n="@@access-denied-switch-account">Sign in with another account</ng-container>
+        }
       </button>
     } @else {
-      <a routerLink="/signin" [queryParams]="{ returnUrl: returnUrl() }" class="text-sm text-brand-600 dark:text-brand-400">Sign in</a>
+      <a routerLink="/signin" [queryParams]="{ returnUrl: returnUrl() }" class="text-sm text-brand-600 dark:text-brand-400" i18n="@@ui-w9nig3">Sign in</a>
     }
   </app-auth-form-frame>`,
 })
@@ -110,7 +117,9 @@ export class AccessDeniedComponent {
     this.busy.set(true);
     this.error.set('');
     try { await firstValueFrom(this.auth.logout(this.returnUrl())); }
-    catch (error) { this.error.set(apiErrorMessage(error)); }
+    catch (error) {
+      this.error.set(apiErrorMessage(error, () => $localize`:@@auth-message-12:The request could not be completed. Please try again.`));
+    }
     finally { this.busy.set(false); }
   }
 }

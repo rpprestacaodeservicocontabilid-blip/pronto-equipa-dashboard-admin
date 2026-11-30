@@ -1,5 +1,5 @@
 import { Component, DestroyRef, Input, OnInit, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, forkJoin, map, of } from 'rxjs';
@@ -26,7 +26,7 @@ const LINKS = [
 @Component({
   selector: 'app-organization-dashboard',
   standalone: true,
-  imports: [RouterLink, DatePipe, ComponentCardComponent],
+  imports: [RouterLink, DatePipe, DecimalPipe, ComponentCardComponent],
   templateUrl: './organization-dashboard.component.html',
 })
 export class OrganizationDashboardComponent implements OnInit {

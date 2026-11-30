@@ -8,6 +8,7 @@ import { ComponentCardComponent } from '../../shared/components/common/component
 import { PageBreadcrumbComponent } from '../../shared/components/common/page-breadcrumb/page-breadcrumb.component';
 import { AuthorizationAdminApi, SimulationResult, UserAccess } from './authorization-admin.api';
 import { AuthorizationRoleListComponent } from './authorization-role-list.component';
+import { authorizationScopeLabel, authorizationStatusLabel } from './authorization-labels';
 
 type Result = { kind: 'simulation'; result: SimulationResult } | { kind: 'access'; result: UserAccess };
 type Lookup = { userId: number; companyId?: number; permissionId?: number };
@@ -37,6 +38,11 @@ export class AuthorizationUserAccessComponent {
       : this.api.userAccess(params.userId, params.companyId).pipe(map(result => ({ kind: 'access' as const, result }))),
   });
   readonly errorMessage = apiErrorMessage;
+  readonly evaluatePermission = $localize`:@@authorization-evaluate-permission:Evaluate permission`;
+  readonly findAssignments = $localize`:@@authorization-find-assignments:Find assignments`;
+  readonly disabledAccount = $localize`:@@authorization-administratively-disabled:Administratively disabled`;
+  readonly scopeLabel = authorizationScopeLabel;
+  readonly statusLabel = authorizationStatusLabel;
 
   submit() {
     const userId = this.userId;

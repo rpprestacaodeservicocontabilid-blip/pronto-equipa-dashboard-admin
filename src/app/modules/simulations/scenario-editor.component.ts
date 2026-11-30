@@ -28,6 +28,15 @@ export class ScenarioEditorComponent implements OnChanges {
   protected readonly labels = scenarioTypes;
   protected readonly types = creatableTypes;
   protected readonly operations: Adjustment['operation'][] = ['SET', 'ADD', 'SUBTRACT', 'PERCENT_INCREASE', 'PERCENT_DECREASE'];
+  protected operationLabel(value: Adjustment['operation']) {
+    const labels: Record<Adjustment['operation'], string> = {
+      SET: $localize`:@@simulations-operation-set:Set value`, ADD: $localize`:@@simulations-operation-add:Add amount`,
+      SUBTRACT: $localize`:@@simulations-operation-subtract:Subtract amount`,
+      PERCENT_INCREASE: $localize`:@@simulations-operation-percent-increase:Increase by percentage`,
+      PERCENT_DECREASE: $localize`:@@simulations-operation-percent-decrease:Decrease by percentage`,
+    };
+    return labels[value];
+  }
   protected draft!: ScenarioDraft;
   protected selection = 'employees';
   protected employees = '';
@@ -56,7 +65,7 @@ export class ScenarioEditorComponent implements OnChanges {
     const included = this.selection === 'employees' || type === 'INDIVIDUAL_PAYROLL' ? employeeIds(this.employees) : [];
     const excluded = employeeIds(this.exclusions);
     if (name.trim().length < 2 || !period.startDate || !period.endDate || period.startDate > period.endDate) {
-      this.error = 'Enter a scenario name and a valid period.';
+      this.error = $localize`:@@simulations-error-scenario-name-period:Enter a scenario name and a valid period.`;
       return;
     }
     if ((type === 'INDIVIDUAL_PAYROLL' && included.length !== 1)
@@ -64,12 +73,12 @@ export class ScenarioEditorComponent implements OnChanges {
       || included.length > 500 || excluded.length > 500
       || [...included, ...excluded].some(id => !uuidPattern.test(id))
       || included.some(id => excluded.includes(id))) {
-      this.error = 'Enter valid worker IDs for the chosen scope. An individual scenario requires exactly one worker.';
+      this.error = $localize`:@@simulations-error-worker-ids-scope:Enter valid worker IDs for the chosen scope. An individual scenario requires exactly one worker.`;
       return;
     }
     if ((departmentId != null && (!Number.isInteger(departmentId) || departmentId < 1))
       || (baselinePayrollRunId && !uuidPattern.test(baselinePayrollRunId))) {
-      this.error = 'Check the department and baseline payroll identifiers.';
+      this.error = $localize`:@@simulations-error-department-baseline:Check the department and baseline payroll identifiers.`;
       return;
     }
 
@@ -82,7 +91,7 @@ export class ScenarioEditorComponent implements OnChanges {
       const effectiveTo = adjustment.effectiveTo || undefined;
       if (!/^[A-Z0-9_:-]{2,80}$/.test(componentCode) || value === null ||
         (employeeId && !uuidPattern.test(employeeId)) || (effectiveFrom && effectiveTo && effectiveFrom > effectiveTo)) {
-        this.error = 'Check each component code, amount or percentage, worker ID and effective dates.';
+        this.error = $localize`:@@simulations-error-adjustment-fields:Check each component code, amount or percentage, worker ID and effective dates.`;
         return;
       }
       adjustments.push({ componentCode, value, operation: adjustment.operation, employeeId, effectiveFrom, effectiveTo });

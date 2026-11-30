@@ -94,6 +94,49 @@ export interface AuditMetrics {
   storage: Record<string, unknown>;
 }
 
+const auditLabels: Readonly<Record<string, string>> = {
+  ACCESS: $localize`:@@audit-label-access:Access`,
+  ACTIVE: $localize`:@@audit-label-active:Active`,
+  ACTIVITY: $localize`:@@audit-label-activity:Activity`,
+  ADMINISTRATION: $localize`:@@audit-label-administration:Administration`,
+  AI_OPERATION: $localize`:@@audit-label-ai-operation:AI operation`,
+  ALERT: $localize`:@@audit-label-alert:Alert`,
+  AUTHORIZATION: $localize`:@@audit-label-authorization:Authorization`,
+  AUTOMATION: $localize`:@@audit-label-automation:Automation`,
+  CANCELLED: $localize`:@@audit-label-cancelled:Cancelled`,
+  COMPLETED: $localize`:@@audit-label-completed:Completed`,
+  COMPLIANCE: $localize`:@@audit-label-compliance:Compliance`,
+  CRITICAL: $localize`:@@audit-label-critical:Critical`,
+  DATA_CHANGE: $localize`:@@audit-label-data-change:Data change`,
+  DEAD: $localize`:@@audit-label-dead:Exhausted`,
+  DENIED: $localize`:@@audit-label-denied:Denied`,
+  DOCUMENT: $localize`:@@audit-label-document:Document`,
+  EVIDENCE: $localize`:@@audit-label-evidence:Evidence`,
+  EXPORT: $localize`:@@audit-label-export:Export`,
+  FAILED: $localize`:@@audit-label-failed:Failed`,
+  FAILURE: $localize`:@@audit-label-failure:Failure`,
+  FINANCIAL: $localize`:@@audit-label-financial:Financial`,
+  HIGH: $localize`:@@audit-label-high:High`,
+  INGESTION_FAILURE: $localize`:@@audit-label-ingestion-failure:Ingestion failure`,
+  INTEGRATION: $localize`:@@audit-label-integration:Integration`,
+  INVESTIGATION: $localize`:@@audit-label-investigation:Investigation`,
+  LEGAL_HOLD: $localize`:@@audit-label-legal-hold:Legal hold`,
+  LOW: $localize`:@@audit-label-low:Low`,
+  MEDIUM: $localize`:@@audit-label-medium:Medium`,
+  OPEN: $localize`:@@audit-label-open:Open`,
+  OUTBOX: $localize`:@@audit-label-outbox:Outbox`,
+  PARTIAL: $localize`:@@audit-label-partial:Partial`,
+  PAYROLL: $localize`:@@audit-label-payroll:Payroll`,
+  PENDING_APPROVAL: $localize`:@@audit-label-pending-approval:Pending approval`,
+  READY: $localize`:@@audit-label-ready:Ready`,
+  REJECTED: $localize`:@@audit-label-rejected:Rejected`,
+  RETENTION: $localize`:@@audit-label-retention:Retention`,
+  RETRY: $localize`:@@audit-label-retry:Retry`,
+  SECURITY: $localize`:@@audit-label-security:Security`,
+  SUCCESS: $localize`:@@audit-label-success:Success`,
+  VERIFIED: $localize`:@@audit-label-verified:Verified`,
+};
+
 export function auditLabel(value: string): string {
-  return value.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()).join(' ');
+  return auditLabels[value] ?? (value.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()).join(' '));
 }

@@ -2,7 +2,7 @@ import { Component, DestroyRef, EventEmitter, Input, Output, inject, signal } fr
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule, NgForm } from '@angular/forms';
 import { Observable } from 'rxjs';
-import { apiErrorMessage } from '../../../core/api/api-error';
+import { attendanceErrorMessage } from './attendance-error';
 import { ComponentCardComponent } from '../../../shared/components/common/component-card/component-card.component';
 import { UUID, UUID_PATTERN, dateKey } from '../domain/attendance-format';
 import { Employee, PUNCH_TYPES, PunchType } from '../domain/attendance.models';
@@ -20,10 +20,10 @@ export interface EditorRequest {
 }
 
 const TITLES: Record<EditorAction, string> = {
-  punch: 'Record a manual punch', calculate: 'Recalculate a workday', justify: 'Submit justification',
-  correct: 'Request correction', rectify: 'Request post-close rectification', period: 'Create a period',
-  approve: 'Approve request', reject: 'Reject request', return: 'Return for correction',
-  validate: 'Validate period', close: 'Close period and generate snapshot',
+  punch: $localize`:@@attendance-record-a-manual-punch:Record a manual punch`, calculate: $localize`:@@attendance-recalculate-a-workday:Recalculate a workday`, justify: $localize`:@@attendance-submit-justification:Submit justification`,
+  correct: $localize`:@@attendance-request-correction:Request correction`, rectify: $localize`:@@attendance-request-post-close-rectification:Request post-close rectification`, period: $localize`:@@attendance-create-a-period:Create a period`,
+  approve: $localize`:@@attendance-approve-request:Approve request`, reject: $localize`:@@attendance-reject-request:Reject request`, return: $localize`:@@attendance-return-for-correction:Return for correction`,
+  validate: $localize`:@@attendance-validate-period:Validate period`, close: $localize`:@@attendance-close-period-and-generate-snapshot:Close period and generate snapshot`,
 };
 
 @Component({
@@ -46,6 +46,21 @@ export class AttendanceEditorComponent {
   protected readonly confirmed = signal(false);
   protected readonly error = signal('');
   protected readonly titles = TITLES;
+  protected readonly copy = {
+    workDateOptional: $localize`:@@attendance-work-date-optional:Work date (optional)`,
+    workDate: $localize`:@@attendance-work-date:Work date`,
+    punchType: $localize`:@@attendance-punch-type:Punch type`,
+    proposedPunchType: $localize`:@@attendance-proposed-punch-type:Proposed punch type`,
+    selectAType: $localize`:@@attendance-select-a-type:Select a type`,
+    keepOriginalType: $localize`:@@attendance-keep-original-type:Keep original type`,
+    punchTimeYourLocalTime: $localize`:@@attendance-punch-time-your-local-time:Punch time (your local time)`,
+    proposedTimeYourLocalTime: $localize`:@@attendance-proposed-time-your-local-time:Proposed time (your local time)`,
+    occurrenceId: $localize`:@@attendance-occurrence-id:Occurrence ID`,
+    originalTimeRecordId: $localize`:@@attendance-original-time-record-id:Original time record ID`,
+    reasonOptional: $localize`:@@attendance-reason-optional:Reason (optional)`,
+    reason: $localize`:@@attendance-reason:Reason`,
+    saving: $localize`:@@attendance-saving:Saving…`,
+  };
   protected readonly types = Object.entries(PUNCH_TYPES);
   protected readonly uuidPattern = UUID_PATTERN;
   protected readonly today = dateKey();
@@ -57,18 +72,18 @@ export class AttendanceEditorComponent {
     try {
       operation = this.operation(form.value);
     } catch (error) {
-      this.error.set(apiErrorMessage(error));
+      this.error.set(attendanceErrorMessage(error));
       return;
     }
     this.busy.set(true);
     operation.pipe(takeUntilDestroyed(this.destroy)).subscribe({
       next: () => {
         this.busy.set(false);
-        this.saved.emit(TITLES[this.request.action] + ' · completed.');
+        this.saved.emit($localize`:@@attendance-operation-completed:Operation completed.`);
       },
       error: error => {
         this.busy.set(false);
-        this.error.set(apiErrorMessage(error));
+        this.error.set(attendanceErrorMessage(error));
       },
     });
   }
@@ -90,27 +105,27 @@ export class AttendanceEditorComponent {
         return this.api.calculate(company, employeeId, values['workDate']!);
       case 'justify': {
         const occurrence = id ?? values['recordId'] ?? '';
-        if (!UUID.test(occurrence) || !reason) throw new Error('Enter a valid occurrence ID and a reason.');
+        if (!UUID.test(occurrence) || !reason) throw new Error($localize`:@@attendance-enter-a-valid-occurrence-id-and-a-reason:Enter a valid occurrence ID and a reason.`);
         return this.api.justify(company, occurrence, reason, values['evidence']?.trim() || undefined);
       }
       case 'correct':
       case 'rectify': {
         const record = (action === 'correct' ? id : undefined) ?? values['recordId'] ?? '';
-        if (!UUID.test(record) || !reason) throw new Error('Enter a valid time record ID and a reason.');
-        if (!punchType && !occurredAt) throw new Error('Enter a revised time or select a revised punch type.');
+        if (!UUID.test(record) || !reason) throw new Error($localize`:@@attendance-enter-a-valid-time-record-id-and-a-reason:Enter a valid time record ID and a reason.`);
+        if (!punchType && !occurredAt) throw new Error($localize`:@@attendance-enter-a-revised-time-or-select-a-revised-punch-type:Enter a revised time or select a revised punch type.`);
         return this.api.correct(company, record, { reason, occurredAt, punchType: punchType || undefined },
           action === 'rectify' ? id : undefined);
       }
       case 'period': {
         const start = values['startDate']!;
         const end = values['endDate']!;
-        if (start > end) throw new Error('The start date must be on or before the end date.');
+        if (start > end) throw new Error($localize`:@@attendance-the-start-date-must-be-on-or-before-the-end-date:The start date must be on or before the end date.`);
         return this.api.createPeriod(company, start, end);
       }
       case 'approve':
       case 'reject':
       case 'return':
-        if (action !== 'approve' && !reason) throw new Error('Enter a reason for the decision.');
+        if (action !== 'approve' && !reason) throw new Error($localize`:@@attendance-enter-a-reason-for-the-decision:Enter a reason for the decision.`);
         return this.api.decide(company, resource!, id!, action, reason || undefined);
       case 'validate':
       case 'close':

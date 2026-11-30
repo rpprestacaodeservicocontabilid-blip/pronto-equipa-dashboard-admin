@@ -46,7 +46,7 @@ export class PayslipBatchComponent {
     const companyId = Number(params.get('companyId'));
     const id = params.get('id');
     if (!id || !Number.isSafeInteger(companyId) || companyId < 1 || companyId > 2147483647) {
-      this.error.set('Invalid batch reference.');
+      this.error.set($localize`:@@payslips-invalid-batch-reference:Invalid batch reference.`);
       this.busy.set(false);
       return;
     }

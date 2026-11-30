@@ -19,6 +19,9 @@ import { LegalSourcesComponent } from './legal-sources.component';
   templateUrl: './legal-workspace.component.html',
 })
 export class LegalWorkspaceComponent {
+  protected readonly unavailable = $localize`:@@legal-rules-unavailable:Unavailable`;
+  protected readonly granted = $localize`:@@legal-rules-granted:Granted`;
+
   protected readonly section = inject(ActivatedRoute).snapshot.data['section'] as LegalSection;
   protected readonly auth = inject(AuthService);
   protected readonly grants = LEGAL_GRANTS;

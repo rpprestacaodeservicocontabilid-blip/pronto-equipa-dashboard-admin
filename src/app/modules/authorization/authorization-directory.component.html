@@ -3,36 +3,36 @@
   <form (ngSubmit)="apply()" #filterForm="ngForm" class="mb-5 flex flex-wrap items-end gap-3">
     @if (view === 'company-roles') {
       <label class="text-sm font-medium text-gray-700 dark:text-gray-300">
-        Company ID
+        <ng-container i18n="@@authorization-company-id">Company ID</ng-container>
         <input type="number" name="companyId" [(ngModel)]="companyId" required min="1" step="1"
           class="mt-1 block h-11 w-36 rounded-lg border border-gray-300 bg-transparent px-3 dark:border-gray-700" />
       </label>
-      <a routerLink="/companies" class="py-3 text-sm text-brand-600 hover:underline dark:text-brand-400">Browse companies</a>
+      <a routerLink="/companies" class="py-3 text-sm text-brand-600 hover:underline dark:text-brand-400" i18n="@@authorization-browse-companies">Browse companies</a>
     }
     @if (view === 'permissions') {
       <label class="text-sm font-medium text-gray-700 dark:text-gray-300">
-        Scope
+        <ng-container i18n="@@authorization-scope">Scope</ng-container>
         <select name="scope" [(ngModel)]="scope" class="mt-1 block h-11 rounded-lg border border-gray-300 bg-white px-3 dark:border-gray-700 dark:bg-gray-900">
-          <option value="">All scopes</option>
-          <option value="PLATFORM">Platform</option>
-          <option value="TENANT"><ng-container i18n="@@ui-1hra0d8">Company</ng-container></option>
-          <option value="GLOBAL">Legacy global</option>
+          <option value="" i18n="@@authorization-all-scopes">All scopes</option>
+          <option value="PLATFORM" i18n="@@authorization-platform">Platform</option>
+          <option value="TENANT" i18n="@@authorization-company">Company</option>
+          <option value="GLOBAL" i18n="@@authorization-legacy-global">Legacy global</option>
         </select>
       </label>
     }
     <label class="min-w-52 flex-1 text-sm font-medium text-gray-700 dark:text-gray-300">
-      <ng-container i18n="@@ui-1j0itop">Search</ng-container>
-      <input name="search" [(ngModel)]="search" maxlength="150" [placeholder]="view === 'permissions' ? 'Code, resource or action' : 'Role name'"
+      <ng-container i18n="@@authorization-search">Search</ng-container>
+      <input name="search" [(ngModel)]="search" maxlength="150" [placeholder]="view === 'permissions' ? permissionSearchPlaceholder : roleSearchPlaceholder"
         class="mt-1 block h-11 w-full rounded-lg border border-gray-300 bg-transparent px-3 dark:border-gray-700" />
     </label>
-    <button [disabled]="filterForm.invalid" class="h-11 rounded-lg bg-brand-500 px-4 text-sm font-medium text-white disabled:opacity-50 dark:hover:bg-brand-400"><ng-container i18n="@@ui-1ml4h1c">Apply filters</ng-container></button>
+    <button [disabled]="filterForm.invalid" class="h-11 rounded-lg bg-brand-500 px-4 text-sm font-medium text-white disabled:opacity-50 dark:hover:bg-brand-400" i18n="@@authorization-apply-filters">Apply filters</button>
   </form>
 
   @if (data.isLoading()) {
-    <p role="status" class="text-sm text-gray-600 dark:text-gray-400">Loading directory…</p>
+    <p role="status" class="text-sm text-gray-600 dark:text-gray-400" i18n="@@authorization-loading-directory">Loading directory…</p>
   } @else if (data.error(); as error) {
     <p role="alert" class="text-sm text-error-600 dark:text-error-400">{{ errorMessage(error) }}</p>
-    <button type="button" (click)="data.reload()" class="mt-3 text-sm text-brand-600 dark:text-brand-400"><ng-container i18n="@@ui-zkouah">Retry</ng-container></button>
+    <button type="button" (click)="data.reload()" class="mt-3 text-sm text-brand-600 dark:text-brand-400" i18n="@@authorization-retry">Retry</button>
   } @else if (data.hasValue()) {
     @let entry = data.value();
     @if (entry.kind === 'roles') {
@@ -42,10 +42,10 @@
         <table class="w-full text-start text-sm text-gray-700 dark:text-gray-300">
           <thead class="border-b border-gray-200 dark:border-gray-700">
             <tr>
-              <th scope="col" class="p-3 text-start">Permission</th>
-              <th scope="col" class="p-3 text-start">Scope</th>
-              <th scope="col" class="p-3 text-start">Resource</th>
-              <th scope="col" class="p-3 text-start">Action</th>
+              <th scope="col" class="p-3 text-start" i18n="@@authorization-permission">Permission</th>
+              <th scope="col" class="p-3 text-start" i18n="@@authorization-scope">Scope</th>
+              <th scope="col" class="p-3 text-start" i18n="@@authorization-resource">Resource</th>
+              <th scope="col" class="p-3 text-start" i18n="@@authorization-action">Action</th>
             </tr>
           </thead>
           <tbody>
@@ -59,15 +59,15 @@
                   }
                   @if (canSimulate(permission)) {
                     <a routerLink="/authorization/simulator" [queryParams]="{ permissionId: permission.id, scope: permission.scope }"
-                      class="mt-1 block text-xs text-brand-600 hover:underline dark:text-brand-400">Check permission</a>
+                      class="mt-1 block text-xs text-brand-600 hover:underline dark:text-brand-400" i18n="@@authorization-check-permission">Check permission</a>
                   }
                 </td>
-                <td class="p-3">{{ permission.scope }}</td>
+                <td class="p-3">{{ scopeLabel(permission.scope) }}</td>
                 <td class="p-3">{{ permission.resource }}</td>
                 <td class="p-3">{{ permission.action }}</td>
               </tr>
             } @empty {
-              <tr><td colspan="4" class="p-5 text-center">No permissions found.</td></tr>
+              <tr><td colspan="4" class="p-5 text-center" i18n="@@authorization-no-permissions">No permissions found.</td></tr>
             }
           </tbody>
         </table>
@@ -75,13 +75,13 @@
     }
     @let page = entry.result;
     <div class="mt-5 flex flex-wrap items-center justify-between gap-3 text-sm text-gray-600 dark:text-gray-400">
-      <span>{{ page.total }} results · Page {{ page.page }}</span>
+      <span i18n="@@authorization-results-page">{{ page.total }} results · Page {{ page.page }}</span>
       <div class="flex gap-4">
-        <button type="button" [disabled]="page.page <= 1" (click)="paginate(page.page - 1)" class="disabled:opacity-40"><ng-container i18n="@@ui-1t5jxvs">Previous</ng-container></button>
-        <button type="button" [disabled]="page.page * page.limit >= page.total" (click)="paginate(page.page + 1)" class="disabled:opacity-40"><ng-container i18n="@@ui-1padbm0">Next</ng-container></button>
+        <button type="button" [disabled]="page.page <= 1" (click)="paginate(page.page - 1)" class="disabled:opacity-40" i18n="@@authorization-previous">Previous</button>
+        <button type="button" [disabled]="page.page * page.limit >= page.total" (click)="paginate(page.page + 1)" class="disabled:opacity-40" i18n="@@authorization-next">Next</button>
       </div>
     </div>
   } @else {
-    <p class="text-sm text-gray-600 dark:text-gray-400">Enter a company ID to view its roles.</p>
+    <p class="text-sm text-gray-600 dark:text-gray-400" i18n="@@authorization-enter-company-id">Enter a company ID to view its roles.</p>
   }
 </app-component-card>

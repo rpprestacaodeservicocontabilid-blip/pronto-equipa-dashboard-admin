@@ -1,13 +1,13 @@
 <div class="workspace-ui space-y-5">
-  <app-page-breadcrumb [pageTitle]="section()?.title ?? 'Payroll engine'" homeLink="/payroll-engine" />
+  <app-page-breadcrumb [pageTitle]="section()?.title ?? title" homeLink="/payroll-engine" />
   @let view = state();
   @if ('error' in view) {
     <p class="feedback" role="alert">{{ view.error }}</p>
-    <a class="action" routerLink="/payroll-engine">Select a company</a>
+    <a class="action" routerLink="/payroll-engine"><ng-container i18n="@@payroll-engine-select-a-company">Select a company</ng-container></a>
   } @else {
     <div class="flex flex-wrap items-center justify-between gap-3">
       <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">{{ view.context.company.name }}</h2>
-      <a class="action" routerLink="/payroll-engine">Switch company</a>
+      <a class="action" routerLink="/payroll-engine"><ng-container i18n="@@payroll-engine-switch-company">Switch company</ng-container></a>
     </div>
     @for (scope of [view]; track scope.context.company.id + '/' + scope.section.id) {
       @if (scope.section.id === simulationId) {

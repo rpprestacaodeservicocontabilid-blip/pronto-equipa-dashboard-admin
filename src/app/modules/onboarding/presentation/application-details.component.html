@@ -1,25 +1,25 @@
-<app-page-breadcrumb pageTitle="Application details" />
-<a class="ob-link mb-5 inline-block text-sm" routerLink="/onboarding/applications">All applications</a>
+<app-page-breadcrumb pageTitle="Application details" i18n-pageTitle="@@onboarding-application-details" />
+<a class="ob-link mb-5 inline-block text-sm" routerLink="/onboarding/applications" i18n="@@onboarding-all-applications">All applications</a>
 
 @if (error()) {
   <div class="ob-alert flex flex-wrap items-center justify-between gap-3" role="alert">
-    {{ error() }} <button type="button" class="ob-secondary" (click)="refresh()">Try again</button>
+    {{ error() }} <button type="button" class="ob-secondary" (click)="refresh()" i18n="@@onboarding-try-again">Try again</button>
   </div>
 } @else if (busy()) {
-  <p class="ob-muted py-5" role="status">Loading application…</p>
+  <p class="ob-muted py-5" role="status" i18n="@@onboarding-loading-application">Loading application…</p>
 } @else if (workspace(); as detail) {
   @let row = detail.application;
   <div class="space-y-5">
     <header class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div class="min-w-0">
-          <h2 class="break-words text-xl font-semibold text-gray-900 dark:text-white">{{ row.companyName || 'Draft application' }}</h2>
-          <p class="ob-muted mt-1">{{ label(row.mode) }} · Created {{ row.createdAt | date:'mediumDate' }}</p>
+          <h2 class="break-words text-xl font-semibold text-gray-900 dark:text-white">{{ row.companyName || draftApplicationLabel }}</h2>
+          <p class="ob-muted mt-1" i18n="@@onboarding-created-date">{{ label(row.mode) }} · Created {{ row.createdAt | date:'mediumDate' }}</p>
           <p class="ob-muted mt-2 break-all">{{ row.id }}</p>
         </div>
         <span class="ob-badge" [attr.data-state]="row.status">{{ label(row.status) }}</span>
       </div>
-      <nav class="mt-5 flex flex-wrap gap-1 border-t border-gray-100 pt-4 dark:border-gray-800" aria-label="Application sections">
+      <nav class="mt-5 flex flex-wrap gap-1 border-t border-gray-100 pt-4 dark:border-gray-800" aria-label="Application sections" i18n-aria-label="@@onboarding-application-sections">
         @for (item of tabs; track item.id) {
           <a [routerLink]="[]" [queryParams]="{ tab: item.id }" [attr.aria-current]="tab() === item.id ? 'page' : null"
             class="rounded-lg px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-brand-500/40 aria-[current=page]:bg-brand-50 aria-[current=page]:text-brand-700 dark:text-gray-300 dark:hover:bg-white/10 dark:aria-[current=page]:bg-brand-500/15 dark:aria-[current=page]:text-brand-300">
@@ -36,17 +36,17 @@
       <app-component-card [title]="pending.title">
         <form #decisionForm="ngForm" (ngSubmit)="confirm(pending)" class="max-w-xl space-y-4">
           @if (pending.assignee) {
-            <label class="ob-label">Assignee account ID
+            <label class="ob-label"><ng-container i18n="@@onboarding-assignee-account-id">Assignee account ID</ng-container>
               <input class="ob-input" type="number" name="assignee" min="1" step="1" [(ngModel)]="assignee">
             </label>
-            <p class="ob-muted">Choose a platform administrator by account ID. Leave the field empty to remove the assignment.</p>
+            <p class="ob-muted" i18n="@@onboarding-assignee-help">Choose a platform administrator by account ID. Leave the field empty to remove the assignment.</p>
           }
-          <label class="ob-label">{{ pending.path === 'notes' ? 'Note' : 'Reason' }}
+          <label class="ob-label">{{ pending.path === 'notes' ? noteLabel : reasonLabel }}
             <textarea name="reason" [(ngModel)]="reason" class="ob-input" rows="3" required maxlength="2000"></textarea>
           </label>
           <div class="flex flex-wrap gap-2">
-            <button type="submit" class="ob-button" [disabled]="decisionForm.invalid || !reason.trim() || saving()">{{ saving() ? 'Saving…' : pending.title }}</button>
-            <button type="button" class="ob-secondary" [disabled]="saving()" (click)="closeAction()"><ng-container i18n="@@ui-ew9em3">Cancel</ng-container></button>
+            <button type="submit" class="ob-button" [disabled]="decisionForm.invalid || !reason.trim() || saving()">{{ saving() ? savingLabel : pending.title }}</button>
+            <button type="button" class="ob-secondary" [disabled]="saving()" (click)="closeAction()" i18n="@@onboarding-cancel">Cancel</button>
           </div>
         </form>
       </app-component-card>
@@ -56,59 +56,59 @@
     @switch (tab()) {
       @case ('summary') {
         <div class="grid gap-5 lg:grid-cols-2">
-          <app-component-card title="Workflow progress">
+          <app-component-card title="Workflow progress" i18n-title="@@onboarding-workflow-progress">
             <ol class="divide-y divide-gray-100 dark:divide-gray-800">
               @for (stage of stages(detail); track stage.title) {
                 <li class="flex items-center justify-between gap-3 py-2">
                   <span class="ob-muted">{{ stage.title }}</span>
-                  <span class="ob-badge" [attr.data-state]="stage.complete ? 'COMPLETED' : null">{{ stage.complete ? 'Complete' : 'Pending' }}</span>
+                  <span class="ob-badge" [attr.data-state]="stage.complete ? 'COMPLETED' : null">{{ stage.complete ? completeLabel : pendingLabel }}</span>
                 </li>
               }
             </ol>
             @if (row.status !== 'COMPLETED' && detail.approvalBlockers?.length) {
-              <h3 class="ob-label mt-5">Requirements before approval</h3>
+              <h3 class="ob-label mt-5" i18n="@@onboarding-requirements-before-approval">Requirements before approval</h3>
               <ul class="ob-muted mt-2 list-disc space-y-1 ps-5">
                 @for (code of detail.approvalBlockers; track code) { <li>{{ requirementLabel(code) }}</li> }
               </ul>
             }
           </app-component-card>
-          <app-component-card title="Case management">
+          <app-component-card title="Case management" i18n-title="@@onboarding-case-management">
             <dl class="ob-facts grid grid-cols-2 gap-4">
-              <div><dt>Applicant</dt><dd>Account #{{ row.ownerId }}</dd></div>
-              <div><dt>Assigned to</dt><dd>{{ row.assigneeId ? 'Account #' + row.assigneeId : 'Unassigned' }}</dd></div>
-              <div><dt>Workflow version</dt><dd>{{ detail.workflowVersion ?? '—' }}</dd></div>
-              <div><dt>Last change</dt><dd>{{ row.updatedAt | date:'medium' }}</dd></div>
-              <div><dt>Source</dt><dd>{{ row.source || '—' }}</dd></div>
-              <div><dt>Terms confirmed</dt><dd>{{ (detail.termsAcceptedAt | date:'mediumDate') || 'Pending' }}</dd></div>
+              <div><dt i18n="@@onboarding-applicant">Applicant</dt><dd>{{ accountNumber(row.ownerId) }}</dd></div>
+              <div><dt i18n="@@onboarding-assigned-to">Assigned to</dt><dd>{{ row.assigneeId ? accountNumber(row.assigneeId) : unassignedLabel }}</dd></div>
+              <div><dt i18n="@@onboarding-workflow-version">Workflow version</dt><dd>{{ detail.workflowVersion ?? '—' }}</dd></div>
+              <div><dt i18n="@@onboarding-last-change">Last change</dt><dd>{{ row.updatedAt | date:'medium' }}</dd></div>
+              <div><dt i18n="@@onboarding-source">Source</dt><dd>{{ row.source || '—' }}</dd></div>
+              <div><dt i18n="@@onboarding-terms-confirmed">Terms confirmed</dt><dd>{{ (detail.termsAcceptedAt | date:'mediumDate') || pendingLabel }}</dd></div>
               @if (detail.decisionReason) {
-                <div class="col-span-2"><dt>Latest decision reason</dt><dd>{{ detail.decisionReason }}</dd></div>
+                <div class="col-span-2"><dt i18n="@@onboarding-latest-decision-reason">Latest decision reason</dt><dd>{{ detail.decisionReason }}</dd></div>
               }
             </dl>
             @if (row.status === 'PENDING_REVIEW') {
               @if (differentReviewer(detail)) {
                 <div class="mt-5 flex flex-wrap gap-2">
                   <button type="button" class="ob-button" [disabled]="saving() || !!detail.approvalBlockers?.length"
-                    (click)="startAction({ title: 'Approve application', path: 'approve', version: row.version, success: 'Application approved.' })">Approve</button>
+                    (click)="startAction({ title: 'Approve application', path: 'approve', version: row.version, success: 'Application approved.' })" i18n="@@onboarding-approve">Approve</button>
                   <button type="button" class="ob-secondary" [disabled]="saving()"
-                    (click)="startAction({ title: 'Request information', path: 'request-info', version: row.version, success: 'Additional information requested.' })">Request information</button>
+                    (click)="startAction({ title: 'Request information', path: 'request-info', version: row.version, success: 'Additional information requested.' })" i18n="@@onboarding-request-information">Request information</button>
                   <button type="button" class="ob-secondary" [disabled]="saving()"
-                    (click)="startAction({ title: 'Reject application', path: 'reject', version: row.version, success: 'Application rejected.' })">Reject</button>
+                    (click)="startAction({ title: 'Reject application', path: 'reject', version: row.version, success: 'Application rejected.' })" i18n="@@onboarding-reject">Reject</button>
                 </div>
                 @if (detail.approvalBlockers?.includes('company-verification')) {
-                  <a class="ob-link mt-3 inline-block text-sm" [routerLink]="[]" [queryParams]="{ tab: 'company' }">Review company details</a>
+                  <a class="ob-link mt-3 inline-block text-sm" [routerLink]="[]" [queryParams]="{ tab: 'company' }" i18n="@@onboarding-review-company-details">Review company details</a>
                 }
-              } @else { <p class="ob-muted mt-4">An independent administrator must review this application.</p> }
+              } @else { <p class="ob-muted mt-4" i18n="@@onboarding-independent-review-required">An independent administrator must review this application.</p> }
             }
             <div class="mt-5 flex flex-wrap gap-2 border-t border-gray-100 pt-4 dark:border-gray-800">
               @if (row.status !== 'COMPLETED' && row.status !== 'REJECTED' && row.status !== 'CANCELLED') {
-                <button type="button" class="ob-secondary" [disabled]="saving()" (click)="startAction({ title: 'Update assignment', path: 'assignment', success: 'Assignment updated.', assignee: true })">Assign</button>
+                <button type="button" class="ob-secondary" [disabled]="saving()" (click)="startAction({ title: 'Update assignment', path: 'assignment', success: 'Assignment updated.', assignee: true })" i18n="@@onboarding-assign">Assign</button>
               }
-              <button type="button" class="ob-secondary" [disabled]="saving()" (click)="startAction({ title: 'Save internal note', path: 'notes', success: 'Internal note saved.' })">Add note</button>
+              <button type="button" class="ob-secondary" [disabled]="saving()" (click)="startAction({ title: 'Save internal note', path: 'notes', success: 'Internal note saved.' })" i18n="@@onboarding-add-note">Add note</button>
               @if (detail.canRemind) {
-                <button type="button" class="ob-secondary" [disabled]="saving()" (click)="startAction({ title: 'Send in-app reminder', path: 'remind', success: 'Today’s in-app reminder is queued for delivery.' })">Send reminder</button>
+                <button type="button" class="ob-secondary" [disabled]="saving()" (click)="startAction({ title: 'Send in-app reminder', path: 'remind', success: 'Today’s in-app reminder is queued for delivery.' })" i18n="@@onboarding-send-reminder">Send reminder</button>
               }
               @if (detail.canClose) {
-                <button type="button" class="ob-secondary" [disabled]="saving()" (click)="startAction({ title: 'Cancel application', path: 'close', success: 'Application cancelled.' })">Cancel application</button>
+                <button type="button" class="ob-secondary" [disabled]="saving()" (click)="startAction({ title: 'Cancel application', path: 'close', success: 'Application cancelled.' })" i18n="@@onboarding-cancel-application">Cancel application</button>
               }
             </div>
           </app-component-card>
@@ -116,45 +116,45 @@
       }
       @case ('company') {
         <div class="grid gap-5 lg:grid-cols-2">
-          <app-component-card title="Company and contact details">
+          <app-component-card title="Company and contact details" i18n-title="@@onboarding-company-contact-details">
             @if (detail.company; as company) {
               <dl class="ob-facts grid gap-4 sm:grid-cols-2">
-                <div><dt>Legal name</dt><dd>{{ company.name }}</dd></div>
-                <div><dt>Tax ID</dt><dd>{{ company.taxId }}</dd></div>
-                <div><dt>Company email</dt><dd>{{ company.email }}</dd></div>
-                <div><dt>Telephone</dt><dd>{{ company.phone || '—' }}</dd></div>
-                <div class="sm:col-span-2"><dt>Address</dt><dd>{{ company.address }}</dd></div>
+                <div><dt i18n="@@onboarding-legal-name">Legal name</dt><dd>{{ company.name }}</dd></div>
+                <div><dt i18n="@@onboarding-tax-id">Tax ID</dt><dd>{{ company.taxId }}</dd></div>
+                <div><dt i18n="@@onboarding-company-email">Company email</dt><dd>{{ company.email }}</dd></div>
+                <div><dt i18n="@@onboarding-telephone">Telephone</dt><dd>{{ company.phone || '—' }}</dd></div>
+                <div class="sm:col-span-2"><dt i18n="@@onboarding-address">Address</dt><dd>{{ company.address }}</dd></div>
               </dl>
-            } @else { <p class="ob-muted">Company information is pending.</p> }
+            } @else { <p class="ob-muted" i18n="@@onboarding-company-information-pending">Company information is pending.</p> }
           </app-component-card>
-          <app-component-card title="Tax ID checks">
+          <app-component-card title="Tax ID checks" i18n-title="@@onboarding-tax-id-checks">
             @if (!detail.company?.taxId) {
-              <p class="ob-muted">A tax ID is required for comparison.</p>
+              <p class="ob-muted" i18n="@@onboarding-tax-id-required">A tax ID is required for comparison.</p>
             } @else {
-              <p class="ob-muted mb-3">Matches from PRONTOEQUIPAS applications and registered companies.</p>
+              <p class="ob-muted mb-3" i18n="@@onboarding-tax-id-matches-help">Matches from PRONTOEQUIPAS applications and registered companies.</p>
               <ul class="space-y-3">
                 @for (match of detail.duplicates; track match.id) {
-                  <li><a class="ob-link text-sm" [routerLink]="['/onboarding/applications', match.id]" [queryParams]="{ tab: 'company' }">{{ match.companyName || 'Matching application' }}</a>
-                    <p class="ob-muted">Application · {{ label(match.status) }}</p></li>
+                  <li><a class="ob-link text-sm" [routerLink]="['/onboarding/applications', match.id]" [queryParams]="{ tab: 'company' }">{{ match.companyName || matchingApplicationLabel }}</a>
+                    <p class="ob-muted"><ng-container i18n="@@onboarding-application">Application</ng-container> · {{ label(match.status) }}</p></li>
                 }
                 @for (match of detail.registered; track match.id) {
-                  <li class="ob-muted"><strong>{{ match.name }}</strong> · Registered company #{{ match.id }}</li>
+                  <li class="ob-muted"><strong>{{ match.name }}</strong> · {{ registeredCompanyNumber(match.id) }}</li>
                 }
-                @if (!detail.registered.length && !detail.duplicates.length) { <li class="ob-muted">No matching tax IDs found.</li> }
+                @if (!detail.registered.length && !detail.duplicates.length) { <li class="ob-muted" i18n="@@onboarding-no-matching-tax-ids">No matching tax IDs found.</li> }
               </ul>
               <div class="mt-4 border-t border-gray-100 pt-4 dark:border-gray-800">
                 @if (detail.companyVerification; as verification) {
                   <p class="ob-muted">{{ label(verification.decision) }} · Account #{{ verification.actor }} · {{ verification.reviewedAt | date:'mediumDate' }}</p>
                   <p class="ob-muted mt-1 break-words">{{ verification.reason }}</p>
                 } @else {
-                  <p class="ob-muted">Company data is awaiting review.</p>
+                  <p class="ob-muted" i18n="@@onboarding-company-awaiting-review">Company data is awaiting review.</p>
                 }
                 @if (detail.canVerifyCompany) {
                   <div class="mt-3 flex flex-wrap gap-2">
                     <button type="button" class="ob-button" [disabled]="saving()"
-                      (click)="startAction({ title: 'Verify company data', path: 'company-verification', approved: true, version: row.version, success: 'Company data review recorded.' })">Verify data</button>
+                      (click)="startAction({ title: 'Verify company data', path: 'company-verification', approved: true, version: row.version, success: 'Company data review recorded.' })" i18n="@@onboarding-verify-data">Verify data</button>
                     <button type="button" class="ob-secondary" [disabled]="saving()"
-                      (click)="startAction({ title: 'Flag company data', path: 'company-verification', approved: false, version: row.version, success: 'Company data flagged for correction.' })">Flag for correction</button>
+                      (click)="startAction({ title: 'Flag company data', path: 'company-verification', approved: false, version: row.version, success: 'Company data flagged for correction.' })" i18n="@@onboarding-flag-for-correction">Flag for correction</button>
                   </div>
                 }
               </div>
@@ -163,80 +163,80 @@
         </div>
       }
       @case ('documents') {
-        <app-component-card title="Submitted documents">
-          <p class="ob-muted mb-3">{{ detail.requiredDocuments }} validated document(s) required by this workflow.</p>
+        <app-component-card title="Submitted documents" i18n-title="@@onboarding-submitted-documents">
+          <p class="ob-muted mb-3" i18n="@@onboarding-required-documents-count">{{ detail.requiredDocuments }} validated document(s) required by this workflow.</p>
           @if (documentLink(); as file) {
             <div class="mb-3 rounded-lg border border-brand-200 p-3 dark:border-brand-500/30">
-              <a class="ob-link text-sm" [href]="file.url" target="_blank" rel="noopener noreferrer">Open {{ file.fileName }}</a>
-              <p class="ob-muted mt-1">The secure link expires after two minutes.</p>
+              <a class="ob-link text-sm" [href]="file.url" target="_blank" rel="noopener noreferrer" i18n="@@onboarding-open-file">Open {{ file.fileName }}</a>
+              <p class="ob-muted mt-1" i18n="@@onboarding-secure-link-expiry">The secure link expires after two minutes.</p>
             </div>
           }
           <ul class="divide-y divide-gray-100 dark:divide-gray-800">
             @for (file of documents(); track file.id) {
               <li class="flex flex-wrap items-start justify-between gap-3 py-3">
                 <div class="min-w-0 break-words">
-                  <p class="text-sm font-medium text-gray-900 dark:text-gray-100">{{ file.fileName || 'Document' }}</p>
+                  <p class="text-sm font-medium text-gray-900 dark:text-gray-100">{{ file.fileName || documentLabel }}</p>
                   <p class="ob-muted">{{ file.createdAt | date:'mediumDate' }} @if (file.sizeBytes) { · {{ file.sizeBytes / 1024 | number:'1.0-0' }} KB }</p>
                   @if (file.reason) { <p class="ob-muted mt-1">{{ file.reason }} · Account #{{ file.reviewedBy }}</p> }
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                   <span class="ob-badge" [attr.data-state]="file.status">{{ label(file.status) }}</span>
                   @if (file.status === 'CLEAN' || file.status === 'VALIDATED') {
-                    <button class="ob-secondary" type="button" [disabled]="saving()" (click)="prepareDownload(file)">Prepare download</button>
+                    <button class="ob-secondary" type="button" [disabled]="saving()" (click)="prepareDownload(file)" i18n="@@onboarding-prepare-download">Prepare download</button>
                   }
                   @if (file.status === 'CLEAN' && differentReviewer(detail)) {
                     <button class="ob-button" type="button" [disabled]="saving()"
-                      (click)="startAction({ title: 'Validate document', path: 'documents/' + file.id + '/decision', approved: true, success: 'Document validated.' })">Validate</button>
+                      (click)="startAction({ title: 'Validate document', path: 'documents/' + file.id + '/decision', approved: true, success: 'Document validated.' })" i18n="@@onboarding-validate">Validate</button>
                     <button class="ob-secondary" type="button" [disabled]="saving()"
-                      (click)="startAction({ title: 'Reject document', path: 'documents/' + file.id + '/decision', approved: false, success: 'Document rejected.' })">Reject</button>
+                      (click)="startAction({ title: 'Reject document', path: 'documents/' + file.id + '/decision', approved: false, success: 'Document rejected.' })" i18n="@@onboarding-reject-document-button">Reject</button>
                   }
                 </div>
               </li>
-            } @empty { <li class="ob-muted">No documents have been submitted.</li> }
+            } @empty { <li class="ob-muted" i18n="@@onboarding-no-documents-submitted">No documents have been submitted.</li> }
           </ul>
         </app-component-card>
       }
       @case ('subscription') {
-        <app-component-card title="Plan and subscription">
+        <app-component-card title="Plan and subscription" i18n-title="@@onboarding-plan-subscription">
           <dl class="ob-facts grid gap-4 sm:grid-cols-2">
-            <div><dt>Selected plan version</dt><dd>{{ detail.plan?.planVersionId || 'Pending selection' }}</dd></div>
-            <div><dt>Billing interval</dt><dd>{{ label(detail.plan?.interval) }}</dd></div>
-            <div><dt>Trial days</dt><dd>{{ detail.plan?.trialDays ?? '—' }}</dd></div>
-            <div><dt>Subscription status</dt><dd>{{ label(detail.subscriptionStatus) }}</dd></div>
+            <div><dt i18n="@@onboarding-selected-plan-version">Selected plan version</dt><dd>{{ detail.plan?.planVersionId || pendingSelectionLabel }}</dd></div>
+            <div><dt i18n="@@onboarding-billing-interval">Billing interval</dt><dd>{{ label(detail.plan?.interval) }}</dd></div>
+            <div><dt i18n="@@onboarding-trial-days">Trial days</dt><dd>{{ detail.plan?.trialDays ?? '—' }}</dd></div>
+            <div><dt i18n="@@onboarding-subscription-status">Subscription status</dt><dd>{{ label(detail.subscriptionStatus) }}</dd></div>
           </dl>
         </app-component-card>
       }
       @case ('configuration') {
         <div class="grid gap-5 lg:grid-cols-2">
-          <app-component-card title="Initial organisation">
+          <app-component-card title="Initial organisation" i18n-title="@@onboarding-initial-organisation">
             <dl class="ob-facts grid gap-4">
-              <div><dt>Departments</dt><dd>{{ detail.organization?.departments?.join(', ') || '—' }}</dd></div>
-              <div><dt>Cost centres</dt><dd>{{ detail.organization?.costCenters?.join(', ') || '—' }}</dd></div>
+              <div><dt i18n="@@onboarding-departments">Departments</dt><dd>{{ detail.organization?.departments?.join(', ') || '—' }}</dd></div>
+              <div><dt i18n="@@onboarding-cost-centres">Cost centres</dt><dd>{{ detail.organization?.costCenters?.join(', ') || '—' }}</dd></div>
             </dl>
           </app-component-card>
-          <app-component-card title="Payroll setup">
+          <app-component-card title="Payroll setup" i18n-title="@@onboarding-payroll-setup">
             @if (detail.payroll; as payroll) {
               <dl class="ob-facts grid gap-4 sm:grid-cols-2">
-                <div><dt>Currency</dt><dd>{{ payroll.currency }}</dd></div>
-                <div><dt>Pay day</dt><dd>{{ payroll.payDay }}</dd></div>
-                <div><dt>Effective from</dt><dd>{{ payroll.effectiveFrom }}</dd></div>
-                <div><dt>Salary components</dt><dd>{{ payroll.componentCount }}</dd></div>
-                <div class="sm:col-span-2"><dt>Legal rule set</dt><dd>{{ payroll.legalRuleSetId }}</dd></div>
+                <div><dt i18n="@@onboarding-currency">Currency</dt><dd>{{ payroll.currency }}</dd></div>
+                <div><dt i18n="@@onboarding-pay-day">Pay day</dt><dd>{{ payroll.payDay }}</dd></div>
+                <div><dt i18n="@@onboarding-effective-from">Effective from</dt><dd>{{ payroll.effectiveFrom }}</dd></div>
+                <div><dt i18n="@@onboarding-salary-components">Salary components</dt><dd>{{ payroll.componentCount }}</dd></div>
+                <div class="sm:col-span-2"><dt i18n="@@onboarding-legal-rule-set">Legal rule set</dt><dd>{{ payroll.legalRuleSetId }}</dd></div>
               </dl>
-            } @else { <p class="ob-muted">Payroll configuration is pending.</p> }
+            } @else { <p class="ob-muted" i18n="@@onboarding-payroll-configuration-pending">Payroll configuration is pending.</p> }
           </app-component-card>
         </div>
       }
       @case ('provisioning') {
-        <app-component-card title="Provisioning status">
+        <app-component-card title="Provisioning status" i18n-title="@@onboarding-provisioning-status">
           <dl class="ob-facts mb-4 grid gap-4 sm:grid-cols-3">
-            <div><dt>Environment</dt><dd>{{ row.companyId ? 'Company #' + row.companyId : 'Pending creation' }}</dd></div>
-            <div><dt>Application state</dt><dd>{{ label(row.status) }}</dd></div>
-            <div><dt>Subscription</dt><dd>{{ label(detail.subscriptionStatus) }}</dd></div>
+            <div><dt i18n="@@onboarding-environment">Environment</dt><dd>{{ row.companyId ? companyNumber(row.companyId) : pendingCreationLabel }}</dd></div>
+            <div><dt i18n="@@onboarding-application-state">Application state</dt><dd>{{ label(row.status) }}</dd></div>
+            <div><dt i18n="@@onboarding-subscription">Subscription</dt><dd>{{ label(detail.subscriptionStatus) }}</dd></div>
           </dl>
           @if (row.status === 'APPROVED' || row.status === 'AWAITING_PAYMENT' || row.recoverable) {
             @if (detail.activationBlockers?.length) {
-              <h3 class="ob-label">Requirements before activation</h3>
+              <h3 class="ob-label" i18n="@@onboarding-requirements-before-activation">Requirements before activation</h3>
               <ul class="ob-muted mb-4 mt-2 list-disc space-y-1 ps-5">
                 @for (code of detail.activationBlockers; track code) { <li>{{ requirementLabel(code) }}</li> }
               </ul>
@@ -244,23 +244,23 @@
             <div class="mb-4 flex flex-wrap gap-2">
               @if (row.recoverable) {
                 <button class="ob-button" type="button" [disabled]="saving() || !!detail.activationBlockers?.length"
-                  (click)="startAction({ title: 'Retry provisioning', path: 'retry', success: 'Provisioning attempt recorded.' })">Retry provisioning</button>
+                  (click)="startAction({ title: 'Retry provisioning', path: 'retry', success: 'Provisioning attempt recorded.' })" i18n="@@onboarding-retry-provisioning">Retry provisioning</button>
               } @else {
                 <button class="ob-button" type="button" [disabled]="saving() || !!detail.activationBlockers?.length"
-                  (click)="startAction({ title: 'Activate company', path: 'activate', success: 'Activation attempt recorded.' })">Activate company</button>
+                  (click)="startAction({ title: 'Activate company', path: 'activate', success: 'Activation attempt recorded.' })" i18n="@@onboarding-activate-company">Activate company</button>
               }
-              <button class="ob-secondary" type="button" [disabled]="saving()" (click)="refresh()">Refresh status</button>
+              <button class="ob-secondary" type="button" [disabled]="saving()" (click)="refresh()" i18n="@@onboarding-refresh-status">Refresh status</button>
             </div>
           }
           @if (detail.provisioning?.length) {
             <div class="overflow-x-auto">
               <table class="ob-table">
-                <thead><tr><th scope="col">Step</th><th scope="col">Status</th><th scope="col">Attempts</th><th scope="col">Last update</th></tr></thead>
+                <thead><tr><th scope="col" i18n="@@onboarding-step">Step</th><th scope="col" i18n="@@onboarding-status">Status</th><th scope="col" i18n="@@onboarding-attempts">Attempts</th><th scope="col" i18n="@@onboarding-last-update">Last update</th></tr></thead>
                 <tbody>
                   @for (item of detail.provisioning; track item.step) {
                     <tr>
                       <td>{{ label(item.step) }}</td>
-                      <td><span class="ob-badge" [attr.data-state]="item.status">{{ item.status === 'FAILED' ? 'Failed' : label(item.status) }}</span></td>
+                      <td><span class="ob-badge" [attr.data-state]="item.status">{{ label(item.status) }}</span></td>
                       <td>{{ item.attempts ?? '—' }}</td>
                       <td>{{ (item.updatedAt | date:'medium') || '—' }}</td>
                     </tr>
@@ -270,70 +270,70 @@
             </div>
           }
         </app-component-card>
-        <app-component-card title="Provisioning activity">
+        <app-component-card title="Provisioning activity" i18n-title="@@onboarding-provisioning-activity">
           <ol class="divide-y divide-gray-100 dark:divide-gray-800">
             @for (event of timeline(); track event.id) {
               <li class="flex flex-wrap justify-between gap-2 py-3 ob-muted">
                 <span>{{ label(event.type) }} @if (event.step) { · {{ label(event.step) }} } @if (event.reason) { · {{ event.reason }} }</span><time>{{ event.createdAt | date:'medium' }}</time>
               </li>
-            } @empty { <li class="ob-muted">No provisioning events have been recorded.</li> }
+            } @empty { <li class="ob-muted" i18n="@@onboarding-no-provisioning-events">No provisioning events have been recorded.</li> }
           </ol>
         </app-component-card>
       }
       @case ('invitations') {
-        <app-component-card title="Representative invitations">
+        <app-component-card title="Representative invitations" i18n-title="@@onboarding-representative-invitations">
           @if (detail.canInvite) {
             <form #inviteForm="ngForm" (ngSubmit)="createInvitation()" class="mb-4 flex flex-wrap items-end gap-3">
-              <label class="ob-label grow">Representative’s verified email
+              <label class="ob-label grow"><ng-container i18n="@@onboarding-representative-email">Representative’s verified email</ng-container>
                 <input class="ob-input" type="email" name="inviteEmail" [(ngModel)]="email" email required>
               </label>
-              <button type="submit" class="ob-button" [disabled]="inviteForm.invalid || saving()">{{ saving() ? 'Creating…' : 'Generate invitation' }}</button>
+              <button type="submit" class="ob-button" [disabled]="inviteForm.invalid || saving()">{{ saving() ? savingLabel : generateInvitationLabel }}</button>
             </form>
-            <p class="ob-muted mb-4">Generating an invitation revokes the previous pending code.</p>
+            <p class="ob-muted mb-4" i18n="@@onboarding-invitation-revokes-pending">Generating an invitation revokes the previous pending code.</p>
           }
           @if (inviteCode(); as code) {
             <div class="mb-4 rounded-lg border border-brand-200 p-3 dark:border-brand-500/30">
-              <label class="ob-label">Invitation code<input class="ob-input font-mono" readonly [value]="code.token"></label>
-              <p class="ob-muted mt-2">Share this code directly with the representative. It expires {{ code.expiresAt | date:'medium' }}.</p>
-              <button type="button" class="ob-secondary mt-3" (click)="copyCode(code.token)">Copy code</button>
+              <label class="ob-label"><ng-container i18n="@@onboarding-invitation-code">Invitation code</ng-container><input class="ob-input font-mono" readonly [value]="code.token"></label>
+              <p class="ob-muted mt-2" i18n="@@onboarding-share-invitation-code">Share this code directly with the representative. It expires {{ code.expiresAt | date:'medium' }}.</p>
+              <button type="button" class="ob-secondary mt-3" (click)="copyCode(code.token)" i18n="@@onboarding-copy-code">Copy code</button>
             </div>
           }
           <ul class="divide-y divide-gray-100 dark:divide-gray-800">
             @for (item of invitations(); track item.id) {
               <li class="flex flex-wrap items-center justify-between gap-2 py-3">
-                <div><p class="ob-muted">{{ item.email }}</p><p class="ob-muted mt-0.5">Expires {{ item.expiresAt | date:'medium' }}</p></div>
+                <div><p class="ob-muted">{{ item.email }}</p><p class="ob-muted mt-0.5" i18n="@@onboarding-expires-date">Expires {{ item.expiresAt | date:'medium' }}</p></div>
                 <div class="flex flex-wrap items-center gap-2">
                   <span class="ob-badge" [attr.data-state]="item.status">{{ label(item.status) }}</span>
                   @if (item.status === 'PENDING') {
                     <button type="button" class="ob-secondary" [disabled]="saving()"
-                      (click)="startAction({ title: 'Revoke invitation', path: 'invitations/' + item.id + '/revoke', success: 'Invitation revoked.' })">Revoke</button>
+                      (click)="startAction({ title: 'Revoke invitation', path: 'invitations/' + item.id + '/revoke', success: 'Invitation revoked.' })" i18n="@@onboarding-revoke-invitation">Revoke</button>
                   }
                 </div>
               </li>
-            } @empty { <li class="ob-muted">No invitations have been issued.</li> }
+            } @empty { <li class="ob-muted" i18n="@@onboarding-no-invitations-issued">No invitations have been issued.</li> }
           </ul>
         </app-component-card>
       }
       @case ('imports') {
-        <app-component-card title="Import batches">
+        <app-component-card title="Import batches" i18n-title="@@onboarding-import-batches">
           <div class="space-y-3">
             @for (batch of imports(); track batch.id) {
               <details class="rounded-lg border border-gray-200 p-3 dark:border-gray-800">
                 <summary class="cursor-pointer text-sm font-medium text-gray-800 dark:text-gray-200">
                   {{ label(batch.importKind) }} · {{ label(batch.status) }} · {{ batch.succeeded }} / {{ batch.total }}
                 </summary>
-                <p class="ob-muted mt-2">Updated {{ batch.updatedAt | date:'medium' }}</p>
+                <p class="ob-muted mt-2" i18n="@@onboarding-updated-date">Updated {{ batch.updatedAt | date:'medium' }}</p>
                 <ul class="mt-2 space-y-1">
-                  @for (issue of batch.errors; track issue.row) { <li class="ob-muted">Row {{ issue.row }} · {{ issue.reason }}</li> }
-                  @empty { <li class="ob-muted">No row errors are recorded.</li> }
+                  @for (issue of batch.errors; track issue.row) { <li class="ob-muted" i18n="@@onboarding-row-error">Row {{ issue.row }} · {{ issue.reason }}</li> }
+                  @empty { <li class="ob-muted" i18n="@@onboarding-no-row-errors">No row errors are recorded.</li> }
                 </ul>
               </details>
-            } @empty { <p class="ob-muted">No import batches have been submitted.</p> }
+            } @empty { <p class="ob-muted" i18n="@@onboarding-no-import-batches-submitted">No import batches have been submitted.</p> }
           </div>
         </app-component-card>
       }
       @case ('history') {
-        <app-component-card title="Application history">
+        <app-component-card title="Application history" i18n-title="@@onboarding-application-history">
           <ol class="divide-y divide-gray-100 dark:divide-gray-800">
             @for (item of detail.events; track item.id) {
               <li class="py-3">
@@ -341,12 +341,12 @@
                   <span class="text-sm font-medium text-gray-900 dark:text-gray-100">{{ label(item.type) }}</span>
                   <time class="ob-muted">{{ item.createdAt | date:'medium' }}</time>
                 </div>
-                <p class="ob-muted">{{ item.actor ? 'Account #' + item.actor : 'System' }}
+                <p class="ob-muted">{{ item.actor ? accountNumber(item.actor) : systemLabel }}
                   @if (item.decision || item.step) { · {{ label(item.decision || item.step) }} }
                 </p>
                 @if (item.reason) { <p class="ob-muted mt-1 whitespace-pre-wrap break-words">{{ item.reason }}</p> }
               </li>
-            } @empty { <li class="ob-muted">No events have been recorded.</li> }
+            } @empty { <li class="ob-muted" i18n="@@onboarding-no-events-recorded">No events have been recorded.</li> }
           </ol>
         </app-component-card>
       }

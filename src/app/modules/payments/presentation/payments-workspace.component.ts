@@ -1,3 +1,4 @@
+import { activeLocale } from '../../../core/i18n/locale';
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -30,7 +31,7 @@ interface RequestFilters {
 }
 const defaults: RequestFilters = { filters: {}, purpose: '', breakdown: 'status', page: 1 };
 const auditMinimum = 5;
-const dateFormatter = new Intl.DateTimeFormat('en-GB', {
+const dateFormatter = new Intl.DateTimeFormat(activeLocale(), {
   timeZone: 'Africa/Luanda', dateStyle: 'medium', timeStyle: 'short',
 });
 const collect = <T>(request: Observable<T>): Observable<Result<T>> => request.pipe(
@@ -47,6 +48,21 @@ const collect = <T>(request: Observable<T>): Observable<Result<T>> => request.pi
   styleUrl: './payments-workspace.component.css',
 })
 export class PaymentsWorkspaceComponent {
+  protected readonly auditAccessAndFilters = $localize`:@@payments-audit-access-and-filters:Audit access and filters`;
+  protected readonly filters = $localize`:@@payments-filters:Filters`;
+  protected readonly viewFinancialAudit = $localize`:@@payments-view-financial-audit:View financial audit`;
+  protected readonly applyFilters = $localize`:@@payments-apply-filters:Apply filters`;
+  protected readonly paymentOrdersGroupedByProvider = $localize`:@@payments-payment-orders-grouped-by-provider:Payment orders grouped by provider`;
+  protected readonly paymentInstructions = $localize`:@@payments-payment-instructions:Payment instructions`;
+  protected readonly instructionHistory = $localize`:@@payments-instruction-history:Instruction history`;
+  protected readonly submissionAttempts = $localize`:@@payments-submission-attempts:Submission attempts`;
+  protected readonly recordLabel = $localize`:@@payments-record:record`;
+  protected readonly recordsLabel = $localize`:@@payments-records:records`;
+  protected readonly unavailable = $localize`:@@payments-unavailable:Unavailable`;
+  protected readonly grantedLabel = $localize`:@@payments-granted:Granted`;
+  protected viewRecordLabel(value: string | number) { return $localize`:@@payments-view-record:View record ${value}:INTERPOLATION:`; }
+  protected companyLabel(value: string | number) { return $localize`:@@payments-company-3:Company #${value}:INTERPOLATION:`; }
+
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
@@ -111,16 +127,16 @@ export class PaymentsWorkspaceComponent {
   protected search() {
     this.filterError.set('');
     if (this.companyId !== null && (!Number.isInteger(this.companyId) || this.companyId < 1 || this.companyId > 2147483647)) {
-      this.filterError.set('Enter a valid company ID.');
+      this.filterError.set($localize`:@@payments-enter-a-valid-company-id:Enter a valid company ID.`);
       return;
     }
     if (this.from && this.to && this.from > this.to) {
-      this.filterError.set('The end date must be on or after the start date.');
+      this.filterError.set($localize`:@@payments-the-end-date-must-be-on-or-after-the-start-date:The end date must be on or after the start date.`);
       return;
     }
     const purpose = this.purpose.trim();
     if (this.view === 'audit' && (purpose.length < auditMinimum || purpose.length > 500)) {
-      this.filterError.set('Enter an audit purpose between 5 and 500 characters.');
+      this.filterError.set($localize`:@@payments-enter-an-audit-purpose-between-5-and-500-characters:Enter an audit purpose between 5 and 500 characters.`);
       return;
     }
     this.query.set({
@@ -165,7 +181,7 @@ export class PaymentsWorkspaceComponent {
 
   protected display(row: PaymentRow, key: string) {
     const value = row[key];
-    if (key === 'companyId') return row.companyName || (value == null ? 'Platform' : 'Company #' + value);
+    if (key === 'companyId') return row.companyName || (value == null ? $localize`:@@payments-platform:Platform` : this.companyLabel(String(value)));
     if (value === undefined || value === null || value === '') return '—';
     if (key === 'amount' || key === 'totalAmount' || key === 'externalAmount') {
       return money(String(value), String(row[key === 'externalAmount' ? 'externalCurrency' : 'currency'] ?? ''));
@@ -174,7 +190,7 @@ export class PaymentsWorkspaceComponent {
       const date = new Date(value);
       return Number.isFinite(date.getTime()) ? dateFormatter.format(date) : '—';
     }
-    if (typeof value === 'boolean') return value ? 'Yes' : 'No';
+    if (typeof value === 'boolean') return value ? $localize`:@@payments-yes:Yes` : $localize`:@@payments-no:No`;
     return ['status', 'paymentType', 'method', 'providerType'].includes(key) ? label(String(value)) : String(value);
   }
 

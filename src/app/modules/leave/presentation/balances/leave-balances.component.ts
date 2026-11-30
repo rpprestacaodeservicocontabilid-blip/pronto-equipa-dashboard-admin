@@ -1,3 +1,4 @@
+import { LEAVE_ACCOUNT_STATUSES, LEAVE_MOVEMENT_LABELS } from '../../application/leave-display';
 import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, Input, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -5,7 +6,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { catchError, forkJoin, map, of, switchMap } from 'rxjs';
 import { ApiPage, CompanyWorkspace } from '../../../../core/api/company-workspace-api';
-import { apiErrorMessage } from '../../../../core/api/api-error';
+import { leaveErrorMessage } from '../../application/leave-error';
 import { ComponentCardComponent } from '../../../../shared/components/common/component-card/component-card.component';
 import { LeaveDirectory } from '../../application/leave-directory';
 import { Entitlement, LeaveAccount, LeaveBalance, MOVEMENTS, Movement, MovementType } from '../../domain/leave.models';
@@ -21,6 +22,16 @@ type Operation = 'accrue' | 'recalculate' | 'adjust';
   templateUrl: './leave-balances.component.html',
 })
 export class LeaveBalancesComponent implements OnInit {
+  protected readonly copy = {
+    recordAdjustment: $localize`:@@leave-record-adjustment:Record adjustment`,
+    recalculateEntitlement: $localize`:@@leave-recalculate-entitlement:Recalculate entitlement`,
+    recordEntitlement: $localize`:@@leave-record-entitlement:Record entitlement`,
+    saving: $localize`:@@leave-saving:Saving…`,
+    confirm: $localize`:@@leave-confirm:Confirm`,
+    leaveAccount: $localize`:@@leave-leave-account:Leave account`,
+  };
+  protected readonly accountStatuses = LEAVE_ACCOUNT_STATUSES;
+  protected readonly movementLabels = LEAVE_MOVEMENT_LABELS;
   @Input({ required: true }) context!: CompanyWorkspace;
   @Input() id = '';
   private readonly api = inject(LeaveApi);
@@ -71,7 +82,7 @@ export class LeaveBalancesComponent implements OnInit {
         this.balances.set(new Map(balances.filter((entry): entry is LeaveBalance => !!entry).map(entry => [entry.accountId, entry])));
         this.loading.set(false);
       },
-      error: error => { this.error.set(apiErrorMessage(error)); this.loading.set(false); },
+      error: error => { this.error.set(leaveErrorMessage(error)); this.loading.set(false); },
     });
   }
 
@@ -91,7 +102,7 @@ export class LeaveBalancesComponent implements OnInit {
         this.loading.set(false);
         this.loadMovements(1);
       },
-      error: error => { this.error.set(apiErrorMessage(error)); this.loading.set(false); },
+      error: error => { this.error.set(leaveErrorMessage(error)); this.loading.set(false); },
     });
   }
 
@@ -101,7 +112,7 @@ export class LeaveBalancesComponent implements OnInit {
     this.movementLoading.set(true);
     this.api.movements(this.context.company.id, this.id, page, this.movementType).pipe(takeUntilDestroyed(this.destroy)).subscribe({
       next: movements => { this.movements.set(movements); this.movementLoading.set(false); },
-      error: error => { this.movementError.set(apiErrorMessage(error)); this.movementLoading.set(false); },
+      error: error => { this.movementError.set(leaveErrorMessage(error)); this.movementLoading.set(false); },
     });
   }
 
@@ -112,7 +123,7 @@ export class LeaveBalancesComponent implements OnInit {
     const company = this.context.company.id;
     this.api.createAccount(company, this.newEmployee).pipe(takeUntilDestroyed(this.destroy)).subscribe({
       next: account => { this.saving.set(false); void this.router.navigate(['/leave', company, 'balances', account.id]); },
-      error: error => { this.error.set(apiErrorMessage(error)); this.saving.set(false); },
+      error: error => { this.error.set(leaveErrorMessage(error)); this.saving.set(false); },
     });
   }
 
@@ -132,16 +143,16 @@ export class LeaveBalancesComponent implements OnInit {
     if (!op || this.saving() || this.account()?.status !== 'ACTIVE') return;
     const company = this.context.company.id;
     this.error.set('');
-    if (!Number.isInteger(days) || !days) { this.error.set('Enter a non-zero whole number of days.'); return; }
+    if (!Number.isInteger(days) || !days) { this.error.set($localize`:@@leave-enter-a-non-zero-whole-number-of-days:Enter a non-zero whole number of days.`); return; }
     const adjustment = op === 'adjust';
     if (!this.has(adjustment ? 'leave.balance.adjust' : 'leave.entitlements.manage')) return;
     if (adjustment && (Math.abs(days) > 3660 || !this.reason.trim() ||
         this.reference.trim() && !/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(this.reference.trim()))) {
-      this.error.set('Enter a reason, an adjustment up to 3660 days and a valid optional reference UUID.');
+      this.error.set($localize`:@@leave-enter-a-reason-an-adjustment-up-to-3660-days:Enter a reason, an adjustment up to 3660 days and a valid optional reference UUID.`);
       return;
     }
     if (!adjustment && (days < 1 || days > 366 || !validRange(this.from, this.to))) {
-      this.error.set('Enter between 1 and 366 days and a valid accrual period.');
+      this.error.set($localize`:@@leave-enter-between-1-and-366-days-and-a-valid:Enter between 1 and 366 days and a valid accrual period.`);
       return;
     }
     const request = adjustment
@@ -154,10 +165,10 @@ export class LeaveBalancesComponent implements OnInit {
       next: () => {
         this.saving.set(false);
         this.operation.set(null);
-        this.notice.set('The operation was recorded in the account ledger.');
+        this.notice.set($localize`:@@leave-the-operation-was-recorded-in-the-account-ledger:The operation was recorded in the account ledger.`);
         this.detail();
       },
-      error: error => { this.error.set(apiErrorMessage(error)); this.saving.set(false); },
+      error: error => { this.error.set(leaveErrorMessage(error)); this.saving.set(false); },
     });
   }
 }

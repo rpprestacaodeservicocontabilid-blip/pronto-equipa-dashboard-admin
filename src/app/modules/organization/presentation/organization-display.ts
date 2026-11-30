@@ -1,6 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { apiErrorMessage } from '../../../core/api/api-error';
-import { activeLocale } from '../../../core/i18n/locale';
 import { organizationKnownError } from './organization-api-labels';
 
 const options = new Map<string, string>([
@@ -30,12 +29,13 @@ export function organizationOptionLabel(value: unknown): string {
 }
 
 export function organizationErrorMessage(error: unknown): string {
-  if (!(error instanceof HttpErrorResponse) || activeLocale() === 'en' || [0, 403, 429].includes(error.status)) {
+  if (!(error instanceof HttpErrorResponse) || [0, 403, 429].includes(error.status)) {
     return apiErrorMessage(error);
   }
   const known = organizationKnownError(error);
   if (known) return known;
   switch (error.status) {
+    case 401: return $localize`:@@organization-sign-in-required:Sign in again to continue.`;
     case 400:
     case 422: return $localize`:@@organization-check-the-organization-details-and-try-again:Check the organization details and try again.`;
     case 404: return $localize`:@@organization-the-requested-organization-record-was-not-found:The requested organization record was not found.`;

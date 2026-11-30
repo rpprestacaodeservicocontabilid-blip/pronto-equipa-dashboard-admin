@@ -1,10 +1,11 @@
-import { CurrencyPipe, DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
-import { Component, DestroyRef, PendingTasks, computed, inject, signal } from '@angular/core';
+import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
+import { Component, DestroyRef, LOCALE_ID, PendingTasks, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Observable, firstValueFrom, forkJoin, map, of, skip, takeUntil } from 'rxjs';
 import { apiErrorMessage } from '../../../core/api/api-error';
+import { money } from '../../../shared/utils/format-money';
 import { CompanyWorkspace } from '../../../core/api/company-workspace-api';
 import { ComponentCardComponent } from '../../../shared/components/common/component-card/component-card.component';
 import { PageBreadcrumbComponent } from '../../../shared/components/common/page-breadcrumb/page-breadcrumb.component';
@@ -12,6 +13,7 @@ import { ReportWorkspaceAccess } from '../company-reports.routes';
 import { CompanyIndicators, CompanyReport, CompanyReportResult, CustomPreview, CustomReport,
   FilterKey, ReportConfiguration, ReportFile, ReportFilters, RunSummary, domainLabels, fieldLabel } from '../domain/company-reports.models';
 import { CompanyReportSection, companyReportSections, hasReportGrants } from '../domain/company-reports.navigation';
+import { reportName, reportStatus } from '../domain/company-report-display';
 import { Format, currentScope } from '../domain/platform-reports.models';
 import { CompanyReportsApi } from '../infrastructure/company-reports-api';
 import { CompanyReportTableComponent } from './company-report-table.component';
@@ -23,19 +25,30 @@ const day = 86400000;
 
 @Component({
   standalone: true,
-  imports: [FormsModule, RouterLink, DatePipe, CurrencyPipe, DecimalPipe, NgTemplateOutlet, ComponentCardComponent,
+  imports: [FormsModule, RouterLink, DatePipe, DecimalPipe, NgTemplateOutlet, ComponentCardComponent,
     PageBreadcrumbComponent, CompanyReportTableComponent],
   styleUrl: './platform-reports.css',
   templateUrl: './company-reports.component.html',
 })
 export class CompanyReportsComponent {
+  protected readonly loadingLabel = $localize`:@@reports-loading:Loading…`;
+  protected readonly applyFiltersLabel = $localize`:@@reports-apply-filters:Apply filters`;
+  protected readonly availableReportsLabel = $localize`:@@reports-available-reports:Available reports`;
+  protected readonly noExecutionsLabel = $localize`:@@reports-no-executions:No saved executions.`;
+  protected readonly noExportsLabel = $localize`:@@reports-no-exports:No exports.`;
   private readonly route = inject(ActivatedRoute);
   private readonly api = inject(CompanyReportsApi);
   private readonly destroy = inject(DestroyRef);
+  private readonly locale = inject(LOCALE_ID);
+  protected readonly amount = (value: string | number, currency: string) => money(value, currency, this.locale);
   private readonly pending = inject(PendingTasks);
   private revision = 0;
-  protected readonly domainLabels = domainLabels;
   protected readonly fieldLabel = fieldLabel;
+  protected readonly label = reportStatus;
+  protected readonly reportName = reportName;
+  protected readonly moduleTitle = $localize`:@@reports-company-module-name:Company reports`;
+  protected readonly firstAvailable = $localize`:@@company-reports-first-available:First available`;
+  protected readonly latestAvailable = $localize`:@@company-reports-latest-available:Latest available`;
   protected readonly company = signal<CompanyWorkspace | null>(null);
   protected readonly section = signal<CompanyReportSection | undefined>(undefined);
   protected readonly forbidden = signal('');
@@ -48,7 +61,7 @@ export class CompanyReportsComponent {
     const domain = this.section()?.domain;
     const search = this.search().trim().toLowerCase();
     return this.catalogue().filter(row => (!domain || row.domain === domain)
-      && [row.code, row.name, row.source].some(value => value.toLowerCase().includes(search)));
+      && [row.code, row.name, reportName(row), row.source, this.reportSource(row.source)].some(value => value.toLowerCase().includes(search)));
   });
   protected readonly selected = signal<ReportConfiguration | null>(null);
   protected readonly result = signal<CompanyReportResult | null>(null);
@@ -79,7 +92,7 @@ export class CompanyReportsComponent {
       const section = (data['section'] as CompanyReportSection | undefined)
         ?? companyReportSections.find(option => this.allowed(...option.grants));
       if (!section || !this.allowed(...section.grants)) {
-        this.forbidden.set('Your company permissions do not include this report workspace.');
+        this.forbidden.set($localize`:@@reports-workspace-permission:Your company permissions do not include this report workspace.`);
         return;
       }
       this.section.set(section);
@@ -91,6 +104,39 @@ export class CompanyReportsComponent {
         this.refresh();
       }
     });
+  }
+
+  protected workforceSource(date: string | null) {
+    return $localize`:@@company-reports-workforce-source:Source: Employees · Updated ${date ?? '—'}:DATE: (Luanda)`;
+  }
+
+  protected dateRange(from: string, to: string) {
+    return $localize`:@@company-reports-date-range:Period: ${from}:FROM: to ${to}:TO:`;
+  }
+
+  protected sourceDescription(report: CompanyReport) {
+    return $localize`:@@company-reports-report-source:${domainLabels[report.domain]}:DOMAIN: · Source: ${this.reportSource(report.source)}:SOURCE:`;
+  }
+
+  protected templateSummary(code: string, version: number, status: string) {
+    return $localize`:@@company-reports-template-summary:${code}:CODE: · Version ${version}:VERSION: · ${this.label(status)}:STATUS:`;
+  }
+
+  protected previewSummary(code: string, version: number, count: string | null) {
+    return $localize`:@@company-reports-preview-summary:${code}:CODE: · Version ${version}:VERSION: · Rows: ${count ?? '—'}:COUNT:`;
+  }
+
+  protected resultSummary(code: string, count: string | null, date: string | null) {
+    return $localize`:@@company-reports-result-summary:${code}:CODE: · Rows: ${count ?? '—'}:COUNT: · Generated ${date ?? '—'}:DATE: (Luanda)`;
+  }
+
+  protected downloadFileLabel(filename: string) {
+    return $localize`:@@company-reports-download-file:Download ${filename}:FILE:`;
+  }
+
+  private reportSource(source: string) {
+    if (source === 'employees') return $localize`:@@company-reports-source-employees:Employees`;
+    return Object.hasOwn(domainLabels, source) ? domainLabels[source as keyof typeof domainLabels] : source;
   }
 
   protected allowed(...grants: string[]) {
@@ -125,7 +171,7 @@ export class CompanyReportsComponent {
     let previousRange: { from: string; to: string } | undefined;
     if (this.compare) {
       if (!filters.from || !filters.to) {
-        this.error.set('Enter both dates to compare periods.');
+        this.error.set($localize`:@@reports-date-compare-validation:Enter both dates to compare periods.`);
         return;
       }
       const start = Date.parse(filters.from);
@@ -167,7 +213,7 @@ export class CompanyReportsComponent {
     void this.perform(async id => {
       this.createdFile.set(null);
       this.result.set(await this.request(this.api.run(id, report.code, filters)));
-      this.message.set('Report generated and saved in execution history.');
+      this.message.set($localize`:@@reports-report-generated:Report generated and saved in execution history.`);
     });
   }
 
@@ -182,7 +228,7 @@ export class CompanyReportsComponent {
   protected exportResult(row: CompanyReportResult) {
     void this.perform(async id => {
       this.createdFile.set(await this.request(this.api.exportExecution(id, row.id, this.format)));
-      this.message.set('File generated from the saved result.');
+      this.message.set($localize`:@@reports-file-generated:File generated from the saved result.`);
     });
   }
 
@@ -210,7 +256,7 @@ export class CompanyReportsComponent {
       await this.request(this.api.createTemplate(id, { name, code: report.code, filters, fields: this.fields }));
       this.name = '';
       this.fields = [];
-      this.message.set('Custom report saved.');
+      this.message.set($localize`:@@reports-custom-saved:Custom report saved.`);
       this.templates.set(await this.request(this.api.templates(id)));
     });
   }
@@ -226,7 +272,7 @@ export class CompanyReportsComponent {
     void this.perform(async id => {
       const published = await this.request(this.api.publishTemplate(id, row.id));
       this.templates.update(rows => rows.map(item => item.id === row.id ? published : item));
-      this.message.set('Custom report published.');
+      this.message.set($localize`:@@reports-custom-published:Custom report published.`);
     });
   }
 
@@ -241,7 +287,7 @@ export class CompanyReportsComponent {
     if ((from && to && from > to) || (employeeId && !uuid.test(employeeId))
       || (departmentId !== undefined && (!Number.isInteger(departmentId) || departmentId < 1 || departmentId > 2147483647))
       || (limit !== undefined && (!Number.isInteger(limit) || limit < 1 || limit > 5000))) {
-      this.error.set('Check the date range, worker and department IDs, and row limit.');
+      this.error.set($localize`:@@reports-filter-validation:Check the date range, worker and department IDs, and row limit.`);
       return null;
     }
     return { from, to, employeeId, departmentId, status, limit };
@@ -290,7 +336,7 @@ export class CompanyReportsComponent {
     this.busy.set(true);
     try { await task(id); }
     catch (error) {
-      if (!this.destroy.destroyed && revision === this.revision) this.error.set(apiErrorMessage(error));
+      if (!this.destroy.destroyed && revision === this.revision) this.error.set(apiErrorMessage(error, () => $localize`:@@company-reports-request-failed:The report operation could not be completed. Check the filters or refresh the records.`));
     } finally {
       if (!this.destroy.destroyed && revision === this.revision) this.busy.set(false);
       done();

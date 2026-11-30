@@ -36,7 +36,7 @@ export class ContractActionComponent {
   protected suspensionEnd = '';
   protected salary = '';
   protected readonly termFields = [
-    { key: 'jobTitle', label: $localize`:@@contracts-job-title:Job title` }, { key: 'department', label: $localize`:@@ui-1430r53:Department` },
+    { key: 'jobTitle', label: $localize`:@@contracts-job-title:Job title` }, { key: 'department', label: $localize`:@@contracts-department:Department` },
     { key: 'workplace', label: $localize`:@@contracts-workplace:Workplace` }, { key: 'schedule', label: $localize`:@@contracts-schedule:Schedule` },
     { key: 'workingHours', label: $localize`:@@contracts-working-hours:Working hours` }, { key: 'paymentTerms', label: $localize`:@@contracts-payment-terms:Payment terms` },
     { key: 'allowances', label: $localize`:@@contracts-allowances:Allowances` }, { key: 'notes', label: $localize`:@@contracts-other-conditions:Other conditions` },

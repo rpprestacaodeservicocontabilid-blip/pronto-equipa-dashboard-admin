@@ -57,15 +57,32 @@ export interface Policy {
 }
 
 const labels: Record<string, string> = {
-  REGULAR: 'Monthly', OFF_CYCLE: 'Off-cycle', DUPLICATE_COPY: 'Duplicate copy',
-  OTHER: 'Other', STARTED: 'In progress', PARTIALLY_COMPLETED: 'Completed with issues',
-  MATCH: 'Hash matched', MISMATCH: 'Hash mismatch', PUBLISHED: 'Published',
-  'access.VIEW': 'Employee portal view', 'access.DOWNLOAD': 'File downloaded',
-  'access.PRINT': 'File printed', 'access.PREVIEW': 'File previewed', 'access.VERIFY': 'Integrity checked',
+  REGULAR: $localize`:@@payslips-type-regular:Monthly`, OFF_CYCLE: $localize`:@@payslips-type-off-cycle:Off-cycle`,
+  SUPPLEMENTARY: $localize`:@@payslips-type-supplementary:Supplementary`, RETROACTIVE: $localize`:@@payslips-type-retroactive:Retroactive`,
+  CORRECTION: $localize`:@@payslips-type-correction:Correction`, TERMINATION: $localize`:@@payslips-type-termination:Termination`,
+  DUPLICATE_COPY: $localize`:@@payslips-type-duplicate-copy:Duplicate copy`, OTHER: $localize`:@@payslips-label-other:Other`,
+  PENDING: $localize`:@@payslips-status-pending:Pending`, GENERATING: $localize`:@@payslips-status-generating:Generating`,
+  GENERATED: $localize`:@@payslips-status-generated:Generated`, VALIDATED: $localize`:@@payslips-status-validated:Validated`,
+  PUBLISHED: $localize`:@@payslips-status-published:Published`, SUPERSEDED: $localize`:@@payslips-status-superseded:Superseded`,
+  GENERATION_FAILED: $localize`:@@payslips-status-generation-failed:Generation failed`,
+  PUBLICATION_FAILED: $localize`:@@payslips-status-publication-failed:Publication failed`,
+  ARCHIVED: $localize`:@@payslips-status-archived:Archived`, DRAFT: $localize`:@@payslips-status-draft:Draft`,
+  STARTED: $localize`:@@payslips-status-started:In progress`,
+  PARTIALLY_COMPLETED: $localize`:@@payslips-status-partially-completed:Completed with issues`,
+  COMPLETED: $localize`:@@payslips-status-completed:Completed`, FAILED: $localize`:@@payslips-status-failed:Failed`,
+  ACTIVE: $localize`:@@payslips-status-active:Active`, INACTIVE: $localize`:@@payslips-status-inactive:Inactive`,
+  STORED: $localize`:@@payslips-integrity-stored:Stored`, MATCH: $localize`:@@payslips-integrity-match:Hash matched`,
+  MISMATCH: $localize`:@@payslips-integrity-mismatch:Hash mismatch`, AVAILABLE: $localize`:@@payslips-status-available:Available`,
+  'payslips.payslip.generated': $localize`:@@company-payslips-event-generated:Payslip generated`,
+  'access.VIEW': $localize`:@@payslips-event-access-view:Employee portal view`,
+  'access.DOWNLOAD': $localize`:@@payslips-event-access-download:File downloaded`,
+  'access.PRINT': $localize`:@@payslips-event-access-print:File printed`,
+  'access.PREVIEW': $localize`:@@payslips-event-access-preview:File previewed`,
+  'access.VERIFY': $localize`:@@payslips-event-access-verify:Integrity checked`,
 };
 export function label(value: string) {
   const words = value.replace(/^payslips\./, '').replace(/[_.-]/g, ' ').toLowerCase();
-  return labels[value] ?? words.charAt(0).toUpperCase() + words.slice(1);
+  return labels[value] ?? labels[value.toUpperCase()] ?? words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 export function currentRange(): DateRange {

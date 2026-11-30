@@ -1,4 +1,4 @@
-import { DatePipe, formatDate, formatPercent } from '@angular/common';
+import { DatePipe, formatDate, formatNumber, formatPercent } from '@angular/common';
 import { Component, DestroyRef, Input, LOCALE_ID, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -157,11 +157,11 @@ export class OrganizationHistoryComponent implements OnInit {
         return shifts.join('\n') || '—';
       }
     }
-    return format(value);
+    if (typeof value === 'boolean') {
+      return value ? $localize`:@@organization-yes:Yes` : $localize`:@@organization-no:No`;
+    }
+    if (typeof value === 'number' && !key.endsWith('Id')) return formatNumber(value, this.locale, '1.0-20');
+    if (value == null || value === '') return '—';
+    return typeof value === 'object' ? JSON.stringify(value, null, 2) : String(value);
   }
-}
-
-function format(value: unknown): string {
-  if (value == null || value === '') return '—';
-  return typeof value === 'object' ? JSON.stringify(value, null, 2) : String(value);
 }

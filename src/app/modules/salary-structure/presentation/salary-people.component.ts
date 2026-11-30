@@ -60,6 +60,17 @@ export class SalaryPeopleComponent implements OnInit {
   protected get company() { return this.context.company.id; }
   protected get canRead() { return this.can(this.mode + ':read'); }
   protected get canCreate() { return this.can(this.mode === 'assignments' ? 'assignments:manage' : 'revisions:create'); }
+  protected get newPayItemLabel() {
+    return this.mode === 'assignments'
+      ? $localize`:@@salary-structure-new-assignment:New assignment`
+      : $localize`:@@salary-structure-new-revision:New revision`;
+  }
+  protected get simulatingLabel() { return $localize`:@@salary-structure-simulating:Simulating…`; }
+  protected get simulateProposalLabel() { return $localize`:@@salary-structure-simulate-proposal:Simulate proposal`; }
+  protected get baseSalaryLabel() { return $localize`:@@salary-structure-base-salary:Base salary`; }
+  protected get proposedBaseSalaryLabel() { return $localize`:@@salary-structure-proposed-base-salary:Proposed base salary`; }
+  protected get contractIdLabel() { return $localize`:@@salary-structure-contract-id:Contract ID`; }
+  protected get requestedByLabel() { return $localize`:@@salary-structure-requested-by:Requester`; }
   protected can(grant: string) { return can(this.context.permissions, grant); }
   protected isRevision(row: Row): row is Revision { return 'proposedData' in row; }
   protected own(revision: Revision) { return String(revision.requestedBy) === this.auth.claims()?.sub; }

@@ -1,18 +1,18 @@
 <form class="space-y-4" (ngSubmit)="submit()">
   @if (errors()) { <p class="ps-error" role="alert">{{ errors() }}</p> }
-  @if (busy()) { <p class="ps-muted" role="status">Loading payroll references…</p> }
+  @if (busy()) { <p class="ps-muted" role="status" i18n="@@payslips-loading-payroll-references">Loading payroll references…</p> }
   <div class="grid gap-3 sm:grid-cols-2">
-    <label class="ps-label">{{ original ? 'Linked correction payroll' : 'Closed payroll run' }}
+    <label class="ps-label">{{ original ? linkedCorrectionTitle : closedRunTitle }}
       <select name="run" class="ps-input" [ngModel]="run()?.id ?? ''" (ngModelChange)="selectRun($event)" [disabled]="busy() || saving">
-        <option value="">Choose a closed run</option>
+        <option value="" i18n="@@payslips-choose-closed-run">Choose a closed run</option>
         @for (row of runs().items; track row.id) {
-          <option [value]="row.id">{{ label(row.runType) }} · {{ row.period?.startDate ?? '—' }} · {{ row.id.slice(0, 8) }}</option>
+          <option [value]="row.id">{{ payrollType(row.runType) }} · {{ (row.period?.startDate | date:'mediumDate') ?? '—' }} · {{ row.id.slice(0, 8) }}</option>
         }
       </select>
     </label>
-    <label class="ps-label">Published template version
+    <label class="ps-label"><ng-container i18n="@@payslips-published-template-version">Published template version</ng-container>
       <select name="template" class="ps-input" [(ngModel)]="templateId" [disabled]="busy() || saving">
-        <option value="">Choose a version</option>
+        <option value="" i18n="@@payslips-choose-version">Choose a version</option>
         @for (version of templates(); track version.id) {
           <option [value]="version.id">{{ version.name }} · {{ version.version }}</option>
         }
@@ -20,20 +20,20 @@
     </label>
   </div>
   <div class="flex flex-wrap items-center gap-2">
-    <button type="button" class="ps-secondary" (click)="pageRuns(runsPage - 1)" [disabled]="busy() || saving || runsPage === 1">Previous payroll page</button>
-    <button type="button" class="ps-secondary" (click)="pageRuns(runsPage + 1)" [disabled]="busy() || saving || !runs().more">Next payroll page</button>
-    <button type="button" class="ps-secondary" (click)="load()" [disabled]="busy() || saving">Refresh references</button>
+    <button type="button" class="ps-secondary" (click)="pageRuns(runsPage - 1)" [disabled]="busy() || saving || runsPage === 1" i18n="@@payslips-previous-payroll-page">Previous payroll page</button>
+    <button type="button" class="ps-secondary" (click)="pageRuns(runsPage + 1)" [disabled]="busy() || saving || !runs().more" i18n="@@payslips-next-payroll-page">Next payroll page</button>
+    <button type="button" class="ps-secondary" (click)="load()" [disabled]="busy() || saving" i18n="@@payslips-refresh-references">Refresh references</button>
   </div>
-  @if (!busy() && !templates().length) { <p class="ps-muted">Publish a template version before issuing payslips.</p> }
+  @if (!busy() && !templates().length) { <p class="ps-muted" i18n="@@payslips-publish-template-first">Publish a template version before issuing payslips.</p> }
   @if (run(); as current) {
     <div class="space-y-3 rounded-lg border border-gray-200 p-3 dark:border-gray-800">
-      <h3 class="ps-label">Payroll results · {{ current.id }}</h3>
+      <h3 class="ps-label" i18n="@@payslips-payroll-results">Payroll results · {{ current.id }}</h3>
       @if (!original) {
         <div class="flex flex-wrap items-end gap-2">
-          <label class="ps-label grow">Filter by worker ID
+          <label class="ps-label grow"><ng-container i18n="@@payslips-filter-worker-id">Filter by worker ID</ng-container>
             <input name="employeeId" class="ps-input" [(ngModel)]="employeeId" [disabled]="busy() || saving">
           </label>
-          <button type="button" class="ps-secondary" (click)="pageResults(1)" [disabled]="busy() || saving">Find worker</button>
+          <button type="button" class="ps-secondary" (click)="pageResults(1)" [disabled]="busy() || saving" i18n="@@payslips-find-worker">Find worker</button>
         </div>
       }
       <ul class="grid gap-2 sm:grid-cols-2">
@@ -43,25 +43,25 @@
               [checked]="includes(row.id)" (change)="toggle(row, choice.checked)" [disabled]="busy() || saving">
             <span class="break-all">{{ row.name || row.employeeId }} @if (row.employeeCode) { <span class="ps-muted">· {{ row.employeeCode }}</span> }</span>
           </label></li>
-        } @empty { @if (!busy()) { <li class="ps-muted">No payroll results for this selection.</li> } }
+        } @empty { @if (!busy()) { <li class="ps-muted" i18n="@@payslips-no-payroll-results">No payroll results for this selection.</li> } }
       </ul>
       <div class="flex flex-wrap items-center gap-2">
-        <button type="button" class="ps-secondary" (click)="pageResults(resultsPage - 1)" [disabled]="busy() || saving || resultsPage === 1">Previous workers</button>
-        <button type="button" class="ps-secondary" (click)="pageResults(resultsPage + 1)" [disabled]="busy() || saving || !results().more">Next workers</button>
+        <button type="button" class="ps-secondary" (click)="pageResults(resultsPage - 1)" [disabled]="busy() || saving || resultsPage === 1" i18n="@@payslips-previous-workers">Previous workers</button>
+        <button type="button" class="ps-secondary" (click)="pageResults(resultsPage + 1)" [disabled]="busy() || saving || !results().more" i18n="@@payslips-next-workers">Next workers</button>
         @if (batch) {
-          <button type="button" class="ps-secondary" (click)="selectPage()" [disabled]="busy() || saving || !results().items.length">Select page</button>
-          <button type="button" class="ps-secondary" (click)="selected.set([])" [disabled]="busy() || saving || !selected().length">Clear selection</button>
-          <span class="ps-muted" aria-live="polite">{{ selected().length }} selected (maximum 500)</span>
+          <button type="button" class="ps-secondary" (click)="selectPage()" [disabled]="busy() || saving || !results().items.length" i18n="@@payslips-select-page">Select page</button>
+          <button type="button" class="ps-secondary" (click)="selected.set([])" [disabled]="busy() || saving || !selected().length" i18n="@@payslips-clear-selection">Clear selection</button>
+          <span class="ps-muted" aria-live="polite" i18n="@@payslips-selection-count">{{ selected().length }} selected (maximum 500)</span>
         }
       </div>
     </div>
   }
   @if (original) {
-    <label class="ps-label">Correction reason
+    <label class="ps-label"><ng-container i18n="@@payslips-correction-reason">Correction reason</ng-container>
       <textarea name="reason" class="ps-input" rows="2" required maxlength="1000" [(ngModel)]="reason"></textarea>
     </label>
   }
   <button type="submit" class="ps-button" [disabled]="busy() || saving || !run() || !templateId || !selected().length || (!!original && !reason.trim())">
-    {{ original ? 'Issue correction' : batch ? 'Create batch' : 'Issue payslip' }}
+    {{ submitLabel() }}
   </button>
 </form>

@@ -6,13 +6,13 @@ export { readCsv } from '../../../shared/utils/read-csv';
 export type { ImportSheet } from '../../../shared/utils/read-csv';
 
 export const IMPORT_FIELDS = [
-  { key: 'employeeId', title: 'Employee UUID or employee number', required: true },
-  { key: 'punchType', title: 'Punch type', required: true },
-  { key: 'occurredAt', title: 'Timestamp with time zone', required: true },
-  { key: 'workDate', title: 'Work date', required: false },
-  { key: 'deviceId', title: 'Device ID', required: false },
-  { key: 'externalReference', title: 'External reference', required: false },
-  { key: 'idempotencyKey', title: 'Source record key', required: false },
+  { key: 'employeeId', title: $localize`:@@attendance-employee-uuid-or-employee-number:Employee UUID or employee number`, required: true },
+  { key: 'punchType', title: $localize`:@@attendance-punch-type:Punch type`, required: true },
+  { key: 'occurredAt', title: $localize`:@@attendance-timestamp-with-time-zone:Timestamp with time zone`, required: true },
+  { key: 'workDate', title: $localize`:@@attendance-work-date:Work date`, required: false },
+  { key: 'deviceId', title: $localize`:@@attendance-device-id:Device ID`, required: false },
+  { key: 'externalReference', title: $localize`:@@attendance-external-reference:External reference`, required: false },
+  { key: 'idempotencyKey', title: $localize`:@@attendance-source-record-key:Source record key`, required: false },
 ] as const;
 
 type Field = (typeof IMPORT_FIELDS)[number]['key'];
@@ -28,7 +28,7 @@ export function defaultMapping(columns: string[]): ImportMapping {
 export function previewImport(sheet: ImportSheet, mapping: ImportMapping, employees: Employee[]): ImportPreview {
   const mapped = IMPORT_FIELDS.filter(field => mapping[field.key] >= 0).map(field => mapping[field.key]);
   if (IMPORT_FIELDS.some(field => field.required && mapping[field.key] < 0) || new Set(mapped).size !== mapped.length) {
-    throw new Error('Map each required field to a different CSV column.');
+    throw new Error($localize`:@@attendance-map-each-required-field-to-a-different-csv-column:Map each required field to a different CSV column.`);
   }
   const numbers = new Map<string, string | null>();
   for (const employee of employees) {
@@ -51,23 +51,23 @@ export function previewImport(sheet: ImportSheet, mapping: ImportMapping, employ
     const time = new Date(occurredAt);
     const hasOffset = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(occurredAt);
     const validations = [
-      [row.length !== sheet.columns.length, 'Column count does not match the header.'],
-      [!employeeId, 'Unknown or ambiguous employee identifier.'],
-      [!Object.hasOwn(PUNCH_TYPES, type), 'Use IN, OUT, BREAK_START or BREAK_END.'],
-      [!hasOffset || !validDate(occurredAt.slice(0, 10)) || !Number.isFinite(time.getTime()), 'Use an ISO timestamp with an explicit time zone.'],
-      [!!workDate && !validDate(workDate), 'Work date must be a valid YYYY-MM-DD date.'],
-      [[idempotencyKey, externalReference, deviceId].some(field => field.length > 200), 'Reference values must be at most 200 characters.'],
+      [row.length !== sheet.columns.length, $localize`:@@attendance-column-count-does-not-match-the-header:Column count does not match the header.`],
+      [!employeeId, $localize`:@@attendance-unknown-or-ambiguous-employee-identifier:Unknown or ambiguous employee identifier.`],
+      [!Object.hasOwn(PUNCH_TYPES, type), $localize`:@@attendance-use-in-out-break-start-or-break-end:Use IN, OUT, BREAK_START or BREAK_END.`],
+      [!hasOffset || !validDate(occurredAt.slice(0, 10)) || !Number.isFinite(time.getTime()), $localize`:@@attendance-use-an-iso-timestamp-with-an-explicit-time-zone:Use an ISO timestamp with an explicit time zone.`],
+      [!!workDate && !validDate(workDate), $localize`:@@attendance-work-date-must-be-a-valid-yyyy-mm-dd-date:Work date must be a valid YYYY-MM-DD date.`],
+      [[idempotencyKey, externalReference, deviceId].some(field => field.length > 200), $localize`:@@attendance-reference-values-must-be-at-most-200-characters:Reference values must be at most 200 characters.`],
     ] as const;
     const invalid = validations.find(([fails]) => fails);
     if (invalid || !employeeId) {
-      result.errors.push({ row: index + 1, message: invalid?.[1] ?? 'Invalid employee identifier.' });
+      result.errors.push({ row: index + 1, message: invalid?.[1] ?? $localize`:@@attendance-invalid-employee-identifier:Invalid employee identifier.` });
       return;
     }
     const instant = time.toISOString();
     const fingerprint = JSON.stringify([employeeId, type, instant, workDate]);
     if (seen.has(fingerprint)) { result.duplicates++; return; }
     if (idempotencyKey && keys.has(idempotencyKey)) {
-      result.errors.push({ row: index + 1, message: 'The source record key is already used for a different punch in this file.' });
+      result.errors.push({ row: index + 1, message: $localize`:@@attendance-the-source-record-key-is-already-used-for-a-different-punch-in-this-file:The source record key is already used for a different punch in this file.` });
       return;
     }
     seen.add(fingerprint);

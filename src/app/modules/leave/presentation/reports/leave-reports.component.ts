@@ -1,9 +1,10 @@
+import { LEAVE_MOVEMENT_LABELS } from '../../application/leave-display';
 import { Component, DestroyRef, Input, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Observable, map, of, switchMap } from 'rxjs';
 import { CompanyWorkspace, CompanyWorkspaceApi } from '../../../../core/api/company-workspace-api';
-import { apiErrorMessage } from '../../../../core/api/api-error';
+import { leaveErrorMessage } from '../../application/leave-error';
 import { ComponentCardComponent } from '../../../../shared/components/common/component-card/component-card.component';
 import { LeaveDirectory } from '../../application/leave-directory';
 import { downloadSpreadsheet, printLeaveReport } from '../../application/leave-export';
@@ -12,13 +13,13 @@ import { dateKey, validRange } from '../../domain/leave-rules';
 import { LeaveApi } from '../../infrastructure/leave-api.service';
 
 const REPORTS = [
-  { id: 'balances', label: 'Current leave balances', grant: 'leave.reports.read' },
-  { id: 'taken', label: 'Days taken', grant: 'leave.reports.read' },
-  { id: 'annual', label: 'Annual leave plan', grant: 'leave.requests.read' },
-  { id: 'pending', label: 'Pending decisions', grant: 'leave.requests.read' },
-  { id: 'department', label: 'Leave by department', grant: 'leave.requests.read' },
-  { id: 'conflicts', label: 'Blocking leave overlaps', grant: 'leave.planning.read' },
-  { id: 'ledger', label: 'Balance movements', grant: 'leave.accounts.read' },
+  { id: 'balances', label: $localize`:@@leave-current-leave-balances:Current leave balances`, grant: 'leave.reports.read' },
+  { id: 'taken', label: $localize`:@@leave-days-taken:Days taken`, grant: 'leave.reports.read' },
+  { id: 'annual', label: $localize`:@@leave-annual-leave-plan:Annual leave plan`, grant: 'leave.requests.read' },
+  { id: 'pending', label: $localize`:@@leave-pending-decisions:Pending decisions`, grant: 'leave.requests.read' },
+  { id: 'department', label: $localize`:@@leave-leave-by-department:Leave by department`, grant: 'leave.requests.read' },
+  { id: 'conflicts', label: $localize`:@@leave-blocking-leave-overlaps:Blocking leave overlaps`, grant: 'leave.planning.read' },
+  { id: 'ledger', label: $localize`:@@leave-balance-movements:Balance movements`, grant: 'leave.accounts.read' },
 ] as const;
 type Report = typeof REPORTS[number]['id'];
 interface ReportData { title: string; headings: string[]; rows: (string | number)[][]; summary: string; grant: string; directoryUsed: boolean }
@@ -56,11 +57,11 @@ export class LeaveReportsComponent {
     const option = this.options.find(entry => entry.id === this.report);
     if (!option) return;
     if (this.report !== 'balances' && !validRange(this.from, this.to)) {
-      this.error.set('Enter a valid start and end date.');
+      this.error.set($localize`:@@leave-enter-a-valid-start-and-end-date:Enter a valid start and end date.`);
       return;
     }
     if ((this.report === 'ledger' || this.report === 'conflicts') && !this.employee) {
-      this.error.set('Select an employee for this report.');
+      this.error.set($localize`:@@leave-select-an-employee-for-this-report:Select an employee for this report.`);
       return;
     }
     this.loading.set(true);
@@ -68,8 +69,8 @@ export class LeaveReportsComponent {
     const filter = { ...(this.employee ? { employeeId: this.employee } : {}),
       ...(this.report === 'balances' ? {} : { startDate: this.from, endDate: this.to }) };
     const scope = this.report === 'department' ? this.department : '';
-    const summary = [this.report === 'balances' ? 'Current balances' : this.from + ' – ' + this.to,
-      this.employee ? this.directory.name(this.employee) : 'All employees', scope ? this.directory.departments().find(entry => entry.id === scope)?.name ?? '' : '']
+    const summary = [this.report === 'balances' ? $localize`:@@leave-current-balances:Current balances` : this.from + ' – ' + this.to,
+      this.employee ? this.directory.name(this.employee) : $localize`:@@leave-all-employees:All employees`, scope ? this.directory.departments().find(entry => entry.id === scope)?.name ?? '' : '']
       .filter(Boolean).join(' · ');
     this.fetch(filter, scope).pipe(takeUntilDestroyed(this.destroy)).subscribe({
       next: payload => {
@@ -77,7 +78,7 @@ export class LeaveReportsComponent {
           directoryUsed: this.context.permissions.includes('employees.read') });
         this.loading.set(false);
       },
-      error: error => { this.error.set(apiErrorMessage(error)); this.loading.set(false); },
+      error: error => { this.error.set(leaveErrorMessage(error)); this.loading.set(false); },
     });
   }
 
@@ -86,17 +87,17 @@ export class LeaveReportsComponent {
     switch (this.report) {
       case 'balances':
         return this.api.balances(company, filter.employeeId).pipe(map(balances => ({
-          headings: ['Employee', 'Entitled', 'Adjusted', 'Reserved', 'Used', 'Available'],
+          headings: [$localize`:@@leave-employee:Employee`, $localize`:@@leave-entitled:Entitled`, $localize`:@@leave-adjusted:Adjusted`, $localize`:@@leave-reserved:Reserved`, $localize`:@@leave-used:Used`, $localize`:@@leave-available:Available`],
           rows: balances.map(row => [this.directory.name(row.employeeId), row.entitled, row.adjusted, row.reserved, row.used, row.available]),
         })));
       case 'taken':
         return this.api.takenDays(company, filter).pipe(map(result => ({
-          headings: ['Employee scope', 'Days taken in ledger'],
-          rows: [[filter.employeeId ? this.directory.name(filter.employeeId) : 'Company', result.days]],
+          headings: [$localize`:@@leave-employee-scope:Employee scope`, $localize`:@@leave-days-taken-in-ledger:Days taken in ledger`],
+          rows: [[filter.employeeId ? this.directory.name(filter.employeeId) : $localize`:@@leave-company:Company`, result.days]],
         })));
       case 'conflicts':
         return this.api.conflicts(company, filter.employeeId!, { startDate: filter.startDate!, endDate: filter.endDate! }).pipe(map(conflicts => ({
-          headings: ['Request UUID', 'Status', 'Overlap begins', 'Overlap ends'],
+          headings: [$localize`:@@leave-request-uuid:Request UUID`, $localize`:@@leave-status:Status`, $localize`:@@leave-overlap-begins:Overlap begins`, $localize`:@@leave-overlap-ends:Overlap ends`],
           rows: conflicts.map(row => [row.conflictingRequestId, LEAVE_STATUSES[row.conflictingStatus], row.overlapStart, row.overlapEnd]),
         })));
       case 'ledger':
@@ -104,16 +105,16 @@ export class LeaveReportsComponent {
           const account = result.data[0];
           return account ? this.api.allMovements(company, account.id) : of([]);
         }), map(movements => ({
-          headings: ['Recorded', 'Type', 'Days', 'Reason', 'Reference'],
+          headings: [$localize`:@@leave-recorded:Recorded`, $localize`:@@leave-type:Type`, $localize`:@@leave-days:Days`, $localize`:@@leave-reason:Reason`, $localize`:@@leave-reference:Reference`],
           rows: movements.filter(row => row.createdAt.slice(0, 10) >= filter.startDate! && row.createdAt.slice(0, 10) <= filter.endDate!)
-            .map(row => [row.createdAt, row.movementType, row.days, row.reason ?? '', row.referenceId ?? '']),
+            .map(row => [row.createdAt, LEAVE_MOVEMENT_LABELS[row.movementType], row.days, row.reason ?? '', row.referenceId ?? '']),
         })));
       default:
         return this.api.allRequests(company, { ...filter,
           ...(this.report === 'annual' ? { leaveType: 'ANNUAL' } : {}),
           ...(this.report === 'pending' ? { status: 'PENDING_APPROVAL' } : {}),
         }).pipe(map(rows => ({
-          headings: ['Employee', 'Department', 'First day', 'Last day', 'Requested days', 'Status'],
+          headings: [$localize`:@@leave-employee:Employee`, $localize`:@@leave-department:Department`, $localize`:@@leave-first-day:First day`, $localize`:@@leave-last-day:Last day`, $localize`:@@leave-requested-days:Requested days`, $localize`:@@leave-status:Status`],
           rows: rows.filter(row => this.directory.matches(row.employeeId, department)
             && (this.report !== 'annual' || (row.status !== 'REJECTED' && row.status !== 'CANCELLED')))
             .map(row => this.requestRow(row)),
@@ -136,17 +137,17 @@ export class LeaveReportsComponent {
         if (!result.permissions.includes('leave.reports.read') || !result.permissions.includes(report.grant)
           || (report.directoryUsed && !result.permissions.includes('employees.read'))
           || (this.context.permissions.includes('organization:read') && !result.permissions.includes('organization:read'))) {
-          this.error.set('Your company permissions changed. Reload this report before exporting.');
+          this.error.set($localize`:@@leave-your-company-permissions-changed-reload-this-report-before-exporting:Your company permissions changed. Reload this report before exporting.`);
           this.exporting.set(false);
           return;
         }
         try {
           if (format === 'excel') downloadSpreadsheet(report.headings, report.rows);
           else printLeaveReport(report.title, result.company.name, report.headings, report.rows, report.summary);
-        } catch (error) { this.error.set(apiErrorMessage(error)); }
+        } catch (error) { this.error.set(leaveErrorMessage(error)); }
         this.exporting.set(false);
       },
-      error: error => { this.error.set(apiErrorMessage(error)); this.exporting.set(false); },
+      error: error => { this.error.set(leaveErrorMessage(error)); this.exporting.set(false); },
     });
   }
 }

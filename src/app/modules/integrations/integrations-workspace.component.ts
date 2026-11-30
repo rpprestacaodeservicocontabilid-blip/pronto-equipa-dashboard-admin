@@ -11,8 +11,12 @@ import { IntegrationsApi, IntegrationInventory, ProviderState } from './integrat
 import { INTEGRATION_SECTIONS, IntegrationSection, IntegrationSource } from './integrations.navigation';
 
 const labels: Record<ProviderState, string> = {
-  REGISTERED: 'Registered adapter', CONFIGURED: 'Configuration present', NOT_CONFIGURED: 'Configuration missing',
-  ACTIVE: 'Active', DISABLED: 'Disabled', UNKNOWN: 'Unknown',
+  REGISTERED: $localize`:@@integrations-state-registered:Registered adapter`,
+  CONFIGURED: $localize`:@@integrations-state-configured:Configuration present`,
+  NOT_CONFIGURED: $localize`:@@integrations-state-not-configured:Configuration missing`,
+  ACTIVE: $localize`:@@integrations-state-active:Active`,
+  DISABLED: $localize`:@@integrations-state-disabled:Disabled`,
+  UNKNOWN: $localize`:@@integrations-state-unknown:Unknown`,
 };
 
 @Component({

@@ -32,6 +32,22 @@ export class SimulationWorkspaceComponent {
   private generation = 0;
 
   protected readonly p = permissions;
+  protected readonly moduleName = $localize`:@@simulations-module-name:Simulations`;
+  protected readonly editScenarioTitle = $localize`:@@simulations-edit-scenario:Edit scenario`;
+  protected readonly createScenarioTitle = $localize`:@@simulations-create-scenario:Create scenario`;
+  protected label(value: string) {
+    const labels: Record<string, string> = {
+      DRAFT: $localize`:@@simulations-status-draft:Draft`, READY: $localize`:@@simulations-status-ready:Ready`,
+      SUBMITTED: $localize`:@@simulations-status-submitted:Submitted`, UNDER_REVIEW: $localize`:@@simulations-status-under-review:Under review`,
+      PENDING: $localize`:@@simulations-status-pending:Pending`, PENDING_APPROVAL: $localize`:@@simulations-status-pending-approval:Pending approval`,
+      APPROVED: $localize`:@@simulations-status-approved:Approved`, REJECTED: $localize`:@@simulations-status-rejected:Rejected`,
+      ARCHIVED: $localize`:@@simulations-status-archived:Archived`, VALIDATING: $localize`:@@simulations-status-validating:Validating`,
+      PROCESSING: $localize`:@@simulations-status-processing:Processing`, COMPLETED: $localize`:@@simulations-status-completed:Completed`,
+      PARTIALLY_COMPLETED: $localize`:@@simulations-status-partially-completed:Partially completed`, FAILED: $localize`:@@simulations-status-failed:Failed`,
+      CANCELLED: $localize`:@@simulations-status-cancelled:Cancelled`,
+    };
+    return labels[value] ?? value.replaceAll('_', ' ');
+  }
   protected readonly types = scenarioTypes;
   protected readonly scenarioStates = ['DRAFT', 'READY', 'SUBMITTED', 'UNDER_REVIEW', 'APPROVED', 'REJECTED', 'ARCHIVED'];
   protected readonly runStates = ['PENDING', 'VALIDATING', 'PROCESSING', 'COMPLETED', 'PARTIALLY_COMPLETED', 'FAILED', 'CANCELLED'];
@@ -49,10 +65,10 @@ export class SimulationWorkspaceComponent {
   protected readonly runIndicators = computed(() => {
     const rows = this.runs();
     return [
-      { label: 'Listed executions', value: rows.length },
-      { label: 'In progress', value: rows.filter(row => this.activeStatuses.includes(row.status)).length },
-      { label: $localize`:@@ui-1tmo59u:Completed`, value: rows.filter(row => row.status === 'COMPLETED').length },
-      { label: 'With failures', value: rows.filter(row => row.status === 'FAILED' || row.status === 'PARTIALLY_COMPLETED').length },
+      { label: $localize`:@@simulations-listed-executions:Listed executions`, value: rows.length },
+      { label: $localize`:@@simulations-in-progress:In progress`, value: rows.filter(row => this.activeStatuses.includes(row.status)).length },
+      { label: $localize`:@@simulations-completed:Completed`, value: rows.filter(row => row.status === 'COMPLETED').length },
+      { label: $localize`:@@simulations-with-failures:With failures`, value: rows.filter(row => row.status === 'FAILED' || row.status === 'PARTIALLY_COMPLETED').length },
     ];
   });
   protected readonly results = signal<RunResults | null>(null);
@@ -88,7 +104,7 @@ export class SimulationWorkspaceComponent {
       const section = (data['section'] as SimulationSection | undefined) ?? firstSection(access.context.permissions);
       this.section.set(section);
       if (!section || !this.allowed(...section.grants)) {
-        this.denied.set('You do not have permission to open this simulation workspace.');
+        this.denied.set($localize`:@@simulations-no-workspace-permission:You do not have permission to open this simulation workspace.`);
         return;
       }
       const scenario = this.route.snapshot.queryParamMap.get('scenario');
@@ -127,7 +143,7 @@ export class SimulationWorkspaceComponent {
       const body = original ? { name: draft.name, configuration: draft.configuration, expectedVersion: original.version } : draft;
       const result = await this.request(this.api.write<Scenario>(id, path, body));
       this.selectScenario(result);
-      this.notice.set('Scenario version saved.');
+      this.notice.set($localize`:@@simulations-scenario-version-saved:Scenario version saved.`);
       await this.refreshDirectory(id);
     });
   }
@@ -136,7 +152,7 @@ export class SimulationWorkspaceComponent {
     void this.perform(async id => {
       const result = await this.request(this.api.write<Scenario>(id, '/scenarios/' + row.id + '/' + action));
       this.selectScenario(result);
-      this.notice.set(action === 'archive' ? 'Scenario archived.' : 'Scenario duplicated.');
+      this.notice.set(action === 'archive' ? $localize`:@@simulations-scenario-archived:Scenario archived.` : $localize`:@@simulations-scenario-duplicated:Scenario duplicated.`);
       await this.refreshDirectory(id);
     });
   }
@@ -162,7 +178,7 @@ export class SimulationWorkspaceComponent {
         { version: row.version, idempotencyKey }));
       this.executionKeys.delete(key);
       this.runId = run.id;
-      this.notice.set('Execution recorded.');
+      this.notice.set($localize`:@@simulations-execution-recorded:Execution recorded.`);
     });
   }
 
@@ -173,7 +189,7 @@ export class SimulationWorkspaceComponent {
   protected runAction(run: Run, action: 'retry-failed' | 'cancel') {
     void this.perform(async id => {
       await this.request(this.api.write(id, '/runs/' + run.id + '/' + action));
-      this.notice.set(action === 'cancel' ? 'Run cancelled.' : 'Retry requested for failed workers.');
+      this.notice.set(action === 'cancel' ? $localize`:@@simulations-run-cancelled:Run cancelled.` : $localize`:@@simulations-retry-failed-workers:Retry requested for failed workers.`);
       await this.fetchRun(id, run.id);
       await this.refreshDirectory(id);
     });
@@ -193,7 +209,7 @@ export class SimulationWorkspaceComponent {
 
   protected compare() {
     if (!uuidPattern.test(this.baseline) || !this.runId || this.baseline === this.runId) {
-      this.error.set('Select a run and enter a different valid baseline.');
+      this.error.set($localize`:@@simulations-error-select-run-baseline:Select a run and enter a different valid baseline.`);
       return;
     }
     void this.perform(async id => {
@@ -225,7 +241,7 @@ export class SimulationWorkspaceComponent {
     if (!Number.isInteger(months) || months < 1 || months > 36 || monthlyChanges.some(change =>
       !Number.isInteger(change.month) || change.month < 1 || change.month > months ||
       change.salaryIncreasePct === null || !Number.isInteger(change.headcountDelta) || Math.abs(change.headcountDelta) > 500)) {
-      this.error.set('Check the forecast horizon and monthly changes.');
+      this.error.set($localize`:@@simulations-error-forecast-horizon:Check the forecast horizon and monthly changes.`);
       return;
     }
     void this.perform(async id => {
@@ -239,7 +255,7 @@ export class SimulationWorkspaceComponent {
     void this.perform(async id => {
       await this.request(this.api.write(id, '/scenarios/' + run.scenarioId + '/proposals', { runId: run.id, reason: this.reason }));
       this.reason = '';
-      this.notice.set('Proposal submitted for review.');
+      this.notice.set($localize`:@@simulations-proposal-submitted:Proposal submitted for review.`);
     });
   }
 
@@ -256,7 +272,7 @@ export class SimulationWorkspaceComponent {
       await this.request(this.api.write(id, path + '/' + decision, { reason: this.reason }));
       this.detail.set(await this.request(this.api.get<Proposal>(id, path)));
       this.reason = '';
-      this.notice.set('Decision recorded.');
+      this.notice.set($localize`:@@simulations-decision-recorded:Decision recorded.`);
       await this.refreshDirectory(id);
     });
   }
@@ -366,7 +382,7 @@ export class SimulationWorkspaceComponent {
       // ActivatedRoute replays its current value. Only a new workspace invalidates the request.
       skip(1),
     )), takeUntilDestroyed(this.destroy)));
-    if (generation !== this.generation || this.destroy.destroyed) throw new Error('Workspace changed.');
+    if (generation !== this.generation || this.destroy.destroyed) throw new Error($localize`:@@simulations-workspace-changed:Workspace changed.`);
     return data;
   }
 

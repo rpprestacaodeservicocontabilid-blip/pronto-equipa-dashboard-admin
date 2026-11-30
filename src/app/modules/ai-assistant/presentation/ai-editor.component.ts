@@ -1,9 +1,10 @@
 import { Component, EventEmitter, inject, Input, OnInit, Output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom, Observable } from 'rxjs';
-import { apiErrorMessage } from '../../../core/api/api-error';
+import { aiErrorMessage } from './ai-error';
 import { ComponentCardComponent } from '../../../shared/components/common/component-card/component-card.component';
 import { AiEvaluationInput, AiIncidentStatus, AiModelInput, AiPrompt, AiPromptInput, AiProviderInput, AiRow } from '../domain/ai-assistant.models';
+import { aiCodeLabel } from './ai-labels';
 import { AiAssistantApi } from '../infrastructure/ai-assistant-api';
 
 export type AiEditKind = 'provider' | 'model' | 'prompt' | 'sync' | 'disable' | 'evaluation' | 'incident';
@@ -38,6 +39,7 @@ export class AiEditorComponent implements OnInit {
   protected incidentStatus: AiIncidentStatus = 'ACKNOWLEDGED';
   protected reason = '';
   protected confirmed = false;
+  protected readonly statusLabel = aiCodeLabel;
 
   ngOnInit() {
     const row = this.row;
@@ -65,13 +67,22 @@ export class AiEditorComponent implements OnInit {
 
   protected get title() {
     switch (this.kind) {
-      case 'provider': return this.row ? 'Edit provider' : 'Add provider';
-      case 'model': return this.row ? 'Edit model configuration' : 'Configure model';
-      case 'prompt': return this.row ? 'Review prompt version' : 'New prompt draft';
-      case 'sync': return 'Sync tool catalogue';
-      case 'disable': return 'Disable ' + this.row?.['name'];
-      case 'evaluation': return 'New evaluation version';
-      case 'incident': return 'Update safety incident';
+      case 'provider': return this.row ? $localize`:@@ai-assistant-edit-provider:Edit provider` : $localize`:@@ai-assistant-add-provider:Add provider`;
+      case 'model': return this.row ? $localize`:@@ai-assistant-edit-model-configuration:Edit model configuration` : $localize`:@@ai-assistant-configure-model:Configure model`;
+      case 'prompt': return this.row ? $localize`:@@ai-assistant-review-prompt-version:Review prompt version` : $localize`:@@ai-assistant-new-prompt-draft:New prompt draft`;
+      case 'sync': return $localize`:@@ai-assistant-sync-tool-catalogue:Sync tool catalogue`;
+      case 'disable': return $localize`:@@ai-assistant-disable-named-tool:Disable ${this.row?.['name'] ?? '—'}:NAME:`;
+      case 'evaluation': return $localize`:@@ai-assistant-new-evaluation-version:New evaluation version`;
+      case 'incident': return $localize`:@@ai-assistant-update-safety-incident:Update safety incident`;
+    }
+  }
+
+  protected get submitLabel(): string {
+    switch (this.kind) {
+      case 'disable': return $localize`:@@ai-assistant-disable-tool:Disable tool`;
+      case 'sync': return $localize`:@@ai-assistant-sync-catalogue:Sync catalogue`;
+      case 'prompt': return $localize`:@@ai-assistant-save-draft:Save draft`;
+      default: return $localize`:@@ai-assistant-save:Save`;
     }
   }
 
@@ -90,7 +101,7 @@ export class AiEditorComponent implements OnInit {
     try {
       if (this.kind === 'model') this.providers.set(await firstValueFrom(this.api.activeProviders()));
       if (this.kind === 'prompt' && this.row) this.preview.set(await firstValueFrom(this.api.prompt(String(this.row.id))));
-    } catch (error) { this.error.set(apiErrorMessage(error)); }
+    } catch (error) { this.error.set(aiErrorMessage(error)); }
     finally { this.busy.set(false); }
   }
 
@@ -102,36 +113,36 @@ export class AiEditorComponent implements OnInit {
     switch (this.kind) {
       case 'provider':
         request = this.api.saveProvider({ ...this.provider, code: this.provider.code.trim() }, id);
-        notice = 'Provider saved.';
+        notice = $localize`:@@ai-assistant-provider-saved:Provider saved.`;
         break;
       case 'model':
         request = this.api.saveModel({ ...this.model, currency: this.model.currency.trim().toUpperCase() }, id);
-        notice = 'Model configuration saved.';
+        notice = $localize`:@@ai-assistant-model-configuration-saved:Model configuration saved.`;
         break;
       case 'prompt':
         if (id && (!this.confirmed || !this.canPublish)) return;
         request = id ? this.api.publishPrompt(id) : this.api.createPrompt({ ...this.draft, templateCode: this.draft.templateCode.trim().toUpperCase() });
-        notice = id ? 'Prompt version published.' : 'Prompt draft saved.';
+        notice = id ? $localize`:@@ai-assistant-prompt-version-published:Prompt version published.` : $localize`:@@ai-assistant-prompt-draft-saved:Prompt draft saved.`;
         break;
       case 'sync':
         request = this.api.syncTools();
-        notice = 'Tool catalogue synchronized.';
+        notice = $localize`:@@ai-assistant-tool-catalogue-synchronized:Tool catalogue synchronized.`;
         break;
       case 'disable':
         if (!id || this.reason.trim().length < 5) return;
         request = this.api.disableTool(id, this.reason.trim());
-        notice = 'Tool disabled.';
+        notice = $localize`:@@ai-assistant-tool-disabled:Tool disabled.`;
         break;
       case 'evaluation':
         request = this.api.createEvaluation({ ...this.evaluation, code: this.evaluation.code.trim().toUpperCase() });
-        notice = 'Evaluation version saved.';
+        notice = $localize`:@@ai-assistant-evaluation-version-saved:Evaluation version saved.`;
         break;
       case 'incident':
         if (!id || !this.companyId || this.reason.trim().length < 5) return;
         request = this.api.updateIncident(id, this.companyId, {
           expected: String(this.row?.['status']), status: this.incidentStatus, reason: this.reason.trim(),
         });
-        notice = 'Safety incident updated.';
+        notice = $localize`:@@ai-assistant-safety-incident-updated:Safety incident updated.`;
         break;
     }
     this.busy.set(true);
@@ -139,7 +150,7 @@ export class AiEditorComponent implements OnInit {
     try {
       await firstValueFrom(request);
       this.saved.emit(notice);
-    } catch (error) { this.error.set(apiErrorMessage(error)); }
+    } catch (error) { this.error.set(aiErrorMessage(error)); }
     finally { this.busy.set(false); }
   }
 

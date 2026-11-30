@@ -2,35 +2,35 @@
   <app-page-breadcrumb [pageTitle]="section.title" homeLink="/payments" />
   <div class="flex flex-wrap items-start justify-between gap-3">
     <p class="max-w-3xl text-sm text-gray-600 dark:text-gray-400">{{ section.description }}</p>
-    @if (view === 'overview') { <a class="action" routerLink="/company-payments">Open company payments</a> }
+    @if (view === 'overview') { <a class="action" routerLink="/company-payments" i18n="@@payments-open-company-payments">Open company payments</a> }
     @if (view !== 'settings' && (view !== 'audit' || applied().purpose)) {
-      <button class="action" type="button" (click)="refresh()" [disabled]="result().loading"><ng-container i18n="@@ui-28r6qc">Refresh</ng-container></button>
+      <button class="action" type="button" (click)="refresh()" [disabled]="result().loading"><ng-container i18n="@@payments-refresh">Refresh</ng-container></button>
     }
   </div>
 
   @if (view !== 'providers' && view !== 'settings') {
-    <app-component-card [title]="view === 'audit' ? 'Audit access and filters' : 'Filters'">
+    <app-component-card [title]="view === 'audit' ? auditAccessAndFilters : filters">
       <form class="space-y-4" (ngSubmit)="search()" novalidate>
         <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <label class="field-label">Company ID
-            <input i18n-placeholder="@@ui-i4yiur" class="field" name="companyId" type="number" min="1" max="2147483647" [(ngModel)]="companyId" placeholder="All companies">
+          <label class="field-label"><ng-container i18n="@@payments-company-id">Company ID</ng-container>
+            <input i18n-placeholder="@@payments-all-companies" class="field" name="companyId" type="number" min="1" max="2147483647" [(ngModel)]="companyId" placeholder="All companies">
           </label>
-          <label class="field-label">From
+          <label class="field-label"><ng-container i18n="@@payments-from">From</ng-container>
             <input class="field" name="from" type="date" [(ngModel)]="from">
           </label>
-          <label class="field-label">To
+          <label class="field-label"><ng-container i18n="@@payments-to">To</ng-container>
             <input class="field" name="to" type="date" [(ngModel)]="to">
           </label>
           @if (view === 'orders' || view === 'integrations' || view === 'reports') {
-            <label class="field-label">Provider ID
-              <input class="field" name="providerId" maxlength="100" [(ngModel)]="providerId" placeholder="All providers"
+            <label class="field-label"><ng-container i18n="@@payments-provider-id">Provider ID</ng-container>
+              <input class="field" name="providerId" maxlength="100" [(ngModel)]="providerId" placeholder="All providers" i18n-placeholder="@@payments-all-providers"
                 [disabled]="view === 'reports' && breakdown !== 'provider'">
             </label>
           }
           @if (states.length) {
-            <label class="field-label"><ng-container i18n="@@ui-3pd73">Status</ng-container>
+            <label class="field-label"><ng-container i18n="@@payments-status">Status</ng-container>
               <select class="field" name="status" [(ngModel)]="status">
-                <option value="">All statuses</option>
+                <option value="" i18n="@@payments-all-statuses">All statuses</option>
                 @for (state of states; track state) {
                   <option [value]="state">{{ label(state) }}</option>
                 }
@@ -38,33 +38,33 @@
             </label>
           }
           @if (view === 'reports') {
-            <label class="field-label">Group by
+            <label class="field-label"><ng-container i18n="@@payments-group-by">Group by</ng-container>
               <select class="field" name="breakdown" [(ngModel)]="breakdown">
-                <option value="status"><ng-container i18n="@@ui-3pd73">Status</ng-container></option>
-                <option value="company"><ng-container i18n="@@ui-1hra0d8">Company</ng-container></option>
-                <option value="provider">Provider</option>
+                <option value="status"><ng-container i18n="@@payments-status">Status</ng-container></option>
+                <option value="company"><ng-container i18n="@@payments-company">Company</ng-container></option>
+                <option value="provider" i18n="@@payments-provider">Provider</option>
               </select>
             </label>
           }
           @if (view === 'audit') {
-            <label class="field-label sm:col-span-2 xl:col-span-4">Audit purpose
+            <label class="field-label sm:col-span-2 xl:col-span-4"><ng-container i18n="@@payments-audit-purpose">Audit purpose</ng-container>
               <input class="field" name="purpose" [(ngModel)]="purpose" required minlength="5" maxlength="500"
-                placeholder="Describe why you need to see these records">
+                placeholder="Describe why you need to see these records" i18n-placeholder="@@payments-describe-why-you-need-to-see-these-records">
             </label>
           }
         </div>
         @if (filterError()) { <p class="error" role="alert">{{ filterError() }}</p> }
         <div class="flex flex-wrap items-center gap-3">
-          <button class="action primary" type="submit">{{ view === 'audit' ? 'View financial audit' : 'Apply filters' }}</button>
-          <button class="action" type="button" (click)="clear()"><ng-container i18n="@@ui-1aeugy">Clear</ng-container></button>
-          <span class="text-xs text-gray-500 dark:text-gray-400">Dates use Africa/Luanda time.</span>
+          <button class="action primary" type="submit">{{ view === 'audit' ? viewFinancialAudit : applyFilters }}</button>
+          <button class="action" type="button" (click)="clear()"><ng-container i18n="@@payments-clear">Clear</ng-container></button>
+          <span class="text-xs text-gray-500 dark:text-gray-400" i18n="@@payments-dates-use-africa-luanda-time">Dates use Africa/Luanda time.</span>
         </div>
       </form>
     </app-component-card>
   }
 
   @if (result().loading) {
-    <p class="panel text-sm text-gray-600 dark:text-gray-400" role="status">Loading payment data…</p>
+    <p class="panel text-sm text-gray-600 dark:text-gray-400" role="status" i18n="@@payments-loading-payment-data">Loading payment data…</p>
   } @else if (result().error; as error) {
     <p class="panel error" role="alert">{{ error }}</p>
   }
@@ -72,40 +72,40 @@
   @if (view === 'overview' && overview(); as data) {
       <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <article class="panel">
-          <h2 class="metric-label">Registered volume</h2>
+          <h2 class="metric-label" i18n="@@payments-registered-volume">Registered volume</h2>
           @for (total of data.totals; track total.currency) {
             <p class="metric-value break-words">{{ money(total.amount, total.currency) }}</p>
           } @empty { <p class="metric-value">—</p> }
-          <p class="metric-caption">Excludes cancelled and rejected instructions.</p>
+          <p class="metric-caption" i18n="@@payments-excludes-cancelled-and-rejected-instructions">Excludes cancelled and rejected instructions.</p>
         </article>
         <article class="panel">
-          <h2 class="metric-label">Confirmed</h2><p class="metric-value">{{ data.confirmed }}</p>
-          <p class="metric-caption">Settled or reconciled instructions</p>
+          <h2 class="metric-label" i18n="@@payments-confirmed">Confirmed</h2><p class="metric-value">{{ data.confirmed }}</p>
+          <p class="metric-caption" i18n="@@payments-settled-or-reconciled-instructions">Settled or reconciled instructions</p>
         </article>
         <article class="panel">
-          <h2 class="metric-label"><ng-container i18n="@@ui-e8nfto">Pending</ng-container></h2><p class="metric-value">{{ data.pending }}</p>
-          <a class="text-link" routerLink="/payments/pending">Review pending orders</a>
+          <h2 class="metric-label"><ng-container i18n="@@payments-pending">Pending</ng-container></h2><p class="metric-value">{{ data.pending }}</p>
+          <a class="text-link" routerLink="/payments/pending" i18n="@@payments-review-pending-orders">Review pending orders</a>
         </article>
         <article class="panel">
-          <h2 class="metric-label">Failed or rejected</h2><p class="metric-value">{{ data.failed }}</p>
-          <a class="text-link" routerLink="/payments/failed">Review failed orders</a>
+          <h2 class="metric-label" i18n="@@payments-failed-or-rejected">Failed or rejected</h2><p class="metric-value">{{ data.failed }}</p>
+          <a class="text-link" routerLink="/payments/failed" i18n="@@payments-review-failed-orders">Review failed orders</a>
         </article>
       </div>
-      <app-component-card title="Operational monitoring">
+      <app-component-card title="Operational monitoring" i18n-title="@@payments-operational-monitoring">
         <dl class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <div class="inset"><dt class="metric-label">Companies with instructions</dt><dd class="metric-value">{{ data.companies }}</dd></div>
-          <div class="inset"><dt class="metric-label">Batches in progress</dt><dd class="metric-value">{{ data.batches }}</dd>
-            <a class="text-link" routerLink="/payments/batches">View batches</a></div>
-          <div class="inset"><dt class="metric-label">Open reconciliations</dt><dd class="metric-value">{{ data.reconciliations }}</dd>
-            <a class="text-link" routerLink="/payments/reconciliation">Review reconciliations</a></div>
-          <div class="inset"><dt class="metric-label">Bank returns</dt><dd class="metric-value">{{ data.returns }}</dd>
-            <a class="text-link" routerLink="/payments/returns">View returns</a></div>
+          <div class="inset"><dt class="metric-label" i18n="@@payments-companies-with-instructions">Companies with instructions</dt><dd class="metric-value">{{ data.companies }}</dd></div>
+          <div class="inset"><dt class="metric-label" i18n="@@payments-batches-in-progress">Batches in progress</dt><dd class="metric-value">{{ data.batches }}</dd>
+            <a class="text-link" routerLink="/payments/batches" i18n="@@payments-view-batches">View batches</a></div>
+          <div class="inset"><dt class="metric-label" i18n="@@payments-open-reconciliations">Open reconciliations</dt><dd class="metric-value">{{ data.reconciliations }}</dd>
+            <a class="text-link" routerLink="/payments/reconciliation" i18n="@@payments-review-reconciliations">Review reconciliations</a></div>
+          <div class="inset"><dt class="metric-label" i18n="@@payments-bank-returns">Bank returns</dt><dd class="metric-value">{{ data.returns }}</dd>
+            <a class="text-link" routerLink="/payments/returns" i18n="@@payments-view-returns">View returns</a></div>
         </dl>
       </app-component-card>
   }
 
   @if (view === 'providers' && providers(); as adapters) {
-    <app-component-card title="Installed providers">
+    <app-component-card title="Installed providers" i18n-title="@@payments-installed-providers">
       <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         @for (provider of adapters; track provider.id) {
           <article class="inset space-y-3">
@@ -114,44 +114,44 @@
             <ul class="flex flex-wrap gap-2">
               @for (capability of provider.capabilities; track $index) {
                 <li class="badge bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">{{ label(capability) }}</li>
-              } @empty { <li class="metric-caption">No capabilities declared.</li> }
+              } @empty { <li class="metric-caption" i18n="@@payments-no-capabilities-declared">No capabilities declared.</li> }
             </ul>
           </article>
-        } @empty { <p class="metric-caption col-span-full py-3">No payment adapters are installed in this environment.</p> }
+        } @empty { <p class="metric-caption col-span-full py-3" i18n="@@payments-no-payment-adapters-are-installed-in-this-environment">No payment adapters are installed in this environment.</p> }
       </div>
     </app-component-card>
   }
 
   @if (view === 'settings') {
-    <app-component-card title="Platform payment permissions">
+    <app-component-card title="Platform payment permissions" i18n-title="@@payments-platform-payment-permissions">
       <dl class="grid gap-3 sm:grid-cols-2">
         @for (entry of permissions; track entry[1]) {
           <div class="inset flex items-center justify-between gap-4">
             <dt class="text-sm font-medium text-gray-800 dark:text-gray-100">{{ label(entry[0]) }}</dt>
             <dd class="badge" [class]="statusTone(granted().includes(entry[1]) ? 'ACTIVE' : 'INACTIVE')">
-              {{ granted().includes(entry[1]) ? 'Granted' : 'Unavailable' }}
+              {{ granted().includes(entry[1]) ? grantedLabel : unavailable }}
             </dd>
           </div>
         }
       </dl>
-      <a class="text-link mt-4" routerLink="/account/security" fragment="permissions">View account permissions</a>
+      <a class="text-link mt-4" routerLink="/account/security" fragment="permissions" i18n="@@payments-view-account-permissions">View account permissions</a>
     </app-component-card>
   }
 
   @if (view === 'reports' && report(); as data) {
-    <app-component-card title="Payment volume">
-      <p class="mb-3 text-sm text-gray-500 dark:text-gray-400">{{ applied().breakdown === 'provider' ? 'Payment orders grouped by provider' : 'Payment instructions' }}. Totals are shown per currency.</p>
+    <app-component-card title="Payment volume" i18n-title="@@payments-payment-volume">
+      <p class="mb-3 text-sm text-gray-500 dark:text-gray-400" i18n="@@payments-totals-are-shown-per-currency">{{ applied().breakdown === 'provider' ? paymentOrdersGroupedByProvider : paymentInstructions }}. Totals are shown per currency.</p>
       <div class="overflow-x-auto">
-        <table class="payment-table" aria-label="Payment volume">
+        <table class="payment-table" aria-label="Payment volume" i18n-aria-label="@@payments-payment-volume">
           <thead><tr>
-            <th scope="col">{{ label(applied().breakdown) }}</th><th scope="col"><ng-container i18n="@@ui-5o3zh2">Currency</ng-container></th>
-            <th scope="col"><ng-container i18n="@@ui-1ahoaq7">Operations</ng-container></th><th scope="col"><ng-container i18n="@@ui-a2ky21">Amount</ng-container></th>
+            <th scope="col">{{ label(applied().breakdown) }}</th><th scope="col"><ng-container i18n="@@payments-currency">Currency</ng-container></th>
+            <th scope="col"><ng-container i18n="@@payments-operations">Operations</ng-container></th><th scope="col"><ng-container i18n="@@payments-amount">Amount</ng-container></th>
           </tr></thead>
           <tbody>
             @for (row of data.items; track $index) {
-              <tr><td>{{ row.companyName || (row.companyId ? 'Company #' + row.companyId : row.providerId || label(row.status || '—')) }}</td>
+              <tr><td>{{ row.companyName || (row.companyId ? companyLabel(row.companyId) : row.providerId || label(row.status || '—')) }}</td>
                 <td>{{ row.currency }}</td><td>{{ row.count }}</td><td>{{ money(row.amount, row.currency) }}</td></tr>
-            } @empty { <tr><td colspan="4">No payment volume matches these filters.</td></tr> }
+            } @empty { <tr><td colspan="4" i18n="@@payments-no-payment-volume-matches-these-filters">No payment volume matches these filters.</td></tr> }
           </tbody>
         </table>
       </div>
@@ -161,11 +161,11 @@
 
   @if (directory) {
     @if (detail(); as detailState) {
-      <section tabindex="-1" id="payment-record" class="space-y-3" aria-label="Payment record detail">
-        <app-component-card title="Record details">
-          <div class="mb-3 flex justify-end"><button class="action" type="button" (click)="closeDetail()">Close details</button></div>
+      <section tabindex="-1" id="payment-record" class="space-y-3" aria-label="Payment record detail" i18n-aria-label="@@payments-payment-record-detail">
+        <app-component-card title="Record details" i18n-title="@@payments-record-details">
+          <div class="mb-3 flex justify-end"><button class="action" type="button" (click)="closeDetail()" i18n="@@payments-close-details">Close details</button></div>
           @if (detailState.loading) {
-            <p role="status" class="metric-caption">Loading record…</p>
+            <p role="status" class="metric-caption" i18n="@@payments-loading-record">Loading record…</p>
           } @else if (detailState.error; as error) {
             <p class="error" role="alert">{{ error }}</p>
           } @else if (detailState.data; as data) {
@@ -182,28 +182,28 @@
               }
             </dl>
             @if (data.progress; as progress) {
-              <h3 class="subheading">Transfer progress</h3>
+              <h3 class="subheading" i18n="@@payments-transfer-progress">Transfer progress</h3>
               <dl class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 @for (item of progress; track item.status) {
                   <div class="inset"><dt class="metric-label">{{ label(item.status) }}</dt><dd class="metric-value">{{ item.count }}</dd></div>
-                } @empty { <p class="metric-caption">No transfers in this batch.</p> }
+                } @empty { <p class="metric-caption" i18n="@@payments-no-transfers-in-this-batch">No transfers in this batch.</p> }
               </dl>
             }
             @if (data.history; as events) {
-              <h3 class="subheading">{{ directory === 'instructions' ? 'Instruction history' : 'Submission attempts' }}</h3>
+              <h3 class="subheading">{{ directory === 'instructions' ? instructionHistory : submissionAttempts }}</h3>
               @if (directory === 'integrations') {
-                <p class="mb-2 metric-caption">Activity for the latest 50 orders of this company and provider.</p>
+                <p class="mb-2 metric-caption" i18n="@@payments-activity-for-the-latest-50-orders-of-this-company-and-provider">Activity for the latest 50 orders of this company and provider.</p>
               }
               @if ((data.historyTotal ?? 0) > events.length) {
-                <p class="mb-2 metric-caption">Showing the latest {{ events.length }} of {{ data.historyTotal }} entries.</p>
+                <p class="mb-2 metric-caption" i18n="@@payments-showing-the-latest-of-entries">Showing the latest {{ events.length }} of {{ data.historyTotal }} entries.</p>
               }
               <div class="overflow-x-auto">
-                <table class="payment-table" aria-label="Record history">
+                <table class="payment-table" aria-label="Record history" i18n-aria-label="@@payments-record-history">
                   <thead><tr>@for (column of historyColumns; track column.key) { <th scope="col">{{ column.label }}</th> }</tr></thead>
                   <tbody>
                     @for (event of events; track event.id) {
                       <tr>@for (column of historyColumns; track column.key) { <td>{{ display(event, column.key) }}</td> }</tr>
-                    } @empty { <tr><td [attr.colspan]="historyColumns.length">No events recorded.</td></tr> }
+                    } @empty { <tr><td [attr.colspan]="historyColumns.length" i18n="@@payments-no-events-recorded">No events recorded.</td></tr> }
                   </tbody>
                 </table>
               </div>
@@ -219,7 +219,7 @@
             <thead>
               <tr>
                 @for (column of columns; track column.key) { <th scope="col">{{ column.label }}</th> }
-                <th scope="col"><span class="sr-only">Open</span></th>
+                <th scope="col"><span class="sr-only" i18n="@@payments-open">Open</span></th>
               </tr>
             </thead>
             <tbody>
@@ -232,29 +232,29 @@
                       } @else { {{ display(row, column.key) }} }
                     </td>
                   }
-                  <td class="text-end"><button type="button" class="text-link" (click)="openDetail(row)" [attr.aria-label]="'View record ' + row.id">View</button></td>
+                  <td class="text-end"><button type="button" class="text-link" (click)="openDetail(row)" [attr.aria-label]="viewRecordLabel(row.id)" i18n="@@payments-view">View</button></td>
                 </tr>
-              } @empty { <tr><td [attr.colspan]="columns.length + 1">No records match these filters.</td></tr> }
+              } @empty { <tr><td [attr.colspan]="columns.length + 1" i18n="@@payments-no-records-match-these-filters">No records match these filters.</td></tr> }
             </tbody>
           </table>
         </div>
         <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
-          <p class="metric-caption">{{ data.total }} {{ data.total === 1 ? 'record' : 'records' }}</p>
+          <p class="metric-caption">{{ data.total }} {{ data.total === 1 ? recordLabel : recordsLabel }}</p>
           <ng-container [ngTemplateOutlet]="pagination" [ngTemplateOutletContext]="{ page: data.page, next: data.page * data.limit < data.total }" />
         </div>
       </app-component-card>
     } @else if (view === 'audit' && !applied().purpose) {
-      <p class="panel text-sm text-gray-600 dark:text-gray-400">Enter an audit purpose to load financial events.</p>
+      <p class="panel text-sm text-gray-600 dark:text-gray-400" i18n="@@payments-enter-an-audit-purpose-to-load-financial-events">Enter an audit purpose to load financial events.</p>
     }
   }
 </div>
 
 <ng-template #pagination let-page="page" let-next="next">
   @if (page > 1 || next) {
-    <nav aria-label="Payment results pages" class="mt-2 flex flex-wrap items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-      <button type="button" class="action" (click)="changePage(page - 1)" [disabled]="page <= 1"><ng-container i18n="@@ui-1t5jxvs">Previous</ng-container></button>
-      <span aria-live="polite">Page {{ page }}</span>
-      <button type="button" class="action" (click)="changePage(page + 1)" [disabled]="!next"><ng-container i18n="@@ui-1padbm0">Next</ng-container></button>
+    <nav aria-label="Payment results pages" i18n-aria-label="@@payments-payment-results-pages" class="mt-2 flex flex-wrap items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+      <button type="button" class="action" (click)="changePage(page - 1)" [disabled]="page <= 1"><ng-container i18n="@@payments-previous">Previous</ng-container></button>
+      <span aria-live="polite" i18n="@@payments-page">Page {{ page }}</span>
+      <button type="button" class="action" (click)="changePage(page + 1)" [disabled]="!next"><ng-container i18n="@@payments-next">Next</ng-container></button>
     </nav>
   }
 </ng-template>

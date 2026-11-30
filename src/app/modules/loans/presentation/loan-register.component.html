@@ -2,7 +2,7 @@
 @if (editing()) {
   <app-loan-application-editor [context]="context" [advance]="mode === 'advances'" (cancelled)="editing.set(false)" (saved)="saved($event)" />
 } @else if (isApplication && mode !== 'approvals' && can('applications.create')) {
-  <button class="action action-primary" type="button" (click)="editing.set(true)">{{ mode === 'advances' ? 'New salary advance' : 'New application' }}</button>
+  <button class="action action-primary" type="button" (click)="editing.set(true)">@if (mode === 'advances') { <ng-container i18n="@@loans-new-salary-advance">New salary advance</ng-container> } @else { <ng-container i18n="@@loans-new-application">New application</ng-container> }</button>
 }
 
 @if (mode === 'renegotiations' && can('renegotiations.decide')) {
@@ -10,34 +10,34 @@
     <app-loan-action [company]="company" [request]="{action: 'decide-renegotiation', reference: initialRenegotiation, description: 'Use the request ID and verify the proposed terms before recording the decision.'}"
       (cancelled)="deciding.set(false)" (saved)="decided($event)" />
   } @else {
-    <button class="action action-primary" type="button" (click)="deciding.set(true)">Decide by renegotiation ID</button>
+    <button class="action action-primary" type="button" (click)="deciding.set(true)"><ng-container i18n="@@loans-decide-by-renegotiation-id">Decide by renegotiation ID</ng-container></button>
   }
 }
 
 @if (canRead && !editing()) {
-  <app-component-card i18n-title="@@ui-345x4c" title="Filters">
+  <app-component-card i18n-title="@@loans-filters" title="Filters">
     <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_2fr]">
       <app-loan-employee-picker [company]="company" [canSearch]="canSearch" [value]="filters.employee" (employeeChange)="filters.employee = $event" />
       <form (ngSubmit)="apply()" class="space-y-3">
         <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           @if (!lockedStatus) {
-            <label class="field"><ng-container i18n="@@ui-3pd73">Status</ng-container><select class="control" name="status" [(ngModel)]="filters.status">
-              <option value="">{{ mode === 'active' && !applicationFilter ? 'Active and suspended' : 'All statuses' }}</option>
+            <label class="field"><ng-container i18n="@@loans-status">Status</ng-container><select class="control" name="status" [(ngModel)]="filters.status">
+              <option value="">@if (mode === 'active' && !applicationFilter) { <ng-container i18n="@@loans-active-and-suspended">Active and suspended</ng-container> } @else { <ng-container i18n="@@loans-all-statuses">All statuses</ng-container> }</option>
               @for (status of statuses; track status) { <option [value]="status">{{ label(status) }}</option> }
             </select></label>
           }
           @if (isApplication) {
-            <label class="field">Loan type<select class="control" name="type" [(ngModel)]="filters.type">
-              <option value="">All types</option>
+            <label class="field"><ng-container i18n="@@loans-loan-type">Loan type</ng-container><select class="control" name="type" [(ngModel)]="filters.type">
+              <option value=""><ng-container i18n="@@loans-all-types">All types</ng-container></option>
               @for (type of types; track type) { <option [value]="type">{{ label(type) }}</option> }
             </select></label>
           }
-          <label class="field">Created from<input type="date" class="control" name="from" [(ngModel)]="filters.from" /></label>
-          <label class="field">Created through<input type="date" class="control" name="to" [(ngModel)]="filters.to" /></label>
-          <label class="field">Minimum (Kz)<input class="control" name="min" maxlength="16" inputmode="decimal" [(ngModel)]="filters.min" /></label>
-          <label class="field">Maximum (Kz)<input class="control" name="max" maxlength="16" inputmode="decimal" [(ngModel)]="filters.max" /></label>
+          <label class="field"><ng-container i18n="@@loans-created-from">Created from</ng-container><input type="date" class="control" name="from" [(ngModel)]="filters.from" /></label>
+          <label class="field"><ng-container i18n="@@loans-created-through">Created through</ng-container><input type="date" class="control" name="to" [(ngModel)]="filters.to" /></label>
+          <label class="field"><ng-container i18n="@@loans-minimum-kz">Minimum (Kz)</ng-container><input class="control" name="min" maxlength="16" inputmode="decimal" [(ngModel)]="filters.min" /></label>
+          <label class="field"><ng-container i18n="@@loans-maximum-kz">Maximum (Kz)</ng-container><input class="control" name="max" maxlength="16" inputmode="decimal" [(ngModel)]="filters.max" /></label>
         </div>
-        <button class="action action-primary" type="submit" [disabled]="loading()"><ng-container i18n="@@ui-1ml4h1c">Apply filters</ng-container></button>
+        <button class="action action-primary" type="submit" [disabled]="loading()"><ng-container i18n="@@loans-apply-filters">Apply filters</ng-container></button>
         @if (filterError()) { <p class="feedback" role="alert">{{ filterError() }}</p> }
       </form>
     </div>
@@ -46,16 +46,16 @@
     }
   </app-component-card>
 
-  @if (loading()) { <p role="status" class="text-sm text-gray-600 dark:text-gray-400">Loading {{ title.toLowerCase() }}…</p> }
-  @if (error()) { <p role="alert" class="feedback">{{ error() }}</p><button type="button" class="action" (click)="retry()">Try again</button> }
+  @if (loading()) { <p role="status" class="text-sm text-gray-600 dark:text-gray-400"><ng-container i18n="@@loans-loading-value">Loading {{ title.toLowerCase() }}…</ng-container></p> }
+  @if (error()) { <p role="alert" class="feedback">{{ error() }}</p><button type="button" class="action" (click)="retry()"><ng-container i18n="@@loans-try-again">Try again</ng-container></button> }
   @if (result(); as data) {
-    <app-component-card [title]="title" [desc]="isApplication || mode === 'active' || mode === 'settlements' ? '' : 'Select a loan to review its records and available actions.'">
+    <app-component-card [title]="title" [desc]="isApplication || mode === 'active' || mode === 'settlements' ? '' : loanReviewDescription">
       <div class="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-800">
         <table class="w-full min-w-[42rem] text-start text-sm text-gray-700 dark:text-gray-300">
           <thead class="table-heading"><tr>
-            <th scope="col">Reference</th><th scope="col"><ng-container i18n="@@ui-1fak8xt">Employee</ng-container></th><th scope="col"><ng-container i18n="@@ui-3pd73">Status</ng-container></th>
-            <th scope="col">{{ isApplication ? 'Requested' : 'Principal' }}</th><th scope="col">{{ isApplication ? 'Type' : 'Balance' }}</th>
-            <th scope="col">Created</th><th scope="col"><span class="sr-only">Details</span></th>
+            <th scope="col"><ng-container i18n="@@loans-reference">Reference</ng-container></th><th scope="col"><ng-container i18n="@@loans-employee">Employee</ng-container></th><th scope="col"><ng-container i18n="@@loans-status">Status</ng-container></th>
+            <th scope="col">@if (isApplication) { <ng-container i18n="@@loans-requested">Requested</ng-container> } @else { <ng-container i18n="@@loans-principal">Principal</ng-container> }</th><th scope="col">@if (isApplication) { <ng-container i18n="@@loans-type">Type</ng-container> } @else { <ng-container i18n="@@loans-balance">Balance</ng-container> }</th>
+            <th scope="col"><ng-container i18n="@@loans-created">Created</ng-container></th><th scope="col"><span class="sr-only"><ng-container i18n="@@loans-details">Details</ng-container></span></th>
           </tr></thead>
           <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
             @for (row of visible(data); track row.id) {
@@ -67,22 +67,22 @@
                   <td class="table-cell whitespace-nowrap">{{ money(row.requestedAmount, row.currency) }}</td><td class="table-cell">{{ label(row.loanType) }}</td>
                 } @else {
                   <td class="table-cell whitespace-nowrap">{{ money(row.principalAmount, row.currency) }}</td>
-                  <td class="table-cell whitespace-nowrap">{{ row.disbursedAt ? money(row.balance.total, row.currency) : 'Awaiting disbursement' }}</td>
+                  <td class="table-cell whitespace-nowrap">@if (row.disbursedAt) { {{ money(row.balance.total, row.currency) }} } @else { <ng-container i18n="@@loans-awaiting-disbursement">Awaiting disbursement</ng-container> }</td>
                 }
                 <td class="table-cell whitespace-nowrap">{{ row.createdAt | date:'mediumDate' }}</td>
                 <td class="table-cell"><a class="text-brand-700 underline dark:text-brand-300"
-                  [attr.aria-label]="'View ' + (application(row) ? 'application ' + row.id : row.loanNumber)"
-                  [routerLink]="['/loans', company, isApplication ? 'applications' : mode, row.id]"><ng-container i18n="@@ui-5dxh2m">View details</ng-container></a></td>
+                  [attr.aria-label]="recordAriaLabel(row)"
+                  [routerLink]="['/loans', company, isApplication ? 'applications' : mode, row.id]"><ng-container i18n="@@loans-view-details">View details</ng-container></a></td>
               </tr>
-            } @empty { <tr><td colspan="7" class="table-cell">No records match the filters.</td></tr> }
+            } @empty { <tr><td colspan="7" class="table-cell"><ng-container i18n="@@loans-no-records-match-the-filters">No records match the filters.</ng-container></td></tr> }
           </tbody>
         </table>
       </div>
       <div class="flex flex-wrap items-center justify-between gap-3">
         <p class="text-sm text-gray-600 dark:text-gray-400">{{ data.total }} records · Page {{ page }}</p>
         <div class="flex gap-2">
-          <button type="button" class="action" [disabled]="page <= 1" (click)="go(page - 1)"><ng-container i18n="@@ui-1t5jxvs">Previous</ng-container></button>
-          <button type="button" class="action" [disabled]="page * pageSize >= data.total" (click)="go(page + 1)"><ng-container i18n="@@ui-1padbm0">Next</ng-container></button>
+          <button type="button" class="action" [disabled]="page <= 1" (click)="go(page - 1)"><ng-container i18n="@@loans-previous">Previous</ng-container></button>
+          <button type="button" class="action" [disabled]="page * pageSize >= data.total" (click)="go(page + 1)"><ng-container i18n="@@loans-next">Next</ng-container></button>
         </div>
       </div>
     </app-component-card>

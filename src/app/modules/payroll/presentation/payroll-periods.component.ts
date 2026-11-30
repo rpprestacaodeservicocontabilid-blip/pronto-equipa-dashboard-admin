@@ -70,7 +70,7 @@ export class PayrollPeriodsComponent {
       next: saved => {
         this.editing.set(null);
         if (editing) {
-          this.notice.set('Period updated.');
+          this.notice.set($localize`:@@payroll-notice-period-updated:Period updated.`);
           this.refresh();
         } else void this.router.navigate([...this.root(), saved.id]);
       },
@@ -90,7 +90,9 @@ export class PayrollPeriodsComponent {
     ).subscribe({
       next: () => {
         this.confirming.set(false);
-        this.notice.set(action === 'open' ? 'Period opened.' : 'Period closed.');
+        this.notice.set(action === 'open'
+          ? $localize`:@@payroll-notice-period-opened:Period opened.`
+          : $localize`:@@payroll-notice-period-closed:Period closed.`);
         this.refresh();
       },
       error: error => this.onError(error, true),

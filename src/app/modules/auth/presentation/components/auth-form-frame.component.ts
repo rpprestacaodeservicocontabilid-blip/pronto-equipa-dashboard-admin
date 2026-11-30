@@ -5,7 +5,7 @@ import { AuthPageLayoutComponent } from '../../../../layout/shell/auth-page-layo
   selector: 'app-auth-form-frame', standalone: true, imports: [AuthPageLayoutComponent, RouterLink],
   template: `<app-auth-page-layout>
     <section class="flex w-full flex-1 flex-col lg:w-1/2">
-      <div class="mx-auto w-full max-w-md sm:pt-10"><a routerLink="/signin" class="text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300">Back to sign in</a></div>
+      <div class="mx-auto w-full max-w-md sm:pt-10"><a routerLink="/signin" class="text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300" i18n="@@auth-back-to-sign-in">Back to sign in</a></div>
       <div class="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-8">
         <h1 class="mb-2 text-title-sm font-semibold text-gray-800 sm:text-title-md dark:text-white/90">{{ title }}</h1>
         <p class="mb-6 text-sm text-gray-500 dark:text-gray-400">{{ description }}</p>

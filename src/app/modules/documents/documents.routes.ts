@@ -8,14 +8,14 @@ import { sections } from './documents.navigation';
 export type Access = { context: CompanyWorkspace } | { error: string };
 const resolveCompany: ResolveFn<Access> = route => {
   const companyId = Number(route.paramMap.get('companyId'));
-  if (!Number.isInteger(companyId) || companyId < 1 || companyId > 2147483647) return { error: 'Select a valid company.' };
+  if (!Number.isInteger(companyId) || companyId < 1 || companyId > 2147483647) return { error: $localize`:@@documents-select-valid-company:Select a valid company.` };
   return inject(CompanyWorkspaceApi).context(companyId).pipe(map(context => ({ context })),
     catchError(error => of({ error: apiErrorMessage(error) })));
 };
 const workspace = () => import('./documents-workspace.component').then(module => module.DocumentsWorkspaceComponent);
 export const DOCUMENTS_ROUTES: Routes = [
-  { path: '', pathMatch: 'full', title: $localize`:@@ui-dgxfdq:Select company` + ' | PRONTOEQUIPAS',
-    data: { workspace: { label: $localize`:@@ui-oz47lx:Documents`, path: '/documents' } },
+  { path: '', pathMatch: 'full', title: $localize`:@@documents-select-company:Select company` + ' | PRONTOEQUIPAS',
+    data: { workspace: { label: $localize`:@@documents-module-name:Documents`, path: '/documents' } },
     loadComponent: () => import('../../shared/components/common/company-workspace/company-workspace-picker.component')
       .then(module => module.CompanyWorkspacePickerComponent) },
   { path: ':companyId', pathMatch: 'full', redirectTo: ':companyId/library' },

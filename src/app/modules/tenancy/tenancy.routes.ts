@@ -1,11 +1,11 @@
 import { Routes } from '@angular/router';
-import { TENANCY_SECTIONS } from './tenancy.navigation';
+import { TENANCY_SECTIONS, TENANCY_TITLE } from './tenancy.navigation';
 
 export const TENANCY_ROUTES: Routes = [
   ...TENANCY_SECTIONS.map(({ path, title, status }) => ({
     path,
     pathMatch: 'full' as const,
-    title: title + ' · Tenancy | PRONTOEQUIPAS',
+    title: title + ' · ' + TENANCY_TITLE + ' | PRONTOEQUIPAS',
     data: { title, status },
     loadComponent: path === 'overview'
       ? () => import('./tenancy-overview.component').then(m => m.TenancyOverviewComponent)
@@ -13,7 +13,7 @@ export const TENANCY_ROUTES: Routes = [
   })),
   {
     path: 'profile/:id',
-    title: 'Company profile · Tenancy | PRONTOEQUIPAS',
+    title: $localize`:@@tenancy-company-profile:Company profile` + ' · ' + TENANCY_TITLE + ' | PRONTOEQUIPAS',
     loadComponent: () => import('./company-profile.component').then(m => m.CompanyProfileComponent),
   },
 ];

@@ -1,66 +1,66 @@
 @let response = index();
 @if (!response) {
-  <p role="status" class="text-sm text-gray-600 dark:text-gray-400">Loading payroll overview…</p>
+  <p role="status" class="text-sm text-gray-600 dark:text-gray-400" i18n="@@payroll-loading-overview">Loading payroll overview…</p>
 } @else if ('error' in response) {
-  <p class="feedback" role="alert">{{ response.error }}</p><button type="button" class="action" (click)="reload()">Try again</button>
+  <p class="feedback" role="alert">{{ response.error }}</p><button type="button" class="action" (click)="reload()" i18n="@@payroll-retry">Try again</button>
 } @else if (!periods().length) {
-  <app-component-card title="Payroll overview">
-    <p class="mb-4 text-sm text-gray-600 dark:text-gray-400">Create a payroll period to start processing salaries.</p>
-    <a class="action" [routerLink]="['/payroll', context().company.id, 'periods']">View payroll periods</a>
+  <app-component-card title="Payroll overview" i18n-title="@@payroll-overview">
+    <p class="mb-4 text-sm text-gray-600 dark:text-gray-400" i18n="@@payroll-create-period-to-start">Create a payroll period to start processing salaries.</p>
+    <a class="action" [routerLink]="['/payroll', context().company.id, 'periods']" i18n="@@payroll-view-periods">View payroll periods</a>
   </app-component-card>
 } @else {
   <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-    <label class="field">Payroll period <select class="control" [ngModel]="period()" (ngModelChange)="period.set($event)">
+    <label class="field"><ng-container i18n="@@payroll-period">Payroll period</ng-container> <select class="control" [ngModel]="period()" (ngModelChange)="period.set($event)">
       @for (option of periods(); track option.id) { <option [value]="option.id">{{ date(option.startDate) }} – {{ date(option.endDate) }}</option> }
     </select></label>
-    <label class="field">Run status <select class="control" [ngModel]="status()" (ngModelChange)="status.set($event)">
-      <option value="">All statuses</option>
+    <label class="field"><ng-container i18n="@@payroll-run-status">Run status</ng-container> <select class="control" [ngModel]="status()" (ngModelChange)="status.set($event)">
+      <option value="" i18n="@@payroll-all-statuses">All statuses</option>
       @for (option of statuses; track option) { <option [value]="option">{{ label(option) }}</option> }
     </select></label>
     @if (canFilterOrganization()) {
       @let organization = organizationOptions();
       @if (organization && 'data' in organization) {
-        <label class="field">Establishment <select class="control" [ngModel]="establishment()" (ngModelChange)="establishment.set($event); department.set('')">
-          <option value="">All establishments</option>
+        <label class="field"><ng-container i18n="@@payroll-establishment">Establishment</ng-container> <select class="control" [ngModel]="establishment()" (ngModelChange)="establishment.set($event); department.set('')">
+          <option value="" i18n="@@payroll-all-establishments">All establishments</option>
           @for (option of organization.data.establishments; track option.id) { <option [value]="option.id">{{ option.name }}</option> }
         </select></label>
-        <label class="field"><ng-container i18n="@@ui-1430r53">Department</ng-container> <select class="control" name="payroll-department" [ngModel]="department()" (ngModelChange)="department.set($event)">
-          <option value="">All departments</option>
+        <label class="field"><ng-container i18n="@@payroll-department">Department</ng-container> <select class="control" name="payroll-department" [ngModel]="department()" (ngModelChange)="department.set($event)">
+          <option value="" i18n="@@payroll-all-departments">All departments</option>
           @for (option of departmentOptions(); track option.id) { <option [value]="option.id">{{ option.name }}</option> }
         </select></label>
       } @else if (organization && 'error' in organization) {
-        <div class="space-y-2"><p class="feedback" role="alert">{{ organization.error }}</p><button type="button" class="action" (click)="retryScope()">Retry organization filters</button></div>
+        <div class="space-y-2"><p class="feedback" role="alert">{{ organization.error }}</p><button type="button" class="action" (click)="retryScope()" i18n="@@payroll-retry-organization-filters">Retry organization filters</button></div>
       }
     }
   </div>
   @let indicator = metrics();
   @if (organizationError()) {
-    <p class="feedback" role="alert">{{ organizationError() }}</p><button type="button" class="action" (click)="retryScope()">Retry employee scope</button>
+    <p class="feedback" role="alert">{{ organizationError() }}</p><button type="button" class="action" (click)="retryScope()" i18n="@@payroll-retry-employee-scope">Retry employee scope</button>
   } @else if (organizationPending() || !indicator) {
-    <p role="status" class="text-sm text-gray-600 dark:text-gray-400">Loading indicators…</p>
+    <p role="status" class="text-sm text-gray-600 dark:text-gray-400" i18n="@@payroll-loading-indicators">Loading indicators…</p>
   } @else if ('error' in indicator) {
-    <p class="feedback" role="alert">{{ indicator.error }}</p><button type="button" class="action" (click)="retryMetrics()">Retry indicators</button>
+    <p class="feedback" role="alert">{{ indicator.error }}</p><button type="button" class="action" (click)="retryMetrics()" i18n="@@payroll-retry-indicators">Retry indicators</button>
   } @else {
     <dl class="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4">
       <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
-        <dt class="text-sm text-gray-600 dark:text-gray-400">Calculated employee results</dt><dd class="mt-2 text-2xl font-semibold text-gray-900 dark:text-white">{{ indicator.data.employees }}</dd>
+        <dt class="text-sm text-gray-600 dark:text-gray-400" i18n="@@payroll-calculated-employee-results">Calculated employee results</dt><dd class="mt-2 text-2xl font-semibold text-gray-900 dark:text-white">{{ indicator.data.employees }}</dd>
       </div>
       <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
-        <dt class="text-sm text-gray-600 dark:text-gray-400">Net calculated · regular runs</dt><dd class="mt-2 text-2xl font-semibold text-gray-900 dark:text-white">{{ indicator.data.net.join(' · ') || '—' }}</dd>
+        <dt class="text-sm text-gray-600 dark:text-gray-400" i18n="@@payroll-net-calculated-regular">Net calculated · regular runs</dt><dd class="mt-2 text-2xl font-semibold text-gray-900 dark:text-white">{{ indicator.data.net.join(' · ') || '—' }}</dd>
       </div>
       <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
-        <dt class="text-sm text-gray-600 dark:text-gray-400">Pending runs</dt><dd class="mt-2 text-2xl font-semibold text-gray-900 dark:text-white">{{ indicator.data.pending }}</dd>
+        <dt class="text-sm text-gray-600 dark:text-gray-400" i18n="@@payroll-pending-runs">Pending runs</dt><dd class="mt-2 text-2xl font-semibold text-gray-900 dark:text-white">{{ indicator.data.pending }}</dd>
       </div>
       <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
-        <dt class="text-sm text-gray-600 dark:text-gray-400">Open blocking issues</dt><dd class="mt-2 text-2xl font-semibold text-gray-900 dark:text-white">{{ indicator.data.blockers }}</dd>
+        <dt class="text-sm text-gray-600 dark:text-gray-400" i18n="@@payroll-open-blocking-issues">Open blocking issues</dt><dd class="mt-2 text-2xl font-semibold text-gray-900 dark:text-white">{{ indicator.data.blockers }}</dd>
       </div>
     </dl>
   }
   @if (!organizationPending() && !organizationError()) {
-  <app-component-card title="Payroll activity">
+  <app-component-card title="Payroll activity" i18n-title="@@payroll-activity">
     <div class="overflow-x-auto">
       <table class="w-full text-start text-sm text-gray-700 dark:text-gray-300">
-        <thead class="table-heading"><tr><th scope="col">Run</th><th scope="col">Scope</th><th scope="col"><ng-container i18n="@@ui-f4bo3a">Employees</ng-container></th><th scope="col"><ng-container i18n="@@ui-3pd73">Status</ng-container></th><th scope="col">Created</th></tr></thead>
+        <thead class="table-heading"><tr><th scope="col" i18n="@@payroll-run">Run</th><th scope="col" i18n="@@payroll-scope">Scope</th><th scope="col" i18n="@@payroll-employees">Employees</th><th scope="col" i18n="@@payroll-status">Status</th><th scope="col" i18n="@@payroll-created">Created</th></tr></thead>
         <tbody class="divide-y divide-gray-200 dark:divide-gray-800">
           @for (row of activity().slice(0, 20); track row.run.id) {
             @let run = row.run;
@@ -69,12 +69,12 @@
               <td class="table-cell">{{ label(run.executionScope) }}</td><td class="table-cell">{{ row.employeeCount }}</td>
               <td class="table-cell">{{ label(run.status) }}</td><td class="table-cell whitespace-nowrap">{{ date(run.createdAt, true) }}</td>
             </tr>
-          } @empty { <tr><td class="table-cell" colspan="5">There are no runs for these filters.</td></tr> }
+          } @empty { <tr><td class="table-cell" colspan="5" i18n="@@payroll-no-runs-filter">There are no runs for these filters.</td></tr> }
         </tbody>
       </table>
     </div>
     @if (activity().length > 20) {
-      <p class="mt-3 text-sm text-gray-600 dark:text-gray-400">Showing the 20 most recent of {{ activity().length }} matching runs. Open a processing section to see more.</p>
+      <p class="mt-3 text-sm text-gray-600 dark:text-gray-400" i18n="@@payroll-recent-runs-note">Showing the 20 most recent of {{ activity().length }} matching runs. Open a processing section to see more.</p>
     }
   </app-component-card>
   }

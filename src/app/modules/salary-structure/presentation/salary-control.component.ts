@@ -35,6 +35,9 @@ export class SalaryControlComponent implements OnInit {
   protected readonly frequencies = FREQUENCIES;
   protected readonly methods = CALCULATION_METHODS;
   protected readonly human = human;
+  protected readonly enabledLabel = $localize`:@@salary-structure-enabled:Enabled`;
+  protected readonly retiredLabel = $localize`:@@salary-structure-retired:Retired`;
+  protected readonly openLabel = $localize`:@@salary-structure-open:Open`;
   protected purpose = '';
   protected action = '';
   protected resource = '';

@@ -9,7 +9,7 @@ export type LoansAccess = { context: CompanyWorkspace } | { error: string };
 
 const resolveCompany: ResolveFn<LoansAccess> = route => {
   const company = Number(route.paramMap.get('companyId'));
-  if (!Number.isSafeInteger(company) || company < 1) return { error: 'Select a valid company.' };
+  if (!Number.isSafeInteger(company) || company < 1) return { error: $localize`:@@loans-select-a-valid-company:Select a valid company.` };
   return inject(CompanyWorkspaceApi).context(company).pipe(
     map(context => ({ context })),
     catchError(error => of({ error: apiErrorMessage(error) })),
@@ -20,8 +20,8 @@ const workspace = () => import('./presentation/loans-workspace.component').then(
 
 export const LOANS_ROUTES: Routes = [
   {
-    path: '', pathMatch: 'full', title: 'Select company | Loans',
-    data: { workspace: { label: $localize`:@@ui-jklrbs:Loans`, path: '/loans' } },
+    path: '', pathMatch: 'full', title: $localize`:@@loans-select-company:Select company` + ' | ' + $localize`:@@loans-module-name:Loans`,
+    data: { workspace: { label: $localize`:@@loans-module-name:Loans`, path: '/loans' } },
     loadComponent: () => import('../../shared/components/common/company-workspace/company-workspace-picker.component')
       .then(module => module.CompanyWorkspacePickerComponent),
   },

@@ -17,16 +17,16 @@ import { LegalRulesApi } from '../infrastructure/legal-rules-api.service';
 import { LegalDefinitionComponent } from './legal-definition.component';
 
 const actions: { id: LegalAction; label: string; permission: LegalGrant; status: LegalStatus; reason?: boolean; confirmation: string }[] = [
-  { id: 'submit', label: 'Submit for review', permission: 'submit', status: 'DRAFT',
-    confirmation: 'Submitting freezes this version and sends it for review.' },
-  { id: 'approve', label: 'Approve', permission: 'approve', status: 'IN_REVIEW',
-    confirmation: 'Confirm that the official references, effective dates and parameters have been reviewed.' },
-  { id: 'reject', label: 'Reject', permission: 'approve', status: 'IN_REVIEW', reason: true,
-    confirmation: 'Record why the version was rejected. Corrections can be drafted in a new version.' },
-  { id: 'publish', label: 'Publish', permission: 'publish', status: 'APPROVED',
-    confirmation: 'Publishing makes this version available to payroll for its effective dates.' },
-  { id: 'retire', label: 'Retire', permission: 'retire', status: 'PUBLISHED',
-    confirmation: 'Retiring removes this version from future payroll resolution and preserves its history.' },
+  { id: 'submit', label: $localize`:@@legal-rules-submit-for-review:Submit for review`, permission: 'submit', status: 'DRAFT',
+    confirmation: $localize`:@@legal-rules-submitting-freezes-this-version-and-sends-it-for-review:Submitting freezes this version and sends it for review.` },
+  { id: 'approve', label: $localize`:@@legal-rules-approve:Approve`, permission: 'approve', status: 'IN_REVIEW',
+    confirmation: $localize`:@@legal-rules-confirm-that-the-official-references-effective-dates-and-parameters-have-be:Confirm that the official references, effective dates and parameters have been reviewed.` },
+  { id: 'reject', label: $localize`:@@legal-rules-reject:Reject`, permission: 'approve', status: 'IN_REVIEW', reason: true,
+    confirmation: $localize`:@@legal-rules-record-why-the-version-was-rejected-corrections-can-be-drafted-in-a-new-ver:Record why the version was rejected. Corrections can be drafted in a new version.` },
+  { id: 'publish', label: $localize`:@@legal-rules-publish:Publish`, permission: 'publish', status: 'APPROVED',
+    confirmation: $localize`:@@legal-rules-publishing-makes-this-version-available-to-payroll-for-its-effective-dates:Publishing makes this version available to payroll for its effective dates.` },
+  { id: 'retire', label: $localize`:@@legal-rules-retire:Retire`, permission: 'retire', status: 'PUBLISHED',
+    confirmation: $localize`:@@legal-rules-retiring-removes-this-version-from-future-payroll-resolution-and-preserves:Retiring removes this version from future payroll resolution and preserves its history.` },
 ];
 type Action = typeof actions[number];
 
@@ -37,6 +37,11 @@ type Action = typeof actions[number];
   templateUrl: './legal-version.component.html',
 })
 export class LegalVersionComponent {
+  protected readonly newRuleSetDraft = $localize`:@@legal-rules-new-rule-set-draft:New rule set draft`;
+  protected readonly ruleSetVersion = $localize`:@@legal-rules-rule-set-version:Rule set version`;
+  protected readonly saving = $localize`:@@legal-rules-saving:Saving…`;
+  protected readonly saveDraft = $localize`:@@legal-rules-save-draft:Save draft`;
+
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly api = inject(LegalRulesApi);
@@ -51,7 +56,7 @@ export class LegalVersionComponent {
   protected readonly creating = computed(() => !this.id());
   protected readonly editing = linkedSignal(() => this.creating());
   protected readonly loading = payrollQuery(computed(() => ({ id: this.sourceVersion(), refresh: this.refreshCount() })),
-    ({ id }) => !id ? of(null) : isPayrollId(id) ? this.api.version(id) : throwError(() => new Error('Invalid rule set identifier.')));
+    ({ id }) => !id ? of(null) : isPayrollId(id) ? this.api.version(id) : throwError(() => new Error($localize`:@@legal-rules-invalid-rule-set-identifier:Invalid rule set identifier.`)));
   protected readonly catalog = payrollQuery(signal(0), () => this.api.sources());
   protected readonly record = computed(() => {
     const id = this.id();
@@ -65,12 +70,12 @@ export class LegalVersionComponent {
     return new LegalDraft(source ?? undefined, this.creating() && !!source);
   });
   protected readonly tabs: { id: 'general' | LegalCategory; title: string }[] = [
-    { id: 'general', title: 'General' },
+    { id: 'general', title: $localize`:@@legal-rules-general:General` },
     ...LEGAL_SECTIONS.filter(section => section.view === 'category').map(section => ({ id: section.path, title: section.title })),
   ];
   protected readonly tab = linkedSignal<'general' | LegalCategory>(() =>
     this.tabs.find(item => item.id === this.query().get('section'))?.id ?? 'general');
-  protected readonly activeTitle = computed(() => this.tabs.find(item => item.id === this.tab())?.title ?? 'General');
+  protected readonly activeTitle = computed(() => this.tabs.find(item => item.id === this.tab())?.title ?? $localize`:@@legal-rules-general:General`);
   protected readonly working = signal(false);
   protected readonly message = signal('');
   protected readonly error = signal('');
@@ -122,7 +127,7 @@ export class LegalVersionComponent {
     this.message.set('');
     let input;
     try { input = this.draft().toInput(); }
-    catch (error) { this.error.set(error instanceof Error ? error.message : 'Check the draft fields.'); return; }
+    catch (error) { this.error.set(error instanceof Error ? error.message : $localize`:@@legal-rules-check-the-draft-fields:Check the draft fields.`); return; }
     this.working.set(true);
     const request = current ? this.api.update(current.id, {
       effectiveFrom: input.effectiveFrom, effectiveTo: input.effectiveTo, sourceReference: input.sourceReference,
@@ -132,7 +137,7 @@ export class LegalVersionComponent {
       next: record => {
         this.saved.set(record);
         this.editing.set(false);
-        this.message.set('Draft saved.');
+        this.message.set($localize`:@@legal-rules-draft-saved:Draft saved.`);
         if (!current) void this.router.navigate(['/legal-rules/rule-sets', record.id]);
       },
       error: error => this.error.set(apiErrorMessage(error)),
@@ -152,7 +157,7 @@ export class LegalVersionComponent {
       next: record => {
         this.saved.set(record);
         this.pending.set(null);
-        this.message.set('Version updated to ' + this.state(record).toLowerCase() + '.');
+        this.message.set($localize`:@@legal-rules-version-updated-to:Version updated to ${this.state(record)}:INTERPOLATION:.`);
       },
       error: error => this.error.set(apiErrorMessage(error)),
     });

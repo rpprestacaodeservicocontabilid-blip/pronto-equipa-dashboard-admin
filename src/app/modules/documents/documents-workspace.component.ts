@@ -17,14 +17,14 @@ interface Upload { sessionId: string; mode: 'MULTIPART' | 'SINGLE'; partSizeByte
   parts: { partNumber: number; url: string; headers: Record<string, string> }[] }
 type Action = { title: string; path: string; reason?: boolean; method?: 'POST' | 'PATCH'; name?: string; categoryCode?: string };
 const columns: Record<string, [string, string][]> = {
-  library: [['name','Document'], ['categoryCode','Category'], ['confidentiality','Confidentiality'], ['expiresAt','Expires'], ['sizeBytes','Bytes']],
-  uploads: [['name','Document'], ['expectedSizeBytes','Bytes'], ['mode','Transfer'], ['quarantineReason','Security result']],
-  batches: [['total','Files'], ['failed','Failed'], ['createdBy','Operator']],
-  deletions: [['reason','Reason'], ['requestedBy','Requested by'], ['decisionReason','Decision']],
-  holds: [['reason','Reason'], ['reference','Reference'], ['createdBy','Operator']],
-  reviews: [['submittedBy','Submitted by'], ['decidedBy','Reviewer'], ['reason','Decision reason']],
-  categories: [['code','Code'], ['name','Name'], ['scope','Scope'], ['confidentiality','Confidentiality']],
-  audit: [['purpose','Operation'], ['actorUserId','Operator'], ['versionId','Version'], ['at','Time']],
+  library: [['name',$localize`:@@documents-document:Document`], ['categoryCode',$localize`:@@documents-category:Category`], ['confidentiality',$localize`:@@documents-confidentiality:Confidentiality`], ['expiresAt',$localize`:@@documents-expires:Expires`], ['sizeBytes',$localize`:@@documents-bytes-column:Bytes`]],
+  uploads: [['name',$localize`:@@documents-document:Document`], ['expectedSizeBytes',$localize`:@@documents-bytes-column:Bytes`], ['mode',$localize`:@@documents-transfer:Transfer`], ['quarantineReason',$localize`:@@documents-security-result:Security result`]],
+  batches: [['total',$localize`:@@documents-files:Files`], ['failed',$localize`:@@documents-failed:Failed`], ['createdBy',$localize`:@@documents-operator:Operator`]],
+  deletions: [['reason',$localize`:@@documents-reason:Reason`], ['requestedBy',$localize`:@@documents-requested-by:Requested by`], ['decisionReason',$localize`:@@documents-decision:Decision`]],
+  holds: [['reason',$localize`:@@documents-reason:Reason`], ['reference',$localize`:@@documents-reference:Reference`], ['createdBy',$localize`:@@documents-operator:Operator`]],
+  reviews: [['submittedBy',$localize`:@@documents-submitted-by:Submitted by`], ['decidedBy',$localize`:@@documents-reviewer:Reviewer`], ['reason',$localize`:@@documents-decision-reason:Decision reason`]],
+  categories: [['code',$localize`:@@documents-code:Code`], ['name',$localize`:@@documents-name:Name`], ['scope',$localize`:@@documents-scope:Scope`], ['confidentiality',$localize`:@@documents-confidentiality:Confidentiality`]],
+  audit: [['purpose',$localize`:@@documents-operation:Operation`], ['actorUserId',$localize`:@@documents-operator:Operator`], ['versionId',$localize`:@@documents-version:Version`], ['at',$localize`:@@documents-time:Time`]],
 };
 const emptyPolicy = { requireValidation: true, defaultConfidentiality: 'RESTRICTED', maxFileBytes: 104857600, defaultRetentionDays: 0 };
 
@@ -80,7 +80,7 @@ export class DocumentsWorkspaceComponent {
       this.access = access; this.company = 'context' in access ? access.context.company.id : 0;
       this.companyName = 'context' in access ? access.context.company.name : '';
       this.denied.set('error' in access ? access.error :
-        access.context.company.status !== 'ACTIVE' || !this.can(...this.section.permissions) ? 'This section requires company document permissions.' : '');
+        access.context.company.status !== 'ACTIVE' || !this.can(...this.section.permissions) ? $localize`:@@documents-company-permission-required:This section requires company document permissions.` : '');
       this.rows.set([]); this.storage.set(null); this.policy.set(null); this.categories.set([]);
       this.uploadResults.set([]); this.files = []; this.notice.set(''); this.error.set(''); this.close();
       void this.load();
@@ -89,7 +89,21 @@ export class DocumentsWorkspaceComponent {
   protected can(...permissions: string[]) {
     return this.access && 'context' in this.access && canDocument(this.access.context.permissions, ...permissions);
   }
-  protected label(value: string) { return value.toLowerCase().replaceAll('_', ' ').replace(/^./, letter => letter.toUpperCase()); }
+  protected label(value: string) {
+    const labels: Record<string, string> = {
+      versions: $localize`:@@documents-version-history:Version history`, associations: $localize`:@@documents-associations:Associations`,
+      preview: $localize`:@@documents-preview:Preview`, download: $localize`:@@documents-download:Download`, batch: $localize`:@@documents-batch-progress:Batch progress`,
+      ACTIVE: $localize`:@@documents-status-active:Active`, PENDING_UPLOAD: $localize`:@@documents-status-pending-upload:Pending upload`,
+      UPLOAD_FAILED: $localize`:@@documents-status-upload-failed:Upload failed`, SCANNING: $localize`:@@documents-status-scanning:Scanning`,
+      PENDING_VALIDATION: $localize`:@@documents-status-pending-validation:Pending validation`, QUARANTINED: $localize`:@@documents-status-quarantined:Quarantined`,
+      REJECTED: $localize`:@@documents-status-rejected:Rejected`, EXPIRED: $localize`:@@documents-status-expired:Expired`,
+      ARCHIVED: $localize`:@@documents-status-archived:Archived`, PENDING_DELETION: $localize`:@@documents-status-pending-deletion:Pending deletion`,
+      DELETED: $localize`:@@documents-status-deleted:Deleted`, PUBLIC_INTERNAL: $localize`:@@documents-public-internal:Public internal`,
+      RESTRICTED: $localize`:@@documents-restricted:Restricted`, CONFIDENTIAL: $localize`:@@documents-confidential:Confidential`,
+      HIGHLY_CONFIDENTIAL: $localize`:@@documents-highly-confidential:Highly confidential`,
+    };
+    return labels[value] ?? value.toLowerCase().replaceAll('_', ' ').replace(/^./, letter => letter.toUpperCase());
+  }
   protected field(row: Row, field: string) { return row[field] ?? row.data?.[field]; }
   protected text(value: unknown) { return typeof value === 'string' || typeof value === 'number' ? String(value) : '—'; }
   protected async load(page = 1) {
@@ -128,23 +142,23 @@ export class DocumentsWorkspaceComponent {
   protected actions(row: Row): Action[] {
     const path = '/' + row.id;
     if (this.section.view === 'holds') return row.status === 'ACTIVE' && this.can('legal-holds:release')
-      ? [{ title: 'Release hold', path: '/legal-holds/' + row.id + '/release', reason: true }] : [];
+      ? [{ title: $localize`:@@documents-release-hold:Release hold`, path: '/legal-holds/' + row.id + '/release', reason: true }] : [];
     if (this.section.view === 'deletions') return row.status === 'PENDING'
-      ? ['approve', 'reject'].map(verb => ({ title: this.label(verb) + ' deletion request', path: '/deletion-requests/' + row.id + '/' + verb, reason: true })) : [];
+      ? ['approve', 'reject'].map(verb => ({ title: verb === 'approve' ? $localize`:@@documents-approve-deletion-request:Approve deletion request` : $localize`:@@documents-reject-deletion-request:Reject deletion request`, path: '/deletion-requests/' + row.id + '/' + verb, reason: true })) : [];
     if (this.section.view !== 'library') return [];
     const result: Action[] = [];
-    if (row.status === 'ACTIVE' && this.can('archive')) result.push({ title: $localize`:@@ui-w0suw5:Archive`, path: path + '/archive' });
-    if (row.status === 'ARCHIVED' && this.can('restore')) result.push({ title: 'Restore', path: path + '/restore' });
+    if (row.status === 'ACTIVE' && this.can('archive')) result.push({ title: $localize`:@@documents-archive:Archive`, path: path + '/archive' });
+    if (row.status === 'ARCHIVED' && this.can('restore')) result.push({ title: $localize`:@@documents-restore:Restore`, path: path + '/restore' });
     if (row.status === 'PENDING_VALIDATION') {
-      if (this.can('validation:submit')) result.push({ title: 'Submit for review', path: path + '/validation/submit' });
+      if (this.can('validation:submit')) result.push({ title: $localize`:@@documents-submit-for-review:Submit for review`, path: path + '/validation/submit' });
       for (const verb of ['approve', 'reject']) if (this.can('validation:' + verb))
-        result.push({ title: this.label(verb) + ' document', path: path + '/validation/' + verb, reason: true });
+        result.push({ title: verb === 'approve' ? $localize`:@@documents-approve-document:Approve document` : $localize`:@@documents-reject-document:Reject document`, path: path + '/validation/' + verb, reason: true });
     }
     if (!['DELETED','PENDING_DELETION'].includes(row.status)) {
-      if (this.can('metadata:update')) result.push({ title: 'Edit metadata', path, method: 'PATCH', name: String(row['name'] ?? ''),
+      if (this.can('metadata:update')) result.push({ title: $localize`:@@documents-edit-metadata:Edit metadata`, path, method: 'PATCH', name: String(row['name'] ?? ''),
         categoryCode: String(row['categoryCode'] ?? '') });
-      if (this.can('legal-holds:create')) result.push({ title: 'Place legal hold', path: path + '/legal-holds', reason: true });
-      if (this.can('deletion:request')) result.push({ title: 'Request deletion', path: path + '/deletion-requests', reason: true });
+      if (this.can('legal-holds:create')) result.push({ title: $localize`:@@documents-place-legal-hold:Place legal hold`, path: path + '/legal-holds', reason: true });
+      if (this.can('deletion:request')) result.push({ title: $localize`:@@documents-request-deletion:Request deletion`, path: path + '/deletion-requests', reason: true });
     }
     return result;
   }
@@ -171,7 +185,7 @@ export class DocumentsWorkspaceComponent {
     try {
       await firstValueFrom(this.api.write(company, path, body, method));
       if (company !== this.company) return;
-      this.close(); this.notice.set('Operation recorded.'); await this.load(this.page);
+      this.close(); this.notice.set($localize`:@@documents-operation-recorded:Operation recorded.`); await this.load(this.page);
     } catch (error) { if (company === this.company) this.error.set(apiErrorMessage(error)); }
     finally { this.busy.set(false); }
   }
@@ -197,7 +211,7 @@ export class DocumentsWorkspaceComponent {
   protected async upload(category = '', version?: Row) {
     const files = this.files;
     if (this.busy() || !files.length) return;
-    if (files.length > 20 || (version && files.length !== 1)) { this.error.set('Choose up to 20 files, or one file for a replacement.'); return; }
+    if (files.length > 20 || (version && files.length !== 1)) { this.error.set($localize`:@@documents-choose-up-to-20-files-or-one-replacement:Choose up to 20 files, or one file for a replacement.`); return; }
     const company = this.company;
     const signal = this.transfer.signal;
     this.busy.set(true); this.error.set(''); this.uploadResults.set([]);
@@ -217,10 +231,10 @@ export class DocumentsWorkspaceComponent {
             const response = await fetch(storageUrl(part.url), {
               method: 'PUT', body: data, headers: part.headers, signal, credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer',
             });
-            if (!response.ok) throw new Error('Storage rejected the upload.');
+            if (!response.ok) throw new Error($localize`:@@documents-storage-rejected-upload:Storage rejected the upload.`);
             if (upload.mode === 'MULTIPART') {
               const etag = response.headers.get('ETag');
-              if (!etag) throw new Error('Storage did not expose the part ETag.');
+              if (!etag) throw new Error($localize`:@@documents-storage-no-part-etag:Storage did not expose the part ETag.`);
               parts.push({ partNumber: part.partNumber, etag });
             }
           }

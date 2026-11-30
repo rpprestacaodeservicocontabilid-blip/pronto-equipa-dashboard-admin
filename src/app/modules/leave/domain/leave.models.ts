@@ -1,13 +1,13 @@
 export const LEAVE_STATUSES = {
-  DRAFT: 'Draft', PENDING_APPROVAL: 'Pending approval', RETURNED: 'Returned',
-  APPROVED: 'Approved', REJECTED: 'Rejected', IN_PROGRESS: 'In progress',
-  PARTIALLY_COMPLETED: 'Partially completed', INTERRUPTED: 'Interrupted',
-  COMPLETED: 'Completed', CANCELLED: 'Cancelled',
+  DRAFT: $localize`:@@leave-draft:Draft`, PENDING_APPROVAL: $localize`:@@leave-pending-approval:Pending approval`, RETURNED: $localize`:@@leave-returned:Returned`,
+  APPROVED: $localize`:@@leave-approved:Approved`, REJECTED: $localize`:@@leave-rejected:Rejected`, IN_PROGRESS: $localize`:@@leave-in-progress:In progress`,
+  PARTIALLY_COMPLETED: $localize`:@@leave-partially-completed:Partially completed`, INTERRUPTED: $localize`:@@leave-interrupted:Interrupted`,
+  COMPLETED: $localize`:@@leave-completed:Completed`, CANCELLED: $localize`:@@leave-cancelled:Cancelled`,
 } as const;
 
 export type LeaveStatus = keyof typeof LEAVE_STATUSES;
 export const LEAVE_TYPES = {
-  ANNUAL: 'Annual leave', SICK: 'Sick leave', SPECIAL: 'Special leave', UNPAID: 'Unpaid leave', OTHER: 'Other leave',
+  ANNUAL: $localize`:@@leave-annual-leave:Annual leave`, SICK: $localize`:@@leave-sick-leave:Sick leave`, SPECIAL: $localize`:@@leave-special-leave:Special leave`, UNPAID: $localize`:@@leave-unpaid-leave:Unpaid leave`, OTHER: $localize`:@@leave-other-leave:Other leave`,
 } as const;
 export type LeaveType = keyof typeof LEAVE_TYPES;
 
@@ -116,14 +116,14 @@ export interface LeaveAuditEvent {
 }
 
 export const ACTIONS = {
-  submit: { label: 'Submit for approval', permission: 'submit', states: ['DRAFT', 'RETURNED'] },
-  approve: { label: 'Approve and reserve days', permission: 'approve', states: ['PENDING_APPROVAL'] },
-  reject: { label: 'Reject', permission: 'reject', states: ['PENDING_APPROVAL'] },
-  return: { label: 'Return', permission: 'return', states: ['PENDING_APPROVAL'] },
-  cancel: { label: 'Cancel request', permission: 'cancel', states: ['DRAFT', 'RETURNED', 'PENDING_APPROVAL', 'APPROVED'] },
-  reschedule: { label: 'Reschedule', permission: 'manage', states: ['APPROVED', 'IN_PROGRESS'] },
-  start: { label: 'Record start', permission: 'manage', states: ['APPROVED'] },
-  interrupt: { label: 'Record interruption', permission: 'manage', states: ['IN_PROGRESS'] },
-  complete: { label: 'Confirm days taken', permission: 'manage', states: ['APPROVED', 'IN_PROGRESS', 'INTERRUPTED', 'PARTIALLY_COMPLETED'] },
+  submit: { label: $localize`:@@leave-submit-for-approval:Submit for approval`, permission: 'submit', states: ['DRAFT', 'RETURNED'] },
+  approve: { label: $localize`:@@leave-approve-and-reserve-days:Approve and reserve days`, permission: 'approve', states: ['PENDING_APPROVAL'] },
+  reject: { label: $localize`:@@leave-reject:Reject`, permission: 'reject', states: ['PENDING_APPROVAL'] },
+  return: { label: $localize`:@@leave-return:Return`, permission: 'return', states: ['PENDING_APPROVAL'] },
+  cancel: { label: $localize`:@@leave-cancel-request:Cancel request`, permission: 'cancel', states: ['DRAFT', 'RETURNED', 'PENDING_APPROVAL', 'APPROVED'] },
+  reschedule: { label: $localize`:@@leave-reschedule:Reschedule`, permission: 'manage', states: ['APPROVED', 'IN_PROGRESS'] },
+  start: { label: $localize`:@@leave-record-start:Record start`, permission: 'manage', states: ['APPROVED'] },
+  interrupt: { label: $localize`:@@leave-record-interruption:Record interruption`, permission: 'manage', states: ['IN_PROGRESS'] },
+  complete: { label: $localize`:@@leave-confirm-days-taken:Confirm days taken`, permission: 'manage', states: ['APPROVED', 'IN_PROGRESS', 'INTERRUPTED', 'PARTIALLY_COMPLETED'] },
 } as const satisfies Record<string, { label: string; permission: string; states: readonly LeaveStatus[] }>;
 export type LeaveAction = keyof typeof ACTIONS;

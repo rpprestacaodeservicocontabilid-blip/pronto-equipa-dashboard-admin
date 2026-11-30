@@ -1,12 +1,12 @@
 <div class="space-y-5">
-  <app-component-card title="Blocking overlaps" desc="Check whether an employee already has a conflicting leave request.">
+  <app-component-card i18n-title="@@leave-blocking-overlaps" title="Blocking overlaps" i18n-desc="@@leave-check-whether-an-employee-already-has-a-conflicting-leave" desc="Check whether an employee already has a conflicting leave request.">
     <form class="grid gap-3 lg:grid-cols-3" (ngSubmit)="check()">
-      <label class="field"><ng-container i18n="@@ui-1fak8xt">Employee</ng-container><select class="control" name="employee" [(ngModel)]="employeeId" [disabled]="checking()" required>
-        <option value="">Select employee</option>@for (entry of directory.employees(); track entry.id) { <option [value]="entry.id">{{ directory.name(entry.id) }}</option> }
+      <label class="field"><ng-container i18n="@@leave-employee">Employee</ng-container><select class="control" name="employee" [(ngModel)]="employeeId" [disabled]="checking()" required>
+        <option value=""><ng-container i18n="@@leave-select-employee">Select employee</ng-container></option>@for (entry of directory.employees(); track entry.id) { <option [value]="entry.id">{{ directory.name(entry.id) }}</option> }
       </select></label>
-      <label class="field">From<input class="control" type="date" name="from" [(ngModel)]="from" [disabled]="checking()" required /></label>
-      <label class="field">To<input class="control" type="date" name="to" [(ngModel)]="to" [attr.min]="from" [disabled]="checking()" required /></label>
-      <button class="action action-primary justify-self-start" type="submit" [disabled]="checking() || !employeeId">{{ checking() ? 'Checking…' : 'Check overlaps' }}</button>
+      <label class="field"><ng-container i18n="@@leave-from">From</ng-container><input class="control" type="date" name="from" [(ngModel)]="from" [disabled]="checking()" required /></label>
+      <label class="field"><ng-container i18n="@@leave-to">To</ng-container><input class="control" type="date" name="to" [(ngModel)]="to" [attr.min]="from" [disabled]="checking()" required /></label>
+      <button class="action action-primary justify-self-start" type="submit" [disabled]="checking() || !employeeId">{{ checking() ? copy.checking : copy.checkOverlaps }}</button>
     </form>
     @if (conflictError()) { <p role="alert" class="feedback">{{ conflictError() }}</p> }
     @if (overlaps(); as rows) {
@@ -15,30 +15,30 @@
           <li class="flex flex-wrap items-center justify-between gap-2 py-2 text-sm text-gray-700 dark:text-gray-300">
             <span>{{ row.overlapStart | date:'mediumDate':'UTC' }} – {{ row.overlapEnd | date:'mediumDate':'UTC' }} · {{ statuses[row.conflictingStatus] }}</span>
             @if (canSeeRequests) {
-              <a class="text-brand-700 dark:text-brand-300" [routerLink]="['/leave', context.company.id, 'requests', row.conflictingRequestId]">Review conflicting request</a>
+              <a class="text-brand-700 dark:text-brand-300" [routerLink]="['/leave', context.company.id, 'requests', row.conflictingRequestId]"><ng-container i18n="@@leave-review-conflicting-request">Review conflicting request</ng-container></a>
             }
           </li>
-        } @empty { <li class="text-sm text-gray-600 dark:text-gray-400">No blocking overlaps found.</li> }
+        } @empty { <li class="text-sm text-gray-600 dark:text-gray-400"><ng-container i18n="@@leave-no-blocking-overlaps-found">No blocking overlaps found.</ng-container></li> }
       </ul>
     }
   </app-component-card>
-  <app-component-card title="Team availability" desc="Review simultaneous leave. This view does not apply staffing limits.">
+  <app-component-card i18n-title="@@leave-team-availability" title="Team availability" i18n-desc="@@leave-review-simultaneous-leave-this-view-does-not-apply-staffing" desc="Review simultaneous leave. This view does not apply staffing limits.">
     <form class="flex flex-wrap items-end gap-3" (ngSubmit)="inspectAvailability()">
-      <label class="field"><ng-container i18n="@@ui-ggjuyh">Date</ng-container><input class="control" type="date" name="date" [(ngModel)]="date" [disabled]="loading()" required /></label>
+      <label class="field"><ng-container i18n="@@leave-date">Date</ng-container><input class="control" type="date" name="date" [(ngModel)]="date" [disabled]="loading()" required /></label>
       @if (directory.departments().length) {
-        <label class="field"><ng-container i18n="@@ui-1430r53">Department</ng-container><select class="control" name="department" [ngModel]="department()" (ngModelChange)="department.set($event)">
-          <option value="">All departments</option>@for (entry of directory.departments(); track entry.id) { <option [value]="entry.id">{{ entry.name }}</option> }
+        <label class="field"><ng-container i18n="@@leave-department">Department</ng-container><select class="control" name="department" [ngModel]="department()" (ngModelChange)="department.set($event)">
+          <option value=""><ng-container i18n="@@leave-all-departments">All departments</ng-container></option>@for (entry of directory.departments(); track entry.id) { <option [value]="entry.id">{{ entry.name }}</option> }
         </select></label>
       }
-      <button class="action" type="submit" [disabled]="loading()">{{ loading() ? 'Loading…' : 'Check availability' }}</button>
+      <button class="action" type="submit" [disabled]="loading()">{{ loading() ? copy.loading : copy.checkAvailability }}</button>
     </form>
     @if (availabilityError()) { <p role="alert" class="feedback">{{ availabilityError() }}</p> }
     @if (absences()) {
-      <p class="text-sm font-semibold text-gray-900 dark:text-gray-100">{{ count() }} employees with scheduled leave · {{ inspectedDate() }}</p>
+      <p class="text-sm font-semibold text-gray-900 dark:text-gray-100"><ng-container i18n="@@leave-value-employees-with-scheduled-leave-value">{{ count() }} employees with scheduled leave · {{ inspectedDate() | date:'mediumDate':'UTC' }}</ng-container></p>
       <ul class="divide-y divide-gray-200 dark:divide-gray-800">
         @for (row of filtered(); track $index) {
           <li class="py-2 text-sm text-gray-700 dark:text-gray-300">{{ directory.name(row.employeeId) }} · {{ directory.department(row.employeeId) }} · {{ statuses[row.status] }}</li>
-        } @empty { <li class="text-sm text-gray-600 dark:text-gray-400">No matching leave periods.</li> }
+        } @empty { <li class="text-sm text-gray-600 dark:text-gray-400"><ng-container i18n="@@leave-no-matching-leave-periods">No matching leave periods.</ng-container></li> }
       </ul>
     }
   </app-component-card>

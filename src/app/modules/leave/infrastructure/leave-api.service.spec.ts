@@ -40,4 +40,12 @@ describe('Leave API', () => {
     expect(request.request.params.get('excludeRequestId')).toBe('request-1');
     request.flush({ data: [] });
   });
+
+  it('preserves Unicode audit reasons in the HTTP header', () => {
+    const reason = 'Revisão de férias · 休假';
+    api.audit(24, reason).subscribe();
+    const request = requests.expectOne(candidate => candidate.url.endsWith('/audit/records'));
+    expect(request.request.headers.get('X-Audit-Purpose')).toBe('utf8:' + encodeURIComponent(reason));
+    request.flush({ data: { data: [], nextCursor: null, throughSequence: 0 } });
+  });
 });

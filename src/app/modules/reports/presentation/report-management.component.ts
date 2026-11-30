@@ -25,6 +25,12 @@ type RecordPage = 'executions' | 'exports' | 'templates' | 'schedules' | 'audit'
   styleUrl: './platform-reports.css',
 })
 export class ReportManagementComponent {
+  protected readonly publishNewVersionLabel = $localize`:@@reports-publish-new-version:Publish a new version`;
+  protected readonly saveTemplateLabel = $localize`:@@reports-save-template:Save a report template`;
+  protected readonly publishTemplateLabel = $localize`:@@reports-publish-template:Publish template`;
+  protected readonly editScheduleLabel = $localize`:@@reports-edit-schedule:Edit schedule`;
+  protected readonly createScheduleLabel = $localize`:@@reports-create-schedule:Create a schedule`;
+  protected readonly saveScheduleLabel = $localize`:@@reports-save-schedule:Save schedule`;
   private readonly api = inject(PlatformReportsApi);
   private readonly route = inject(ActivatedRoute);
   protected readonly section = this.route.snapshot.data['section'] as ReportSection;
@@ -133,7 +139,7 @@ export class ReportManagementComponent {
     const scope = { ...form.scope, companyId: this.companyFilter(form.code) ? form.scope.companyId : undefined };
     void this.perform(async () => {
       const row = await firstValueFrom(this.api.saveTemplate({ title: form.title.trim(), code: form.code, scope, previousId: this.fromTemplate()?.id }));
-      this.notice.set('Template version ' + row.version + ' published.');
+      this.notice.set($localize`:@@reports-template-version-published:Template version ${row.version}:VERSION: published.`);
       this.edit(null);
       await this.load(1);
     });
@@ -147,7 +153,7 @@ export class ReportManagementComponent {
       const input = { ...form, title: form.title.trim(), companyId: this.companyFilter(form.code) ? form.companyId : undefined };
       await firstValueFrom(entry ? this.api.editSchedule(entry.id, input) : this.api.schedule(input));
       this.editSchedule(null);
-      this.notice.set(entry ? 'Schedule updated.' : 'Schedule created.');
+      this.notice.set(entry ? $localize`:@@reports-schedule-updated:Schedule updated.` : $localize`:@@reports-schedule-created:Schedule created.`);
       await this.load(1);
     });
   }
@@ -162,7 +168,7 @@ export class ReportManagementComponent {
     const status = item.status === 'ACTIVE' ? 'PAUSED' : 'ACTIVE';
     void this.perform(async () => {
       const result = await firstValueFrom(this.api.setSchedule(item.id, status));
-      this.notice.set('Schedule ' + result.status.toLowerCase() + '.');
+      this.notice.set(result.status === 'ACTIVE' ? $localize`:@@reports-schedule-resumed:Schedule resumed.` : $localize`:@@reports-schedule-paused:Schedule paused.`);
       await this.load();
     });
   }
@@ -179,7 +185,7 @@ export class ReportManagementComponent {
   protected prepareExport(item: Execution) {
     void this.perform(async () => {
       const file = await firstValueFrom(this.api.makeExport(item.id, this.format));
-      this.notice.set('The export is ready.');
+      this.notice.set($localize`:@@reports-export-ready:The export is ready.`);
       await this.saveFile(file);
     });
   }
@@ -194,7 +200,7 @@ export class ReportManagementComponent {
     if (!current || reason.trim().length < 3) return;
     void this.perform(async () => {
       const version = await firstValueFrom(this.api.publish({ maxDays, exportHours }, current.version, reason.trim()));
-      this.notice.set('Policy version ' + version.version + ' published.');
+      this.notice.set($localize`:@@reports-policy-version-published:Policy version ${version.version}:VERSION: published.`);
       await this.load();
     });
   }

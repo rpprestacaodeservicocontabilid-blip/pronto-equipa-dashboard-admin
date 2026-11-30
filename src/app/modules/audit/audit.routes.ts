@@ -18,7 +18,7 @@ export const AUDIT_ROUTES: Routes = [
   } },
   ...AUDIT_SECTIONS.map((section): Route => ({
     path: section.path,
-    title: section.title + ' · Audit | PRONTOEQUIPAS',
+    title: section.title + ' · ' + $localize`:@@audit-audit:Audit` + ' | PRONTOEQUIPAS',
     data: { section },
     canActivate: [(_route, state) =>
       inject(AuthService).claims()?.permissions.includes(section.permission) ||

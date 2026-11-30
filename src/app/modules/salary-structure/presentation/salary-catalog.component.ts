@@ -26,6 +26,7 @@ const CREATE = { components: 'components:create', tables: 'tables:manage', struc
   templateUrl: './salary-catalog.component.html',
 })
 export class SalaryCatalogComponent implements OnInit {
+  protected readonly deactivateLabel = $localize`:@@salary-structure-deactivate:Deactivate`;
   @Input({ required: true }) context!: CompanyWorkspace;
   @Input({ required: true }) mode!: string;
   @Input({ required: true }) title!: string;
@@ -45,6 +46,10 @@ export class SalaryCatalogComponent implements OnInit {
   protected readonly types = COMPONENT_TYPES;
   protected readonly methods = CALCULATION_METHODS;
   protected readonly frequencies = FREQUENCIES;
+  protected get newResourceLabel() {
+    return this.resource === 'components' ? $localize`:@@salary-structure-new-component:New component`
+      : this.resource === 'tables' ? $localize`:@@salary-structure-new-table:New table` : $localize`:@@salary-structure-new-structure:New structure`;
+  }
   protected page = 1;
   protected filters = { search: '', status: '', type: '', method: '', frequency: '' };
   private applied = { ...this.filters };
@@ -139,7 +144,7 @@ export class SalaryCatalogComponent implements OnInit {
   }
 
   protected step(grade: Grade) {
-    this.form.set({ title: 'Add step · ' + grade.name, fields: [...recordFields, { key: 'amount', label: $localize`:@@ui-a2ky21:Amount`, kind: 'amount', required: true, max: 19 }],
+    this.form.set({ title: $localize`:@@salary-structure-add-step:Add step` + ' · ' + grade.name, fields: [...recordFields, { key: 'amount', label: $localize`:@@salary-structure-amount:Amount`, kind: 'amount', required: true, max: 19 }],
       send: values => {
         const value = amount(string(values, 'amount'));
         if (cents(value)! < cents(grade.minAmount)! || cents(value)! > cents(grade.maxAmount)!) throw new Error('Step amount must be within the grade range.');

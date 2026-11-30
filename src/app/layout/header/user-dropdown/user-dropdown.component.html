@@ -13,7 +13,7 @@
       @if (auth.isPlatformAdmin()) {
         <ng-container i18n="@@ui-1d03gh6">Administrator</ng-container>
       } @else {
-        <ng-container i18n="@@ui-oyp43g">Account</ng-container>
+        <ng-container i18n="@@account-account">Account</ng-container>
       }
     </span>
 
@@ -57,7 +57,7 @@
       <div class="-mx-3 my-1.5 h-px bg-gray-100 dark:bg-gray-700"></div>
 
       <!-- Language Submenu Item -->
-      <a routerLink="/account/security" (click)="closeDropdown()" class="rounded-lg px-3 py-2.5 text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/5"><ng-container i18n="@@ui-lfgedu">Account security</ng-container></a>
+      <a routerLink="/account/security" (click)="closeDropdown()" class="rounded-lg px-3 py-2.5 text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/5"><ng-container i18n="@@account-account-security">Account security</ng-container></a>
       <div
         class="relative"
         (mouseenter)="openSubDropdown()"

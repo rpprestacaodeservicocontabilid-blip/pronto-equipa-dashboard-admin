@@ -34,6 +34,8 @@ export class PayrollResultsComponent {
   protected readonly money = payrollMoney;
   protected readonly date = payrollDate;
   protected readonly titles = RUN_TITLES;
+  protected readonly exportReadyLabel = $localize`:@@payroll-export-ready:ready`;
+  protected readonly exportRequestedLabel = $localize`:@@payroll-export-requested:requested`;
   protected readonly resultId = signal('');
   protected readonly search = signal('');
   protected readonly page = signal(1);

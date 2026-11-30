@@ -27,7 +27,7 @@ export class LeaveDirectory {
   private readonly byId = computed(() => new Map(this.employees().map(employee => [employee.id, employee])));
   private readonly departmentById = computed(() => new Map(this.data().departments.map(entry => [String(entry.id), entry])));
   readonly departments = computed(() => [...new Set(this.employees().flatMap(employee => employee.departmentId == null ? [] : [String(employee.departmentId)]))]
-    .map(id => ({ id, name: this.departmentById().get(id)?.name ?? 'Department #' + id }))
+    .map(id => ({ id, name: this.departmentById().get(id)?.name ?? $localize`:@@leave-department-reference:Department #${id}:ID:` }))
     .sort((a, b) => a.name.localeCompare(b.name)));
 
   load(context: CompanyWorkspace) { this.contexts.next(context); }
@@ -35,7 +35,7 @@ export class LeaveDirectory {
   name(id: string) { return employeeLabel(this.employee(id), id); }
   department(id: string) {
     const department = this.employee(id)?.departmentId;
-    return department == null ? '—' : this.departmentById().get(String(department))?.name ?? 'Department #' + department;
+    return department == null ? '—' : this.departmentById().get(String(department))?.name ?? $localize`:@@leave-department-reference:Department #${department}:ID:`;
   }
   matches(id: string, department: string, employee = '') {
     return (!employee || employee === id) && (!department || String(this.employee(id)?.departmentId) === department);

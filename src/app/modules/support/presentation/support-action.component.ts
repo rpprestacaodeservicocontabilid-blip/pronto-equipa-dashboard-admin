@@ -15,9 +15,9 @@ import { SupportRow } from '../domain/support.models';
       @if (error()) { <p class="sup-error mb-3" role="alert">{{ error() }}</p> }
       <form class="space-y-4" (ngSubmit)="submit()">
         @if (templates.length) {
-          <label class="sup-label">Insert quick reply
+          <label class="sup-label"><ng-container i18n="@@support-insert-quick-reply">Insert quick reply</ng-container>
             <select class="sup-input" name="template" [ngModel]="null" (ngModelChange)="insert($event)">
-              <option [ngValue]="null">Choose a saved reply</option>
+              <option [ngValue]="null"><ng-container i18n="@@support-choose-a-saved-reply">Choose a saved reply</ng-container></option>
               @for (template of templates; track template.id) { <option [ngValue]="template">{{ template['name'] }}</option> }
             </select>
           </label>
@@ -32,7 +32,7 @@ import { SupportRow } from '../domain/support.models';
               } @else if (field.kind === 'choice') {
                 <label class="sup-label">{{ field.label }}
                   <select class="sup-input" [name]="field.key" [required]="!!field.required" [(ngModel)]="values[field.key]">
-                    <option [ngValue]="null">Choose an option</option>
+                    <option [ngValue]="null"><ng-container i18n="@@support-choose-an-option">Choose an option</ng-container></option>
                     @for (option of field.choices; track option.value) { <option [ngValue]="option.value">{{ option.label }}</option> }
                   </select>
                 </label>
@@ -49,14 +49,18 @@ import { SupportRow } from '../domain/support.models';
           </div>
         }
         <div class="flex flex-wrap gap-2">
-          <button type="submit" class="sup-button" [disabled]="busy">{{ busy ? 'Saving…' : action.title }}</button>
-          <button type="button" class="sup-secondary" [disabled]="busy" (click)="closed.emit()">Cancel</button>
+          <button type="submit" class="sup-button" [disabled]="busy">{{ busy ? localized['support-saving'] : action.title }}</button>
+          <button type="button" class="sup-secondary" [disabled]="busy" (click)="closed.emit()"><ng-container i18n="@@support-cancel">Cancel</ng-container></button>
         </div>
       </form>
     </app-component-card>
   `,
 })
 export class SupportActionComponent implements OnInit {
+  protected readonly localized = {
+    "support-saving": $localize`:@@support-saving:Saving…`,
+  };
+
   @Input({ required: true }) action!: SupportAction;
   @Input() templates: SupportRow[] = [];
   @Input() busy = false;
@@ -81,13 +85,13 @@ export class SupportActionComponent implements OnInit {
       const value = typeof raw === 'string' ? raw.trim() : raw;
       if (value == null || value === '') {
         if (!field.required) continue;
-        this.error.set('Enter ' + field.label.toLowerCase() + '.'); return;
+        this.error.set($localize`:@@support-required-field:Enter a value for ${field.label}:FIELD:.`); return;
       }
       if (field.kind === 'number' && (typeof value !== 'number' || !Number.isSafeInteger(value) || value < (field.min ?? 0) || value > (field.max ?? Infinity))) {
-        this.error.set(field.label + ' must be a whole number within the allowed range.'); return;
+        this.error.set($localize`:@@support-whole-number-range:Enter a whole number within the allowed range for ${field.label}:FIELD:.`); return;
       }
       if (typeof value === 'string' && (value.length < (field.min ?? 0) || value.length > (field.max ?? 200))) {
-        this.error.set(field.label + ' has an invalid length.'); return;
+        this.error.set($localize`:@@support-invalid-field-length:The length of ${field.label}:FIELD: is invalid.`); return;
       }
       data[field.key] = field.kind === 'list' ? [...new Set(String(value).split(',').map(item => item.trim()).filter(Boolean))] : value;
     }

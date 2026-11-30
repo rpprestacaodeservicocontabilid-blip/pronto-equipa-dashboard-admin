@@ -1,0 +1,39 @@
+services:
+  api:
+    networks:
+      - frontend-api
+
+  frontend:
+    image: ${FRONTEND_IMAGE:-prontoequipas-frontend:local}
+    build:
+      # Compose resolves paths relative to the first file, in the backend.
+      context: ${FRONTEND_BUILD_CONTEXT:-../free-angular-tailwind-dashboard-main}
+      target: production
+      args:
+        NODE_IMAGE: ${NODE_IMAGE:-node:22-bookworm-slim}
+        NGINX_IMAGE: ${NGINX_IMAGE:-nginx:stable-alpine}
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-8080}:8080"
+    networks:
+      - frontend-api
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: 20m
+        max-file: "5"
+
+networks:
+  frontend-api:
+    driver: bridge

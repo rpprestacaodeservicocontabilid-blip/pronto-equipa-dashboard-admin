@@ -46,6 +46,10 @@ const related = {
   styleUrl: './billing-workspace.component.css',
 })
 export class BillingWorkspaceComponent {
+  protected readonly companyOrTaxId = $localize`:@@platform-billing-company-or-tax-id:Company or tax ID`;
+  protected readonly saving = $localize`:@@platform-billing-saving:Saving…`;
+  protected viewLabel(value: string | number) { return $localize`:@@platform-billing-view-2:View ${value}:INTERPOLATION:`; }
+
   private readonly api = inject(PlatformBillingApi);
   private readonly route = inject(ActivatedRoute);
   private readonly auth = inject(AuthService);
@@ -63,8 +67,8 @@ export class BillingWorkspaceComponent {
   protected readonly cell = cell;
   protected readonly related = related;
   protected readonly accountLinks = [
-    { label: $localize`:@@ui-7b7gu1:Invoices`, path: 'invoices' }, { label: $localize`:@@ui-jbt9om:Payments`, path: 'payments' },
-    { label: 'Credits', path: 'credit-notes' }, { label: 'Details', path: 'billing-accounts' },
+    { label: $localize`:@@platform-billing-invoices:Invoices`, path: 'invoices' }, { label: $localize`:@@platform-billing-payments:Payments`, path: 'payments' },
+    { label: $localize`:@@platform-billing-credits:Credits`, path: 'credit-notes' }, { label: $localize`:@@platform-billing-details:Details`, path: 'billing-accounts' },
   ];
   protected companyId: number | null = null;
   protected status = '';
@@ -117,11 +121,11 @@ export class BillingWorkspaceComponent {
   protected applyFilters() {
     this.validation.set('');
     if (this.companyId !== null && !companyIdIsValid(this.companyId)) {
-      this.validation.set('Enter a valid company ID.');
+      this.validation.set($localize`:@@platform-billing-enter-a-valid-company-id:Enter a valid company ID.`);
       return;
     }
     if (this.from && this.to && this.from > this.to) {
-      this.validation.set('The end date must be on or after the start date.');
+      this.validation.set($localize`:@@platform-billing-the-end-date-must-be-on-or-after-the-start-date:The end date must be on or after the start date.`);
       return;
     }
     this.closeRecord();
@@ -181,7 +185,7 @@ export class BillingWorkspaceComponent {
     if (this.busy() || !this.can(form.action.permission)) return;
     this.actionError.set('');
     if (!form.companyId || !companyIdIsValid(form.companyId)) {
-      this.actionError.set('Select the company affected by this operation.');
+      this.actionError.set($localize`:@@platform-billing-select-the-company-affected-by-this-operation:Select the company affected by this operation.`);
       return;
     }
     this.busy.set(true);
@@ -189,8 +193,8 @@ export class BillingWorkspaceComponent {
       const body = actionBody(form.action, form.values, form.lines, form.operationKey, form.record);
       await firstValueFrom(this.api.apply(form.companyId, form.action.method ?? 'POST', form.action.path(form.record), body));
       this.form = undefined;
-      this.notice.set(form.action.id === 'validate' ? 'The draft passed the account, series and tax checks.'
-        : 'Operation recorded for company #' + form.companyId + '.');
+      this.notice.set(form.action.id === 'validate' ? $localize`:@@platform-billing-the-draft-passed-the-account-series-and-tax-checks:The draft passed the account, series and tax checks.`
+        : $localize`:@@platform-billing-operation-recorded-for-company:Operation recorded for company #${form.companyId}:INTERPOLATION:.`);
       this.refresh();
     } catch (error) { this.actionError.set(apiErrorMessage(error)); }
     finally { this.busy.set(false); }
@@ -228,24 +232,24 @@ export class BillingWorkspaceComponent {
       for (const item of report.totals) {
         const value = (amount: string) => ({ amount, currency: item.currency });
         rows.push(
-          ['Totals', 'Invoiced', item.currency, value(item.invoiced)],
-          ['Totals', 'Payments received', item.currency, value(item.received)],
-          ['Totals', 'Outstanding', item.currency, value(item.outstanding)],
-          ['Totals', 'Unapplied funds', item.currency, value(item.unapplied ?? '0.00')],
-          ['Totals', 'Credit notes', item.currency, value(item.credits)],
-          ['Totals', 'Refunds', item.currency, value(item.refunded)],
+          [$localize`:@@platform-billing-totals:Totals`, $localize`:@@platform-billing-invoiced:Invoiced`, item.currency, value(item.invoiced)],
+          [$localize`:@@platform-billing-totals:Totals`, $localize`:@@platform-billing-payments-received:Payments received`, item.currency, value(item.received)],
+          [$localize`:@@platform-billing-totals:Totals`, $localize`:@@platform-billing-outstanding:Outstanding`, item.currency, value(item.outstanding)],
+          [$localize`:@@platform-billing-totals:Totals`, $localize`:@@platform-billing-unapplied-funds:Unapplied funds`, item.currency, value(item.unapplied ?? '0.00')],
+          [$localize`:@@platform-billing-totals:Totals`, $localize`:@@platform-billing-credit-notes:Credit notes`, item.currency, value(item.credits)],
+          [$localize`:@@platform-billing-totals:Totals`, $localize`:@@platform-billing-refunds:Refunds`, item.currency, value(item.refunded)],
         );
         report.months.forEach((month, index) => {
           const trend = item.trend[index];
-          if (trend) rows.push([month, 'Invoiced', item.currency, value(trend.invoiced)], [month, 'Received', item.currency, value(trend.received)]);
+          if (trend) rows.push([month, $localize`:@@platform-billing-invoiced:Invoiced`, item.currency, value(trend.invoiced)], [month, $localize`:@@platform-billing-received:Received`, item.currency, value(trend.received)]);
         });
-        item.ageing.forEach((balance, index) => rows.push(['Receivables ageing', ageingLabels[index], item.currency, value(balance)]));
+        item.ageing.forEach((balance, index) => rows.push([$localize`:@@platform-billing-receivables-ageing:Receivables ageing`, ageingLabels[index], item.currency, value(balance)]));
       }
-      for (const [status, count] of Object.entries(report.invoiceStatuses)) rows.push(['Invoice status', this.label(status), '', count]);
-      rows.push(['Reconciliation', 'Bank entries requiring review', '', report.alerts.unmatched]);
+      for (const [status, count] of Object.entries(report.invoiceStatuses)) rows.push([$localize`:@@platform-billing-invoice-status:Invoice status`, this.label(status), '', count]);
+      rows.push([$localize`:@@platform-billing-reconciliation:Reconciliation`, $localize`:@@platform-billing-bank-entries-requiring-review:Bank entries requiring review`, '', report.alerts.unmatched]);
       downloadWorkbook('prontoequipas-platform-billing', {
-        title: 'Platform billing report', company: companyId ? 'Company #' + companyId : 'All client companies',
-        headings: ['Section', 'Metric', 'Currency', 'Value'], rows,
+        title: $localize`:@@platform-billing-platform-billing-report:Platform billing report`, company: companyId ? $localize`:@@platform-billing-company:Company #${companyId}:INTERPOLATION:` : $localize`:@@platform-billing-all-client-companies:All client companies`,
+        headings: [$localize`:@@platform-billing-section:Section`, $localize`:@@platform-billing-metric:Metric`, $localize`:@@platform-billing-currency:Currency`, $localize`:@@platform-billing-value:Value`], rows,
       });
     } catch (error) { this.actionError.set(apiErrorMessage(error)); }
     finally { this.busy.set(false); }

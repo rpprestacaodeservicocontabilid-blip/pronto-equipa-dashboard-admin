@@ -10,7 +10,7 @@ export const PLATFORM_BILLING_ROUTES: Routes = [
     return firstBillingSection(auth.claims()?.permissions ?? [], auth.isPlatformAdmin())?.path ?? 'overview';
   } },
   ...BILLING_SECTIONS.map(section => ({
-    path: section.path, title: section.title + ' | Platform billing', data: { section },
+    path: section.path, title: $localize`:@@platform-billing-platform-billing:${section.title}:INTERPOLATION: | Platform billing`, data: { section },
     canActivate: [billingSectionGuard],
     loadComponent: () => import('./presentation/billing-workspace.component').then(module => module.BillingWorkspaceComponent),
   })),

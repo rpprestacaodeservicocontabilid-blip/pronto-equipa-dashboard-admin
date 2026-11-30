@@ -50,7 +50,7 @@ export class PayrollSettingsComponent {
     ).subscribe({
       next: () => {
         this.editing.set(false);
-        this.notice.set('Approval policy published.');
+        this.notice.set($localize`:@@payroll-notice-policy-published:Approval policy published.`);
         this.code = '';
         this.requiredApprovals = 1;
         this.refresh();

@@ -51,19 +51,19 @@ export class LoanDetailsComponent implements OnInit {
   protected can(grant: string) { return hasGrant(this.context.permissions, grant); }
   protected get tabs() {
     return [
-      { mode: 'active', title: 'Loan overview', available: true },
-      { mode: 'repayment-plans', title: 'Plans', available: true },
-      { mode: 'installments', title: 'Installments', available: true },
-      { mode: 'disbursements', title: 'Disbursements', available: this.can('disbursements.read') || this.can('disbursements.request') },
-      { mode: 'repayments', title: 'Repayments', available: this.can('repayments.read') || this.can('repayments.register') },
-      { mode: 'renegotiations', title: 'Renegotiations', available: this.can('renegotiations.request') || this.can('renegotiations.decide') },
-      { mode: 'settlements', title: 'Settlement', available: true },
+      { mode: 'active', title: $localize`:@@loans-loan-overview:Loan overview`, available: true },
+      { mode: 'repayment-plans', title: $localize`:@@loans-plans:Plans`, available: true },
+      { mode: 'installments', title: $localize`:@@loans-installments:Installments`, available: true },
+      { mode: 'disbursements', title: $localize`:@@loans-disbursements:Disbursements`, available: this.can('disbursements.read') || this.can('disbursements.request') },
+      { mode: 'repayments', title: $localize`:@@loans-repayments:Repayments`, available: this.can('repayments.read') || this.can('repayments.register') },
+      { mode: 'renegotiations', title: $localize`:@@loans-renegotiations:Renegotiations`, available: this.can('renegotiations.request') || this.can('renegotiations.decide') },
+      { mode: 'settlements', title: $localize`:@@loans-settlement:Settlement`, available: true },
     ].filter(tab => tab.available);
   }
 
   ngOnInit() {
-    if (!this.can('loans.read')) { this.error.set('Your role does not include access to loans.'); return; }
-    if (!UUID.test(this.id)) { this.error.set('Invalid loan reference.'); return; }
+    if (!this.can('loans.read')) { this.error.set($localize`:@@loans-your-role-does-not-include-access-to-loans:Your role does not include access to loans.`); return; }
+    if (!UUID.test(this.id)) { this.error.set($localize`:@@loans-invalid-loan-reference:Invalid loan reference.`); return; }
     this.reload.pipe(switchMap(() => {
       this.loading.set(true);
       this.error.set('');
@@ -83,6 +83,33 @@ export class LoanDetailsComponent implements OnInit {
   protected retry() { this.reload.next(); }
   protected employeeName(data: LoanView) {
     return data.employee ? data.employee.firstName + ' ' + data.employee.lastName + ' · ' + data.employee.employeeNumber : data.loan.employeeId;
+  }
+  protected planDescription(plan: Plan) {
+    return $localize`:@@loans-plan-description:${label(plan.status)}:STATUS: · Effective ${plan.effectiveFrom}:DATE:`;
+  }
+
+  protected planTitle(plan: Plan) {
+    return $localize`:@@loans-plan-version-number:Plan version ${plan.version}:VERSION:`;
+  }
+
+  protected nextInstallmentDescription(installment: Installment) {
+    return $localize`:@@loans-next-installment-description:Next open installment · ${installment.dueDate}:DATE:`;
+  }
+
+  protected confirmPaymentDescription(loan: Loan, item: Disbursement) {
+    return $localize`:@@loans-confirm-payment-description:Confirm payment of ${money(item.amount, loan.currency)}:AMOUNT: for ${loan.loanNumber}:LOAN_NUMBER:.`;
+  }
+
+  protected reversalDescription(loan: Loan, item: Repayment) {
+    return $localize`:@@loans-record-reversal-description:Record a reversal for ${money(item.amount, loan.currency)}:AMOUNT: · ${item.externalReference ?? item.id}:REFERENCE:`;
+  }
+
+  protected renegotiationDescription(loan: Loan) {
+    return $localize`:@@loans-renegotiation-description:${loan.loanNumber}:LOAN_NUMBER: · Approval publishes a new plan version.`;
+  }
+
+  protected settlementDescription(loan: Loan) {
+    return $localize`:@@loans-settlement-description:${loan.loanNumber}:LOAN_NUMBER: · Reconciled balance ${money(loan.balance.total, loan.currency)}:BALANCE:`;
   }
   protected nextInstallment(data: LoanView) {
     return data.installments?.find(item => ['PENDING', 'PARTIALLY_PAID'].includes(item.status));
@@ -111,14 +138,14 @@ export class LoanDetailsComponent implements OnInit {
     const loan = data.loan;
     if (loan.status !== 'SETTLED' || !this.zeroBalance(loan)) return;
     printReport({
-      title: 'Loan settlement statement', company: this.context.company.name,
-      note: 'Statement generated from the reconciled loan record on ' + new Date().toLocaleDateString() + '.',
-      headings: ['Field', 'Value'],
+      title: $localize`:@@loans-loan-settlement-statement:Loan settlement statement`, company: this.context.company.name,
+      note: $localize`:@@loans-statement-generated-from-the-reconciled-loan-record-on:Statement generated from the reconciled loan record on ${new Date().toLocaleDateString()}:DATE:.`,
+      headings: [$localize`:@@loans-field:Field`, $localize`:@@loans-field-value:Value`],
       rows: [
-        ['Loan reference', loan.loanNumber], ['Employee', this.employeeName(data)], ['Status', label(loan.status)],
-        ['Principal granted', { amount: loan.principalAmount, currency: loan.currency }],
-        ['Reconciled balance', { amount: loan.balance.total, currency: loan.currency }],
-        ['Last recorded update', loan.updatedAt],
+        [$localize`:@@loans-loan-reference:Loan reference`, loan.loanNumber], [$localize`:@@loans-employee:Employee`, this.employeeName(data)], [$localize`:@@loans-status:Status`, label(loan.status)],
+        [$localize`:@@loans-principal-granted:Principal granted`, { amount: loan.principalAmount, currency: loan.currency }],
+        [$localize`:@@loans-reconciled-balance:Reconciled balance`, { amount: loan.balance.total, currency: loan.currency }],
+        [$localize`:@@loans-last-recorded-update:Last recorded update`, loan.updatedAt],
       ],
     }, money);
   }
@@ -135,26 +162,26 @@ export class LoanDetailsComponent implements OnInit {
     let headings: string[];
     let rows: ReportCell[][];
     if (this.mode === 'repayment-plans' && data.plans) {
-      headings = ['Plan version', 'Plan status', 'Installment', 'Due date', 'Principal (Kz)', 'Interest (Kz)', 'Status'];
+      headings = [$localize`:@@loans-plan-version:Plan version`, $localize`:@@loans-plan-status:Plan status`, $localize`:@@loans-installment:Installment`, $localize`:@@loans-due-date:Due date`, $localize`:@@loans-principal-kz:Principal (Kz)`, $localize`:@@loans-interest-kz:Interest (Kz)`, $localize`:@@loans-status:Status`];
       rows = data.plans.flatMap(plan => plan.installments.map(row => [
         plan.version, label(plan.status), row.installmentNumber, row.dueDate, value(row.principalDue), value(row.interestDue), label(row.status),
       ]));
     } else if (this.mode === 'installments' && data.installments) {
-      headings = ['Installment', 'Due date', 'Principal (Kz)', 'Interest (Kz)', 'Confirmed paid (Kz)', 'Status'];
+      headings = [$localize`:@@loans-installment:Installment`, $localize`:@@loans-due-date:Due date`, $localize`:@@loans-principal-kz:Principal (Kz)`, $localize`:@@loans-interest-kz:Interest (Kz)`, $localize`:@@loans-confirmed-paid-kz:Confirmed paid (Kz)`, $localize`:@@loans-status:Status`];
       rows = data.installments.map(row => [row.installmentNumber, row.dueDate, value(row.principalDue),
         value(row.interestDue), row.paid ? value(row.paid.total) : null, label(row.status)]);
     } else if (this.mode === 'disbursements' && data.disbursements) {
-      headings = ['Created', 'Status', 'Amount (Kz)', 'Payment reference', 'Confirmed', 'User'];
+      headings = [$localize`:@@loans-created:Created`, $localize`:@@loans-status:Status`, $localize`:@@loans-amount-kz:Amount (Kz)`, $localize`:@@loans-payment-reference:Payment reference`, $localize`:@@loans-confirmed:Confirmed`, $localize`:@@loans-user:User`];
       rows = data.disbursements.map(row => [row.createdAt, label(row.status), value(row.amount), row.paymentReference, row.confirmedAt, row.createdBy]);
     } else if (this.mode === 'repayments' && data.repayments) {
-      headings = ['Created', 'Status', 'Amount (Kz)', 'Source', 'Payment reference', 'User'];
+      headings = [$localize`:@@loans-created:Created`, $localize`:@@loans-status:Status`, $localize`:@@loans-amount-kz:Amount (Kz)`, $localize`:@@loans-source:Source`, $localize`:@@loans-payment-reference:Payment reference`, $localize`:@@loans-user:User`];
       rows = data.repayments.map(row => [row.createdAt, label(row.status), value(row.amount), label(row.source), row.externalReference, row.createdBy]);
     } else if (data.history) {
-      headings = ['Date', 'Movement', 'Principal (Kz)', 'Interest (Kz)', 'Source', 'Reference', 'User'];
+      headings = [$localize`:@@loans-date:Date`, $localize`:@@loans-movement:Movement`, $localize`:@@loans-principal-kz:Principal (Kz)`, $localize`:@@loans-interest-kz:Interest (Kz)`, $localize`:@@loans-source:Source`, $localize`:@@loans-reference:Reference`, $localize`:@@loans-user:User`];
       rows = data.history.ledger.map(row => [row.occurredAt, label(row.entryType), value(row.principalAmount),
         value(row.interestAmount), label(row.source), row.externalReference, row.createdBy]);
     } else return;
-    const title = loan.loanNumber + ' · ' + (this.mode === 'active' ? 'Financial ledger' : label(this.mode.replaceAll('-', '_')));
+    const title = loan.loanNumber + ' · ' + (this.mode === 'active' ? $localize`:@@loans-financial-ledger:Financial ledger` : label(this.mode.replaceAll('-', '_')));
     const report = { title, company: this.context.company.name, headings, rows };
     if (format === 'excel') downloadWorkbook('loan-' + this.mode, report);
     else printReport(report, money);

@@ -4,20 +4,20 @@ import { Field, Values, choose, currency, currencyValue, effectiveFrom, flag, id
 
 export const recordFields: Field[] = [
   { key: 'code', label: 'Code', required: true, max: 50 },
-  { key: 'name', label: $localize`:@@ui-4el6o6:Name`, required: true, max: 150 },
+  { key: 'name', label: $localize`:@@salary-structure-name:Name`, required: true, max: 150 },
 ];
-const description: Field = { key: 'description', label: $localize`:@@ui-sjj37t:Description`, kind: 'textarea', max: 1000 };
+const description: Field = { key: 'description', label: $localize`:@@salary-structure-description:Description`, kind: 'textarea', max: 1000 };
 export const componentFields = (allowances: boolean, version?: ComponentVersion): Field[] => [
-  choose('componentType', 'Component type', allowances ? ['ALLOWANCE', 'BENEFIT'] : COMPONENT_TYPES, version?.componentType),
-  choose('calculationMethod', 'Calculation method', CALCULATION_METHODS, version?.calculationMethod),
-  choose('frequency', 'Frequency', FREQUENCIES, version?.frequency),
+  choose('componentType', $localize`:@@salary-structure-component-type:Component type`, allowances ? ['ALLOWANCE', 'BENEFIT'] : COMPONENT_TYPES, version?.componentType),
+  choose('calculationMethod', $localize`:@@salary-structure-calculation-method:Calculation method`, CALCULATION_METHODS, version?.calculationMethod),
+  choose('frequency', $localize`:@@salary-structure-frequency:Frequency`, FREQUENCIES, version?.frequency),
   currency(version?.currency),
   effectiveFrom(),
-  { key: 'legalClassificationRef', label: 'Legal classification reference', max: 120, initial: version?.legalClassificationRef ?? '' },
-  { key: 'percentage', label: 'Percent of base salary', kind: 'amount', required: true, max: 8,
+  { key: 'legalClassificationRef', label: $localize`:@@salary-structure-legal-classification-reference:Legal classification reference`, max: 120, initial: version?.legalClassificationRef ?? '' },
+  { key: 'percentage', label: $localize`:@@salary-structure-percent-base-salary:Percent of base salary`, kind: 'amount', required: true, max: 8,
     initial: typeof version?.calculationConfig['percentage'] === 'string' ? version.calculationConfig['percentage'] : '',
     when: values => values['calculationMethod'] === 'FORMULA' },
-  { key: 'enabled', label: 'Enable conditional component by default', kind: 'check',
+  { key: 'enabled', label: $localize`:@@salary-structure-enable-conditional-component:Enable conditional component by default`, kind: 'check',
     initial: version?.calculationConfig['enabled'] === true, when: values => values['calculationMethod'] === 'CONDITIONAL' },
 ];
 
@@ -38,10 +38,10 @@ export function componentInput(values: Values) {
 }
 
 export const structureFields: Field[] = [
-  identity('componentVersionId', 'Component version ID', 'component'),
-  { key: 'amount', label: 'Fixed or one-time amount', kind: 'amount', max: 19 },
-  { key: 'percentage', label: 'Percentage of base', kind: 'amount', max: 8 },
-  { key: 'required', label: 'Required component', kind: 'check' },
+  identity('componentVersionId', $localize`:@@salary-structure-component-version-id:Component version ID`, 'component'),
+  { key: 'amount', label: $localize`:@@salary-structure-fixed-or-one-time-amount:Fixed or one-time amount`, kind: 'amount', max: 19 },
+  { key: 'percentage', label: $localize`:@@salary-structure-percentage-of-base:Percentage of base`, kind: 'amount', max: 8 },
+  { key: 'required', label: $localize`:@@salary-structure-required-component:Required component`, kind: 'check' },
 ];
 
 export function structureItems(rows: Values[]): StructureInput[] {
@@ -59,17 +59,17 @@ export function structureItems(rows: Values[]): StructureInput[] {
 
 export const gradeFields: Field[] = [
   ...recordFields,
-  { key: 'minAmount', label: 'Minimum amount', required: true, kind: 'amount', max: 19 },
-  { key: 'maxAmount', label: 'Maximum amount', required: true, kind: 'amount', max: 19 },
+  { key: 'minAmount', label: $localize`:@@salary-structure-minimum-amount:Minimum amount`, required: true, kind: 'amount', max: 19 },
+  { key: 'maxAmount', label: $localize`:@@salary-structure-maximum-amount:Maximum amount`, required: true, kind: 'amount', max: 19 },
   currency(),
-  { key: 'functionCode', label: 'Job function code', max: 100 },
-  { key: 'categoryCode', label: 'Professional category code', max: 100 },
+  { key: 'functionCode', label: $localize`:@@salary-structure-job-function-code:Job function code`, max: 100 },
+  { key: 'categoryCode', label: $localize`:@@salary-structure-professional-category-code:Professional category code`, max: 100 },
 ];
 
 export function gradeInput(values: Values) {
   const minAmount = amount(string(values, 'minAmount'));
   const maxAmount = amount(string(values, 'maxAmount'));
-  if (cents(minAmount)! > cents(maxAmount)!) throw new Error('Grade minimum cannot exceed the maximum.');
+  if (cents(minAmount)! > cents(maxAmount)!) throw new Error($localize`:@@salary-structure-grade-range:Grade minimum cannot exceed the maximum.`);
   return { code: string(values, 'code'), name: string(values, 'name'), minAmount, maxAmount, currency: currencyValue(values),
     functionCode: string(values, 'functionCode') || undefined, categoryCode: string(values, 'categoryCode') || undefined };
 }

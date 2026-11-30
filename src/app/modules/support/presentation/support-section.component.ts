@@ -25,6 +25,10 @@ import { SupportCompanyPickerComponent } from './support-company-picker.componen
   styleUrl: './support.css',
 })
 export class SupportSectionComponent implements OnInit {
+  protected readonly localized = {
+    "support-unassigned": $localize`:@@support-unassigned:Unassigned`,
+  };
+
   private readonly api = inject(SupportApi);
   private readonly auth = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
@@ -64,7 +68,7 @@ export class SupportSectionComponent implements OnInit {
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
       const id = Number(params.get('companyId'));
       if (Number.isSafeInteger(id) && id > 0 && id <= 2147483647 && this.company()?.id !== id)
-        this.workspace.choose({ id, name: 'Company' });
+        this.workspace.choose({ id, name: $localize`:@@support-company:Company` });
       this.resetScope();
       this.apply();
     });
@@ -74,9 +78,9 @@ export class SupportSectionComponent implements OnInit {
   protected entries(values: Record<string, number>) { return Object.entries(values); }
   protected metrics(data: SupportDashboard): Array<[string, number | null]> {
     return [
-      ['Open tickets', data.open], ['In progress', data.inProgress], ['Resolved today', data.resolvedToday],
-      ['SLA breaches', data.breached], ['Average first response (min)', data.averageResponseMinutes],
-      ['Average resolution (min)', data.averageResolutionMinutes], ['Customer ratings', data.satisfaction.responses],
+      [$localize`:@@support-open-tickets:Open tickets`, data.open], [$localize`:@@support-in-progress:In progress`, data.inProgress], [$localize`:@@support-resolved-today:Resolved today`, data.resolvedToday],
+      [$localize`:@@support-sla-breaches:SLA breaches`, data.breached], [$localize`:@@support-average-first-response-min:Average first response (min)`, data.averageResponseMinutes],
+      [$localize`:@@support-average-resolution-min:Average resolution (min)`, data.averageResolutionMinutes], [$localize`:@@support-customer-ratings:Customer ratings`, data.satisfaction.responses],
     ];
   }
   protected text(value: unknown): string {
@@ -159,7 +163,7 @@ export class SupportSectionComponent implements OnInit {
       await firstValueFrom(this.api.request(this.section.global ? null : company!.id, action.method ?? 'POST', action.path, body));
       if (!this.section.global && this.company() !== company) return;
       this.action.set(null);
-      this.notice.set('Changes saved.');
+      this.notice.set($localize`:@@support-changes-saved:Changes saved.`);
       await this.load();
     } catch (error) { this.actionError.set(apiErrorMessage(error)); }
     finally { this.writing.set(false); }
@@ -174,10 +178,10 @@ export class SupportSectionComponent implements OnInit {
       const data = await firstValueFrom(this.api.dashboard(company.id, 'reports/export'));
       if (this.company() !== company) return;
       downloadWorkbook('prontoequipas-support-' + company.id, {
-        title: 'PRONTOEQUIPAS — Support report', company: company.name, headings: ['Metric', 'Value'],
-        rows: [...this.metrics(data), ['Average rating', data.satisfaction.responses ? data.satisfaction.average : null],
-          ...Object.entries(data.byStatus).map(([key, value]) => ['Status · ' + supportLabel(key), value]),
-          ...Object.entries(data.byPriority).map(([key, value]) => ['Priority · ' + supportLabel(key), value])],
+        title: $localize`:@@support-prontoequipas-support-report:PRONTOEQUIPAS — Support report`, company: company.name, headings: [$localize`:@@support-metric:Metric`, $localize`:@@support-value:Value`],
+        rows: [...this.metrics(data), [$localize`:@@support-average-rating:Average rating`, data.satisfaction.responses ? data.satisfaction.average : null],
+          ...Object.entries(data.byStatus).map(([key, value]) => [$localize`:@@support-status:Status` + ' · ' + supportLabel(key), value]),
+          ...Object.entries(data.byPriority).map(([key, value]) => [$localize`:@@support-priority:Priority` + ' · ' + supportLabel(key), value])],
       });
     } catch (error) { this.actionError.set(apiErrorMessage(error)); }
     finally { this.writing.set(false); }

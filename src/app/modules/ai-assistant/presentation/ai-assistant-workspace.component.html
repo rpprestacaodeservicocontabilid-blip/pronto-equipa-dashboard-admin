@@ -1,26 +1,26 @@
-<app-page-breadcrumb [pageTitle]="'AI assistant / ' + section.title" />
+<app-page-breadcrumb [pageTitle]="title + ' / ' + section.title" />
 
-<app-component-card title="Scope and controls" class="mb-5 block">
+<app-component-card i18n-title="@@ai-assistant-scope-and-controls" title="Scope and controls" class="mb-5 block">
   <div class="flex flex-wrap items-end gap-3">
     @if (section.scope) {
       <app-ai-company-picker class="min-w-56 flex-1" [companyId]="scope().companyId" [optional]="section.scope === 'optional'" (companyIdChange)="chooseCompany($event)" />
     }
     @if (section.month && scope().companyId) {
-      <label class="ai-label">Month
+      <label class="ai-label"><ng-container i18n="@@ai-assistant-month">Month</ng-container>
         <input class="ai-field" type="month" required [ngModel]="scope().period" (ngModelChange)="choosePeriod($event)">
       </label>
     }
     @switch (section.path) {
-      @case ('providers') { <button type="button" class="ai-button" (click)="open('provider')">Add provider</button> }
-      @case ('models') { <button type="button" class="ai-button" (click)="open('model')">Configure model</button> }
-      @case ('prompts') { <button type="button" class="ai-button" (click)="open('prompt')">New prompt draft</button> }
-      @case ('tools') { <button type="button" class="ai-button" (click)="open('sync')">Sync tool catalogue</button> }
-      @case ('evaluations') { <button type="button" class="ai-button" (click)="open('evaluation')">New evaluation version</button> }
+      @case ('providers') { <button type="button" class="ai-button" (click)="open('provider')"><ng-container i18n="@@ai-assistant-add-provider">Add provider</ng-container></button> }
+      @case ('models') { <button type="button" class="ai-button" (click)="open('model')"><ng-container i18n="@@ai-assistant-configure-model">Configure model</ng-container></button> }
+      @case ('prompts') { <button type="button" class="ai-button" (click)="open('prompt')"><ng-container i18n="@@ai-assistant-new-prompt-draft">New prompt draft</ng-container></button> }
+      @case ('tools') { <button type="button" class="ai-button" (click)="open('sync')"><ng-container i18n="@@ai-assistant-sync-tool-catalogue">Sync tool catalogue</ng-container></button> }
+      @case ('evaluations') { <button type="button" class="ai-button" (click)="open('evaluation')"><ng-container i18n="@@ai-assistant-new-evaluation-version">New evaluation version</ng-container></button> }
     }
-    <button type="button" class="ai-secondary ms-auto" [disabled]="busy() || (section.scope === 'company' && !scope().companyId)" (click)="reload(page()?.page ?? 1)"><ng-container i18n="@@ui-28r6qc">Refresh</ng-container></button>
+    <button type="button" class="ai-secondary ms-auto" [disabled]="busy() || (section.scope === 'company' && !scope().companyId)" (click)="reload(page()?.page ?? 1)"><ng-container i18n="@@ai-assistant-refresh">Refresh</ng-container></button>
   </div>
   @if (section.path === 'conversations' || section.path === 'sessions') {
-    <p class="ai-muted mt-3">This view shows operational metadata. Message content is excluded.</p>
+    <p class="ai-muted mt-3"><ng-container i18n="@@ai-assistant-this-view-shows-operational-metadata-message-content-is-excluded">This view shows operational metadata. Message content is excluded.</ng-container></p>
   }
 </app-component-card>
 
@@ -33,10 +33,10 @@
 @if (error()) {
   <p class="ai-error" role="alert">{{ error() }}</p>
 } @else if (busy()) {
-  <p class="ai-muted px-3 py-4" role="status">Loading {{ section.title.toLowerCase() }}…</p>
+  <p class="ai-muted px-3 py-4" role="status"><ng-container i18n="@@ai-assistant-loading-records">Loading records…</ng-container></p>
 } @else if (section.scope === 'company' && !scope().companyId) {
-  <app-component-card title="Company required">
-    <p class="ai-muted">Select a company to view its records.</p>
+  <app-component-card i18n-title="@@ai-assistant-company-required" title="Company required">
+    <p class="ai-muted"><ng-container i18n="@@ai-assistant-select-a-company-to-view-its-records">Select a company to view its records.</ng-container></p>
   </app-component-card>
 } @else if (section.path === 'overview') {
   <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -51,19 +51,19 @@
       }
     }
   </div>
-  <app-component-card title="Assistant administration" class="mt-5 block">
+  <app-component-card i18n-title="@@ai-assistant-assistant-administration" title="Assistant administration" class="mt-5 block">
     <div class="flex flex-wrap gap-2">
-      <a class="ai-secondary" routerLink="/ai-assistant/models">Model configurations</a>
-      <a class="ai-secondary" routerLink="/ai-assistant/prompts">Prompt versions</a>
-      <a class="ai-secondary" routerLink="/ai-assistant/tools">Tool catalogue</a>
-      <a class="ai-secondary" routerLink="/ai-assistant/usage" queryParamsHandling="preserve">Usage and quotas</a>
-      <a class="ai-secondary" routerLink="/ai-assistant/incidents" queryParamsHandling="preserve">Safety incidents</a>
+      <a class="ai-secondary" routerLink="/ai-assistant/models"><ng-container i18n="@@ai-assistant-model-configurations">Model configurations</ng-container></a>
+      <a class="ai-secondary" routerLink="/ai-assistant/prompts"><ng-container i18n="@@ai-assistant-prompt-versions">Prompt versions</ng-container></a>
+      <a class="ai-secondary" routerLink="/ai-assistant/tools"><ng-container i18n="@@ai-assistant-tool-catalogue">Tool catalogue</ng-container></a>
+      <a class="ai-secondary" routerLink="/ai-assistant/usage" queryParamsHandling="preserve"><ng-container i18n="@@ai-assistant-usage-and-quotas">Usage and quotas</ng-container></a>
+      <a class="ai-secondary" routerLink="/ai-assistant/incidents" queryParamsHandling="preserve"><ng-container i18n="@@ai-assistant-safety-incidents">Safety incidents</ng-container></a>
     </div>
   </app-component-card>
 } @else if (page(); as result) {
   <app-component-card [title]="section.group">
     @if (!result.items.length) {
-      <p class="ai-muted py-5" role="status">No records found for this scope.</p>
+      <p class="ai-muted py-5" role="status"><ng-container i18n="@@ai-assistant-no-records-found-for-this-scope">No records found for this scope.</ng-container></p>
     } @else {
       <div class="overflow-x-auto">
         <table class="w-full text-start text-sm text-gray-700 dark:text-gray-300">
@@ -74,7 +74,7 @@
                 <th class="px-3 py-3 text-start font-medium" scope="col">{{ column.title }}</th>
               }
               @if (['providers', 'models', 'prompts', 'tools', 'incidents'].includes(section.path)) {
-                <th class="px-3 py-3 text-end font-medium" scope="col"><ng-container i18n="@@ui-1rx51qc">Actions</ng-container></th>
+                <th class="px-3 py-3 text-end font-medium" scope="col"><ng-container i18n="@@ai-assistant-actions">Actions</ng-container></th>
               }
             </tr>
           </thead>
@@ -85,8 +85,9 @@
                   <td class="px-3 py-3">
                     @switch (column.format) {
                       @case ('date') { <span class="whitespace-nowrap">{{ ('' + (row[column.key] ?? '') | date:'medium':'+0100') || '—' }}</span> }
+                      @case ('month') { {{ month(row[column.key]) }} }
                       @case ('status') { <span class="ai-status" [attr.data-state]="row[column.key]">{{ status(row[column.key]) }}</span> }
-                      @case ('boolean') { {{ row[column.key] == null ? '—' : row[column.key] ? 'Yes' : 'No' }} }
+                      @case ('boolean') { {{ row[column.key] == null ? '—' : row[column.key] ? yes : no }} }
                       @case ('number') { {{ row[column.key] == null ? '—' : (text(row[column.key]) | number:'1.0-6') }} }
                       @case ('reference') { <span class="font-mono text-theme-xs break-all">{{ text(row[column.key]) }}</span> }
                       @default { {{ text(row[column.key]) }} }
@@ -94,18 +95,18 @@
                   </td>
                 }
                 @switch (section.path) {
-                  @case ('providers') { <td class="px-3 py-3 text-end"><button class="ai-secondary" type="button" (click)="open('provider', row)" [attr.aria-label]="'Edit provider ' + row['name']">Edit</button></td> }
-                  @case ('models') { <td class="px-3 py-3 text-end"><button class="ai-secondary" type="button" (click)="open('model', row)" [attr.aria-label]="'Edit model ' + row['displayName']">Edit</button></td> }
-                  @case ('prompts') { <td class="px-3 py-3 text-end"><button class="ai-secondary" type="button" (click)="open('prompt', row)" [attr.aria-label]="'Review ' + row['templateCode'] + ' version ' + row['version']">Review</button></td> }
+                  @case ('providers') { <td class="px-3 py-3 text-end"><button class="ai-secondary" type="button" (click)="open('provider', row)" [attr.aria-label]="rowActionLabel(row)"><ng-container i18n="@@ai-assistant-edit">Edit</ng-container></button></td> }
+                  @case ('models') { <td class="px-3 py-3 text-end"><button class="ai-secondary" type="button" (click)="open('model', row)" [attr.aria-label]="rowActionLabel(row)"><ng-container i18n="@@ai-assistant-edit">Edit</ng-container></button></td> }
+                  @case ('prompts') { <td class="px-3 py-3 text-end"><button class="ai-secondary" type="button" (click)="open('prompt', row)" [attr.aria-label]="rowActionLabel(row)"><ng-container i18n="@@ai-assistant-review">Review</ng-container></button></td> }
                   @case ('tools') {
                     <td class="px-3 py-3 text-end">
-                      @if (row['status'] === 'ACTIVE') { <button class="ai-secondary" type="button" (click)="open('disable', row)" [attr.aria-label]="'Disable tool ' + row['name']">Disable</button> }
+                      @if (row['status'] === 'ACTIVE') { <button class="ai-secondary" type="button" (click)="open('disable', row)" [attr.aria-label]="rowActionLabel(row)"><ng-container i18n="@@ai-assistant-disable">Disable</ng-container></button> }
                     </td>
                   }
                   @case ('incidents') {
                     <td class="px-3 py-3 text-end">
                       @if (row['status'] === 'OPEN' || row['status'] === 'ACKNOWLEDGED') {
-                        <button class="ai-secondary" type="button" (click)="open('incident', row)" [attr.aria-label]="'Update incident ' + row.id">Update status</button>
+                        <button class="ai-secondary" type="button" (click)="open('incident', row)" [attr.aria-label]="rowActionLabel(row)"><ng-container i18n="@@ai-assistant-update-status">Update status</ng-container></button>
                       }
                     </td>
                   }
@@ -118,10 +119,10 @@
     }
     @if (result.total > result.limit) {
       <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
-        <p class="ai-muted">Page {{ result.page }} · {{ result.total | number }} records</p>
+        <p class="ai-muted"><ng-container i18n="@@ai-assistant-pagination">Page {{ result.page }} · Records: {{ result.total | number }}</ng-container></p>
         <div class="flex gap-2">
-          <button type="button" class="ai-secondary" [disabled]="result.page === 1" (click)="reload(result.page - 1)"><ng-container i18n="@@ui-1t5jxvs">Previous</ng-container></button>
-          <button type="button" class="ai-secondary" [disabled]="result.page * result.limit >= result.total" (click)="reload(result.page + 1)"><ng-container i18n="@@ui-1padbm0">Next</ng-container></button>
+          <button type="button" class="ai-secondary" [disabled]="result.page === 1" (click)="reload(result.page - 1)"><ng-container i18n="@@ai-assistant-previous">Previous</ng-container></button>
+          <button type="button" class="ai-secondary" [disabled]="result.page * result.limit >= result.total" (click)="reload(result.page + 1)"><ng-container i18n="@@ai-assistant-next">Next</ng-container></button>
         </div>
       </div>
     }

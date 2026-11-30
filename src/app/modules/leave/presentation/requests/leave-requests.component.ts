@@ -5,7 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { ApiPage, CompanyWorkspace } from '../../../../core/api/company-workspace-api';
-import { apiErrorMessage } from '../../../../core/api/api-error';
+import { leaveErrorMessage } from '../../application/leave-error';
 import { ComponentCardComponent } from '../../../../shared/components/common/component-card/component-card.component';
 import { LeaveDirectory } from '../../application/leave-directory';
 import { LEAVE_STATUSES, LEAVE_TYPES, LeaveRequest, LeaveStatus, LeaveType, RequestFilter } from '../../domain/leave.models';
@@ -19,6 +19,11 @@ import { LeaveApi } from '../../infrastructure/leave-api.service';
   templateUrl: './leave-requests.component.html',
 })
 export class LeaveRequestsComponent implements OnInit {
+  protected readonly copy = {
+    requestsAwaitingADecision: $localize`:@@leave-requests-awaiting-a-decision:Requests awaiting a decision`,
+    requestHistory: $localize`:@@leave-request-history:Request history`,
+    leaveRequests: $localize`:@@leave-leave-requests:Leave requests`,
+  };
   @Input({ required: true }) context!: CompanyWorkspace;
   @Input() mode: 'requests' | 'approvals' | 'history' = 'requests';
   protected readonly directory = inject(LeaveDirectory);
@@ -47,7 +52,7 @@ export class LeaveRequestsComponent implements OnInit {
   protected search() {
     if (this.busy()) return;
     if (this.from && this.to && !validRange(this.from, this.to)) {
-      this.error.set('Enter a valid date range.');
+      this.error.set($localize`:@@leave-enter-a-valid-date-range:Enter a valid date range.`);
       return;
     }
     const status = this.mode === 'approvals' ? 'PENDING_APPROVAL' : this.status;
@@ -71,7 +76,7 @@ export class LeaveRequestsComponent implements OnInit {
     })) : this.api.requests(company, this.filter, page);
     request.pipe(takeUntilDestroyed(this.destroy)).subscribe({
       next: result => { this.result.set(result); this.busy.set(false); },
-      error: error => { this.result.set(null); this.error.set(apiErrorMessage(error)); this.busy.set(false); },
+      error: error => { this.result.set(null); this.error.set(leaveErrorMessage(error)); this.busy.set(false); },
     });
   }
 }

@@ -11,13 +11,13 @@ import { AuthorizationAdminApi } from './authorization-admin.api';
   standalone: true,
   imports: [RouterLink, ComponentCardComponent, PageBreadcrumbComponent],
   template: `
-    <app-page-breadcrumb pageTitle="Access overview" homeLink="/companies" />
-    <app-component-card title="Access directory">
+    <app-page-breadcrumb pageTitle="Access overview" homeLink="/companies" i18n-pageTitle="@@authorization-access-overview" />
+    <app-component-card title="Access directory" i18n-title="@@authorization-access-directory">
       @if (overview.isLoading()) {
-        <p role="status" class="text-sm text-gray-600 dark:text-gray-400">Loading totals…</p>
+        <p role="status" class="text-sm text-gray-600 dark:text-gray-400" i18n="@@authorization-loading-totals">Loading totals…</p>
       } @else if (overview.error(); as error) {
         <p role="alert" class="text-sm text-error-600 dark:text-error-400">{{ errorMessage(error) }}</p>
-        <button type="button" (click)="overview.reload()" class="mt-3 text-sm text-brand-600 dark:text-brand-400">Retry</button>
+        <button type="button" (click)="overview.reload()" class="mt-3 text-sm text-brand-600 dark:text-brand-400" i18n="@@authorization-retry">Retry</button>
       } @else if (overview.hasValue()) {
         <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           @for (metric of metrics; track metric.key) {
@@ -37,9 +37,9 @@ export class AuthorizationOverviewComponent {
   readonly overview = rxResource({ stream: () => this.api.overview() });
   readonly errorMessage = apiErrorMessage;
   readonly metrics = [
-    { key: 'platformRoles', title: 'Global roles', path: '/authorization/platform-roles' },
-    { key: 'companyRoles', title: 'Company-specific roles', path: '/authorization/company-roles' },
-    { key: 'permissions', title: 'Catalogue entries', path: '/authorization/permissions' },
-    { key: 'platformAssignments', title: 'Global role assignments', path: '/authorization/user-access' },
+    { key: 'platformRoles', title: $localize`:@@authorization-global-roles:Global roles`, path: '/authorization/platform-roles' },
+    { key: 'companyRoles', title: $localize`:@@authorization-company-specific-roles:Company-specific roles`, path: '/authorization/company-roles' },
+    { key: 'permissions', title: $localize`:@@authorization-catalogue-entries:Catalogue entries`, path: '/authorization/permissions' },
+    { key: 'platformAssignments', title: $localize`:@@authorization-global-role-assignments:Global role assignments`, path: '/authorization/user-access' },
   ] as const;
 }

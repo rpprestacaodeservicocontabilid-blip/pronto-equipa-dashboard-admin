@@ -10,8 +10,8 @@ import { Installment } from '../domain/loans.models';
     <div class="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-800">
       <table class="w-full min-w-[38rem] text-start text-sm text-gray-700 dark:text-gray-300">
         <thead class="table-heading"><tr>
-          <th scope="col">No.</th><th scope="col">Due date</th><th scope="col">Principal due</th><th scope="col">Interest due</th>
-          @if (showPaid) { <th scope="col">Confirmed paid</th> }<th scope="col">Status</th>
+          <th scope="col"><ng-container i18n="@@loans-no">No.</ng-container></th><th scope="col"><ng-container i18n="@@loans-due-date">Due date</ng-container></th><th scope="col"><ng-container i18n="@@loans-principal-due">Principal due</ng-container></th><th scope="col"><ng-container i18n="@@loans-interest-due">Interest due</ng-container></th>
+          @if (showPaid) { <th scope="col"><ng-container i18n="@@loans-confirmed-paid">Confirmed paid</ng-container></th> }<th scope="col"><ng-container i18n="@@loans-status">Status</ng-container></th>
         </tr></thead>
         <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
           @for (item of installments; track item.id) {
@@ -21,11 +21,11 @@ import { Installment } from '../domain/loans.models';
               <td class="table-cell">
                 {{ label(item.status) }}
                 @if (showPaid && item.dueDate < today && (item.status === 'PENDING' || item.status === 'PARTIALLY_PAID')) {
-                  <span class="block text-error-700 dark:text-error-400">Overdue</span>
+                  <span class="block text-error-700 dark:text-error-400"><ng-container i18n="@@loans-overdue">Overdue</ng-container></span>
                 }
               </td>
             </tr>
-          } @empty { <tr><td class="table-cell" [attr.colspan]="showPaid ? 6 : 5">No installments.</td></tr> }
+          } @empty { <tr><td class="table-cell" [attr.colspan]="showPaid ? 6 : 5"><ng-container i18n="@@loans-no-installments">No installments.</ng-container></td></tr> }
         </tbody>
       </table>
     </div>

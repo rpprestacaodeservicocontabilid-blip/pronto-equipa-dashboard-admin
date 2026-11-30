@@ -21,10 +21,10 @@
                 }
               }
             </div>
-            <button class="action" type="button" [disabled]="rows.length <= (group.min ?? 0) || busy()" (click)="remove(index)">Remove entry {{ index + 1 }}</button>
+            <button class="action" type="button" [disabled]="rows.length <= (group.min ?? 0) || busy()" (click)="remove(index)" i18n="@@salary-structure-remove-entry">Remove entry {{ index + 1 }}</button>
           </div>
         }
-        <button class="action" type="button" [disabled]="busy() || rows.length >= (group.max ?? 100)" (click)="add()">Add entry</button>
+        <button class="action" type="button" [disabled]="busy() || rows.length >= (group.max ?? 100)" (click)="add()" i18n="@@salary-structure-add-entry">Add entry</button>
       </fieldset>
     }
     @if (definition.confirm; as prompt) {
@@ -36,9 +36,9 @@
     @if (error()) { <p class="feedback" role="alert">{{ error() }}</p> }
     <div class="flex flex-wrap gap-2">
       <button class="action action-primary" type="submit" [disabled]="busy() || (!!definition.confirm && !confirmed())">
-        {{ busy() ? 'Processing…' : definition.submitLabel ?? 'Save' }}
+        {{ busy() ? processingLabel : definition.submitLabel ?? saveLabel }}
       </button>
-      <button class="action" type="button" [disabled]="busy()" (click)="cancelled.emit()"><ng-container i18n="@@ui-ew9em3">Cancel</ng-container></button>
+      <button class="action" type="button" [disabled]="busy()" (click)="cancelled.emit()" i18n="@@salary-structure-cancel">Cancel</button>
     </div>
   </form>
 </app-component-card>

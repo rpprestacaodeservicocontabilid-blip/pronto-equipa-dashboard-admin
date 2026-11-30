@@ -74,7 +74,7 @@ export class LoanPoliciesComponent implements OnInit {
       const bounded = (input: number, min: number, max: number) => Number.isInteger(input) && input >= min && input <= max;
       if (!code.trim() || !validDate(effectiveFrom) || !allowedTypes.length || !bounded(maxInstallments, 1, 120) ||
         !bounded(maxActiveLoans, 1, 100) || (interestAllowed && !bounded(maxAnnualInterestBps, 0, 100000))) {
-        throw new Error('Check the policy code, effective date, loan types and limits.');
+        throw new Error($localize`:@@loans-check-policy-code-effective-date-loan-types-limits:Check the policy code, effective date, loan types and limits.`);
       }
       const input = { ...this.input, code: code.trim(), maxAmount: amount(this.input.maxAmount), maxAnnualInterestBps: interestAllowed ? maxAnnualInterestBps : 0 };
       this.busy.set(true);
@@ -82,7 +82,7 @@ export class LoanPoliciesComponent implements OnInit {
         next: result => {
           this.busy.set(false);
           this.editing.set(false);
-          this.notice.set('Policy ' + result.code + ' · version ' + result.version + ' published.');
+          this.notice.set($localize`:@@loans-policy-version-published:Policy ${result.code}:CODE: · version ${result.version}:VERSION: published.`);
           if (this.can('policies.read')) this.read();
         },
         error: error => { this.busy.set(false); this.writeError.set(apiErrorMessage(error)); },

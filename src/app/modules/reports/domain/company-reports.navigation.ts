@@ -8,16 +8,16 @@ export interface CompanyReportSection {
 
 const catalogue = 'reports:catalog:read';
 export const companyReportSections: CompanyReportSection[] = [
-  { path: 'overview', title: 'Company indicators', group: 'Reporting', view: 'dashboard',
+  { path: 'overview', title: $localize`:@@reports-company-indicators:Company indicators`, group: $localize`:@@reports-group-reporting:Reporting`, view: 'dashboard',
     grants: ['reports:dashboard:read', 'reports:kpis:read'] },
-  { path: 'catalog', title: 'Report catalogue', group: 'Reporting', view: 'catalog', grants: [catalogue] },
+  { path: 'catalog', title: $localize`:@@reports-catalogue:Report catalogue`, group: $localize`:@@reports-group-reporting:Reporting`, view: 'catalog', grants: [catalogue] },
   ...(Object.keys(domainLabels) as Domain[]).map((domain): CompanyReportSection => ({
-    path: domain, title: domainLabels[domain], group: 'Report domains', view: 'catalog', domain,
+    path: domain, title: domainLabels[domain], group: $localize`:@@reports-group-domains:Report domains`, view: 'catalog', domain,
     grants: [catalogue, 'reports:' + domain + ':read', ...(['payroll', 'tax'].includes(domain) ? ['reports:salary:read-sensitive'] : [])],
   })),
-  { path: 'history', title: 'Execution history', group: 'Saved reports', view: 'history', grants: ['reports:executions:read'] },
-  { path: 'custom', title: 'Custom reports', group: 'Saved reports', view: 'custom', grants: [catalogue] },
-  { path: 'exports', title: 'Export history', group: 'Saved reports', view: 'exports', grants: ['reports:exports:download'] },
+  { path: 'history', title: $localize`:@@reports-execution-history:Execution history`, group: $localize`:@@reports-group-saved:Saved reports`, view: 'history', grants: ['reports:executions:read'] },
+  { path: 'custom', title: $localize`:@@company-reports-custom-reports:Custom reports`, group: $localize`:@@reports-group-saved:Saved reports`, view: 'custom', grants: [catalogue] },
+  { path: 'exports', title: $localize`:@@reports-export-history:Export history`, group: $localize`:@@reports-group-saved:Saved reports`, view: 'exports', grants: ['reports:exports:download'] },
 ];
 
 export function hasReportGrants(permissions: readonly string[], ...grants: string[]) {

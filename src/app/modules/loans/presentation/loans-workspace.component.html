@@ -3,16 +3,16 @@
   @if (view(); as state) {
     @if ('error' in state.access) {
       <p class="feedback" role="alert">{{ state.access.error }}</p>
-      <a class="action" routerLink="/loans">Select a company</a>
+      <a class="action" routerLink="/loans"><ng-container i18n="@@loans-select-a-company">Select a company</ng-container></a>
     } @else {
       @let context = state.access.context;
       @let available = sections(context.permissions);
       <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-white px-5 py-4 dark:border-gray-800 dark:bg-white/[0.03]">
         <div>
-          <p class="text-sm text-gray-500 dark:text-gray-400">Loans and advances</p>
+          <p class="text-sm text-gray-500 dark:text-gray-400"><ng-container i18n="@@loans-loans-and-advances">Loans and advances</ng-container></p>
           <h2 class="text-lg font-semibold text-gray-900 dark:text-white">{{ context.company.name }}</h2>
         </div>
-        <a class="action" routerLink="/loans">Change company</a>
+        <a class="action" routerLink="/loans"><ng-container i18n="@@loans-change-company">Change company</ng-container></a>
       </div>
       @if (available.includes(section)) {
         @for (key of [context.company.id + ':' + state.id + ':' + state.queryKey]; track key) {
@@ -38,9 +38,9 @@
           }
         }
       } @else if (section.path === 'overview' && available.length) {
-        <a class="action action-primary" [routerLink]="['/loans', context.company.id, available[0].path]">Open {{ available[0].title }}</a>
+        <a class="action action-primary" [routerLink]="['/loans', context.company.id, available[0].path]"><ng-container i18n="@@loans-open-value">Open {{ available[0].title }}</ng-container></a>
       } @else {
-        <p role="alert" class="feedback">Your company permissions do not include access to this section.</p>
+        <p role="alert" class="feedback"><ng-container i18n="@@loans-your-company-permissions-do-not-include-access-to-this-section">Your company permissions do not include access to this section.</ng-container></p>
       }
     }
   }

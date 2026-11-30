@@ -1,11 +1,13 @@
-import { Component, computed, inject, Input, signal } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
+import { Component, computed, inject, Input, LOCALE_ID, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map, of } from 'rxjs';
 import { ComponentCardComponent } from '../../../shared/components/common/component-card/component-card.component';
-import { isPayrollId, payrollDate, payrollMoney } from '../../payroll/domain/payroll-format';
-import { RUN_TITLES } from '../../payroll/domain/payroll.models';
+import { createPayrollMoneyFormatter, isPayrollId } from '../../payroll/domain/payroll-format';
+import { ENGINE_RUN_TITLES } from './engine-display';
+import { engineErrorMessage } from './engine-error';
 import { PayrollApi } from '../../payroll/infrastructure/payroll-api.service';
 import { payrollQuery } from '../../payroll/presentation/payroll-ui';
 import { savedEngineEvidence } from '../domain/saved-engine-evidence';
@@ -14,7 +16,7 @@ import { EngineEvidenceComponent } from './engine-evidence.component';
 @Component({
   selector: 'app-engine-traces',
   standalone: true,
-  imports: [FormsModule, RouterLink, ComponentCardComponent, EngineEvidenceComponent],
+  imports: [DecimalPipe, FormsModule, RouterLink, ComponentCardComponent, EngineEvidenceComponent],
   templateUrl: './engine-traces.component.html',
 })
 export class EngineTracesComponent {
@@ -36,23 +38,33 @@ export class EngineTracesComponent {
   protected readonly search = signal('');
   protected readonly page = signal(1);
   protected readonly pageSize = 15;
-  protected readonly titles = RUN_TITLES;
-  protected readonly date = payrollDate;
-  protected readonly money = payrollMoney;
+  private readonly locale = inject(LOCALE_ID);
+  private readonly dateFormatter = new Intl.DateTimeFormat(this.locale, { dateStyle: 'medium', timeZone: 'UTC' });
+  protected readonly titles = ENGINE_RUN_TITLES;
+  protected readonly money = createPayrollMoneyFormatter(this.locale);
+
+  protected date(value: string): string {
+    const date = new Date(value);
+    return Number.isFinite(date.getTime()) ? this.dateFormatter.format(date) : '—';
+  }
+
+  protected traceLabel(employee: string): string {
+    return $localize`:@@payroll-engine-open-employee-trace:Open trace for ${employee}:EMPLOYEE:`;
+  }
 
   protected readonly availableRuns = payrollQuery(computed(() => ({
     company: this.company(), retry: this.runsRetry(),
-  })), ({ company }) => company ? this.api.allRuns(company) : of([]));
+  })), ({ company }) => company ? this.api.allRuns(company) : of([]), engineErrorMessage);
 
   protected readonly availableResults = payrollQuery(computed(() => ({
     company: this.company(), run: this.selectedRun(), retry: this.resultsRetry(),
-  })), ({ company, run }) => company && run ? this.api.runRead(company, run, 'results') : of([]));
+  })), ({ company, run }) => company && run ? this.api.runRead(company, run, 'results') : of([]), engineErrorMessage);
 
   protected readonly saved = payrollQuery(computed(() => ({
     company: this.company(), ...this.ids(), retry: this.traceRetry(),
   })), ({ company, run, result }) => company && run && result
     ? this.api.explanation(company, run, result).pipe(map(explanation => savedEngineEvidence(explanation)))
-    : of(null));
+    : of(null), engineErrorMessage);
 
   protected readonly matching = computed(() => {
     const state = this.availableResults();

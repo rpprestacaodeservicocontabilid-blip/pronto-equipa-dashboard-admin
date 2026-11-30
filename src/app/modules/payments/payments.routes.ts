@@ -18,7 +18,7 @@ export const PAYMENTS_ROUTES: Routes = [
   },
   ...PAYMENT_SECTIONS.map(section => ({
     path: section.path,
-    title: section.title + ' | Payments',
+    title: $localize`:@@payments-payments:${section.title}:INTERPOLATION: | Payments`,
     data: { section },
     canActivate: [(_route: ActivatedRouteSnapshot, state: RouterStateSnapshot) => canOpenPaymentSection(section, inject(AuthService).claims()?.permissions ?? [])
       || accessDeniedRoute(inject(Router), 'payments', state.url)],

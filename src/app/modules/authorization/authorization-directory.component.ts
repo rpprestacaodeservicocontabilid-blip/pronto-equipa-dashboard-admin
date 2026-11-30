@@ -8,6 +8,7 @@ import { ComponentCardComponent } from '../../shared/components/common/component
 import { PageBreadcrumbComponent } from '../../shared/components/common/page-breadcrumb/page-breadcrumb.component';
 import { AuthorizationAdminApi, AuthorizationPage, PermissionEntry, PermissionScope, RoleEntry } from './authorization-admin.api';
 import { AuthorizationRoleListComponent } from './authorization-role-list.component';
+import { authorizationScopeLabel } from './authorization-labels';
 
 type DirectoryFilter = { page: number; search: string; scope?: PermissionScope; companyId?: number };
 type DirectoryResult =
@@ -25,6 +26,9 @@ export class AuthorizationDirectoryComponent {
   private readonly route = inject(ActivatedRoute);
   readonly title: string = this.route.snapshot.data['title'];
   readonly view: 'permissions' | 'company-roles' | 'platform-roles' = this.route.snapshot.data['view'];
+  readonly permissionSearchPlaceholder = $localize`:@@authorization-permission-search-placeholder:Code, resource or action`;
+  readonly roleSearchPlaceholder = $localize`:@@authorization-role-search-placeholder:Role name`;
+  readonly scopeLabel = authorizationScopeLabel;
   private readonly linkedCompanyId = Number(this.route.snapshot.queryParamMap.get('companyId'));
   search = '';
   scope: PermissionScope | '' = '';

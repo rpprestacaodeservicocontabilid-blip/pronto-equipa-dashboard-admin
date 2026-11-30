@@ -17,6 +17,14 @@ import { LegalRulesApi } from '../infrastructure/legal-rules-api.service';
   templateUrl: './legal-analysis.component.html',
 })
 export class LegalAnalysisComponent {
+  protected readonly configureImpactSimulation = $localize`:@@legal-rules-configure-impact-simulation:Configure impact simulation`;
+  protected readonly compareLegalRuleVersions = $localize`:@@legal-rules-compare-legal-rule-versions:Compare legal rule versions`;
+  protected readonly compareThePayrollEngineResultsForFictionalSalariesUnderTwoRuleVe = $localize`:@@legal-rules-compare-the-payroll-engine-results-for-fictional-salaries-under-two-rule-ve:Compare the payroll engine results for fictional salaries under two rule versions.`;
+  protected readonly compareEffectiveDatesSourcesAndRuleParametersSideBySide = $localize`:@@legal-rules-compare-effective-dates-sources-and-rule-parameters-side-by-side:Compare effective dates, sources and rule parameters side by side.`;
+  protected readonly calculating = $localize`:@@legal-rules-calculating:Calculating…`;
+  protected readonly runSimulation = $localize`:@@legal-rules-run-simulation:Run simulation`;
+  protected payrollEngineLabel(value: string | number) { return $localize`:@@legal-rules-payroll-engine:Payroll engine ${value}:INTERPOLATION:`; }
+
   @Input() impact = false;
   private readonly api = inject(LegalRulesApi);
   private readonly destroy = inject(DestroyRef);
@@ -31,8 +39,11 @@ export class LegalAnalysisComponent {
   protected readonly scope = legalScope;
   protected readonly metrics = IMPACT_METRICS;
   protected readonly captions: Record<ImpactMetric, string> = {
-    incomeTax: 'Income tax (IRT)', employeeSocialSecurity: 'Worker INSS', employerSocialSecurity: 'Employer INSS',
-    netAmount: 'Net pay', totalEmployerCost: 'Total employer cost',
+    incomeTax: $localize`:@@legal-rules-income-tax-irt:Income tax (IRT)`,
+    employeeSocialSecurity: $localize`:@@legal-rules-worker-inss:Worker INSS`,
+    employerSocialSecurity: $localize`:@@legal-rules-employer-inss:Employer INSS`,
+    netAmount: $localize`:@@legal-rules-net-pay:Net pay`,
+    totalEmployerCost: $localize`:@@legal-rules-total-employer-cost:Total employer cost`,
   };
   protected baselineMonth = '';
   protected proposalMonth = '';
@@ -63,12 +74,12 @@ export class LegalAnalysisComponent {
     const salaries = this.salaryList.split(/[;\n]+/).map(item => item.trim().replace(',', '.')).filter(Boolean);
     this.clear();
     if (!baseline || !proposal || baseline.id === proposal.id || baseline.companyId !== proposal.companyId) {
-      this.error.set('Choose two different versions for the same scope.');
+      this.error.set($localize`:@@legal-rules-choose-two-different-versions-for-the-same-scope:Choose two different versions for the same scope.`);
       return;
     }
     if (!this.baselineMonth || !this.proposalMonth || !salaries.length || salaries.length > 25 ||
       salaries.some(salary => !/^(0|[1-9]\d{0,11})(\.\d{1,6})?$/.test(salary))) {
-      this.error.set('Enter both months and 1 to 25 fictional salaries. Separate the amounts with new lines or semicolons.');
+      this.error.set($localize`:@@legal-rules-enter-both-months-and-1-to-25-fictional-salaries-separate-the-amounts-with:Enter both months and 1 to 25 fictional salaries. Separate the amounts with new lines or semicolons.`);
       return;
     }
     this.working.set(true);
@@ -84,8 +95,8 @@ export class LegalAnalysisComponent {
     const description = baseline.ruleSetId + ' ' + baseline.version + ' (' + this.baselineMonth + ') → ' +
       proposal.ruleSetId + ' ' + proposal.version + ' (' + this.proposalMonth + ')';
     downloadWorkbook('legal-impact', {
-      title: 'Regulatory impact simulation · ' + description, company: 'PRONTOEQUIPAS · Payroll engine ' + result.engineVersion,
-      headings: ['Fictional salary (AOA)', 'Metric', 'Baseline (AOA)', 'Proposal (AOA)', 'Difference (AOA)'],
+      title: $localize`:@@legal-rules-regulatory-impact-simulation:Regulatory impact simulation · ${description}:INTERPOLATION:`, company: 'PRONTOEQUIPAS · ' + $localize`:@@legal-rules-payroll-engine:Payroll engine ${result.engineVersion}:INTERPOLATION:`,
+      headings: [$localize`:@@legal-rules-fictional-salary-aoa:Fictional salary (AOA)`, $localize`:@@legal-rules-metric:Metric`, $localize`:@@legal-rules-baseline-aoa:Baseline (AOA)`, $localize`:@@legal-rules-proposal-aoa:Proposal (AOA)`, $localize`:@@legal-rules-difference-aoa:Difference (AOA)`],
       rows: result.rows.flatMap(row => IMPACT_METRICS.map(metric => [row.salary, this.captions[metric], row.baseline[metric], row.proposal[metric], row.difference[metric]])),
     });
   }

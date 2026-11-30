@@ -1,4 +1,5 @@
 import { PaymentDirectory } from '../domain/payment.models';
+import { companyPaymentLabel } from './company-payment-labels';
 
 export interface Column {
   key: string;
@@ -6,43 +7,43 @@ export interface Column {
 }
 
 const field = (key: string, label: string): Column => ({ key, label });
-const identifier = field('id', 'Reference');
-const company = field('companyId', 'Company');
-const amount = field('amount', 'Amount');
-const status = field('status', 'Status');
-const created = field('createdAt', 'Registered');
-const provider = field('providerId', 'Provider');
+const identifier = field('id', $localize`:@@payments-reference:Reference`);
+const company = field('companyId', $localize`:@@payments-company:Company`);
+const amount = field('amount', $localize`:@@payments-amount:Amount`);
+const status = field('status', $localize`:@@payments-status:Status`);
+const created = field('createdAt', $localize`:@@payments-registered:Registered`);
+const provider = field('providerId', $localize`:@@payments-provider:Provider`);
 
 export const columns: Record<PaymentDirectory, Column[]> = {
-  instructions: [identifier, company, field('payrollResultId', 'Payroll result'), amount, status, created],
-  orders: [identifier, company, provider, amount, status, field('submittedAt', 'Submitted'), created],
-  batches: [field('code', 'Batch'), company, field('totalAmount', 'Total'), status, field('approvedAt', 'Approved'), created],
-  transactions: [identifier, company, field('providerReference', 'Bank reference'), amount, status, field('settledAt', 'Settled')],
-  returns: [identifier, company, field('transactionId', 'Transaction'), amount, field('returnedAt', 'Returned')],
-  reconciliations: [identifier, company, field('transactionId', 'Transaction'), field('externalAmount', 'Bank amount'), status, created],
-  integrations: [provider, company, field('providerType', 'Type'), status, created],
-  files: [identifier, company, status, field('rowCount', 'Rows'), field('importedBy', 'Imported by'), created],
-  policies: [company, field('baseApprovals', 'Approvers'), field('highValueThreshold', 'High-value threshold'),
-    field('highValueApprovals', 'High-value approvers'), field('active', 'Active')],
-  audit: [field('action', 'Operation'), company, field('actorUserId', 'Actor'), field('entityType', 'Resource'),
-    field('entityId', 'Resource reference'), created],
+  instructions: [identifier, company, field('payrollResultId', $localize`:@@payments-payroll-result:Payroll result`), amount, status, created],
+  orders: [identifier, company, provider, amount, status, field('submittedAt', $localize`:@@payments-submitted:Submitted`), created],
+  batches: [field('code', $localize`:@@payments-batch:Batch`), company, field('totalAmount', $localize`:@@payments-total:Total`), status, field('approvedAt', $localize`:@@payments-approved:Approved`), created],
+  transactions: [identifier, company, field('providerReference', $localize`:@@payments-bank-reference:Bank reference`), amount, status, field('settledAt', $localize`:@@payments-settled:Settled`)],
+  returns: [identifier, company, field('transactionId', $localize`:@@payments-transaction:Transaction`), amount, field('returnedAt', $localize`:@@payments-returned:Returned`)],
+  reconciliations: [identifier, company, field('transactionId', $localize`:@@payments-transaction:Transaction`), field('externalAmount', $localize`:@@payments-bank-amount:Bank amount`), status, created],
+  integrations: [provider, company, field('providerType', $localize`:@@payments-type:Type`), status, created],
+  files: [identifier, company, status, field('rowCount', $localize`:@@payments-rows:Rows`), field('importedBy', $localize`:@@payments-imported-by:Imported by`), created],
+  policies: [company, field('baseApprovals', $localize`:@@payments-approvers:Approvers`), field('highValueThreshold', $localize`:@@payments-high-value-threshold:High-value threshold`),
+    field('highValueApprovals', $localize`:@@payments-high-value-approvers:High-value approvers`), field('active', $localize`:@@payments-active:Active`)],
+  audit: [field('action', $localize`:@@payments-operation:Operation`), company, field('actorUserId', $localize`:@@payments-actor:Actor`), field('entityType', $localize`:@@payments-resource:Resource`),
+    field('entityId', $localize`:@@payments-resource-reference:Resource reference`), created],
 };
 
 export const relatedColumns: Partial<Record<PaymentDirectory, Column[]>> = {
-  instructions: [field('paymentType', 'Payment type'), field('method', 'Method')],
-  orders: [field('instructionId', 'Instruction'), field('batchId', 'Batch')],
-  transactions: [field('orderId', 'Order'), created],
-  reconciliations: [field('resolvedAt', 'Resolved')],
+  instructions: [field('paymentType', $localize`:@@payments-payment-type:Payment type`), field('method', $localize`:@@payments-method:Method`)],
+  orders: [field('instructionId', $localize`:@@payments-instruction:Instruction`), field('batchId', $localize`:@@payments-batch:Batch`)],
+  transactions: [field('orderId', $localize`:@@payments-order:Order`), created],
+  reconciliations: [field('resolvedAt', $localize`:@@payments-resolved:Resolved`)],
 };
 
-export const eventColumns = [field('action', 'Operation'), field('actorUserId', 'Actor'), created];
+export const eventColumns = [field('action', $localize`:@@payments-operation:Operation`), field('actorUserId', $localize`:@@payments-actor:Actor`), created];
 export const attemptColumns = [
-  field('attemptNumber', 'Attempt'), status, field('providerReference', 'Bank reference'),
-  field('responseCode', 'Response code'), field('errorCode', 'Error code'),
-  field('startedAt', 'Started'), field('completedAt', 'Completed'),
+  field('attemptNumber', $localize`:@@payments-attempt:Attempt`), status, field('providerReference', $localize`:@@payments-bank-reference:Bank reference`),
+  field('responseCode', $localize`:@@payments-response-code:Response code`), field('errorCode', $localize`:@@payments-error-code:Error code`),
+  field('startedAt', $localize`:@@payments-started:Started`), field('completedAt', $localize`:@@payments-completed:Completed`),
 ];
 export const integrationHistoryColumns = [
-  field('orderId', 'Order'), ...attemptColumns.filter(column => column.key !== 'providerReference'),
+  field('orderId', $localize`:@@payments-order:Order`), ...attemptColumns.filter(column => column.key !== 'providerReference'),
 ];
 
 const paymentStates = [
@@ -64,8 +65,45 @@ export const incidentStates = {
   failed: ['FAILED', 'REJECTED'],
 };
 
-export const label = (value: string) => value === 'SUBMISSION_UNKNOWN' ? 'Submission unknown'
-  : value.toLowerCase().replaceAll('_', ' ').replace(/^./, letter => letter.toUpperCase());
+const labels: Readonly<Record<string, string>> = {
+  DRAFT: $localize`:@@payments-draft:Draft`,
+  PENDING_APPROVAL: $localize`:@@payments-pending-approval:Pending approval`,
+  APPROVED: $localize`:@@payments-approved:Approved`,
+  SUBMITTED: $localize`:@@payments-submitted:Submitted`,
+  PROCESSING: $localize`:@@payments-processing:Processing`,
+  SUBMISSION_UNKNOWN: $localize`:@@payments-submission-unknown:Submission unknown`,
+  SETTLED: $localize`:@@payments-settled:Settled`,
+  PARTIALLY_SETTLED: $localize`:@@payments-partially-settled:Partially settled`,
+  RECONCILED: $localize`:@@payments-reconciled:Reconciled`,
+  REJECTED: $localize`:@@payments-rejected:Rejected`,
+  FAILED: $localize`:@@payments-failed:Failed`,
+  RETURNED: $localize`:@@payments-returned:Returned`,
+  CANCELLED: $localize`:@@payments-cancelled:Cancelled`,
+  RECONCILIATION_EXCEPTION: $localize`:@@payments-reconciliation-exception:Reconciliation exception`,
+  VALIDATED: $localize`:@@payments-validated:Validated`,
+  PENDING: $localize`:@@payments-pending:Pending`,
+  MATCHED: $localize`:@@payments-matched:Matched`,
+  RESOLVED: $localize`:@@payments-resolved:Resolved`,
+  ACTIVE: $localize`:@@payments-active:Active`,
+  INACTIVE: $localize`:@@payments-inactive:Inactive`,
+  IMPORTED: $localize`:@@payments-imported:Imported`,
+  STATUS: $localize`:@@payments-status:Status`,
+  COMPANY: $localize`:@@payments-company:Company`,
+  PROVIDER: $localize`:@@payments-provider:Provider`,
+  BANK_TRANSFER: $localize`:@@payments-bank-transfer:Bank transfer`,
+  MOBILE_MONEY: $localize`:@@payments-mobile-money:Mobile money`,
+  SALARY: $localize`:@@payments-salary:Salary`,
+  OPERATIONS: $localize`:@@payments-operations:Operations`,
+  INTEGRATIONS: $localize`:@@payments-integrations:Integrations`,
+  REPORTS: $localize`:@@payments-reports:Reports`,
+  AUDIT: $localize`:@@payments-audit:Audit`,
+  POLICIES: $localize`:@@payments-policies:Policies`,
+};
+
+export function label(value: string): string {
+  const translated = labels[value.toUpperCase()] ?? companyPaymentLabel(value);
+  return translated !== value ? translated : value.toLowerCase().replaceAll('_', ' ').replace(/^./, letter => letter.toUpperCase());
+}
 
 export function statusTone(value: string) {
   if (['SETTLED', 'RECONCILED', 'MATCHED', 'RESOLVED', 'ACTIVE', 'IMPORTED'].includes(value)) {

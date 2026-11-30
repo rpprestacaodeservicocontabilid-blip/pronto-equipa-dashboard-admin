@@ -102,7 +102,7 @@ export class ContractsListComponent implements OnInit {
     const rows = this.rows();
     return [
       { label: $localize`:@@contracts-total-contracts:Total contracts`, count: rows.length, view: 'all' },
-      { label: $localize`:@@ui-8qzyhb:Active`, count: rows.filter(contract => contract.status === 'ACTIVE').length, view: 'all', status: 'ACTIVE' },
+      { label: $localize`:@@contracts-active:Active`, count: rows.filter(contract => contract.status === 'ACTIVE').length, view: 'all', status: 'ACTIVE' },
       { label: $localize`:@@contracts-expiring-in-30-days:Expiring in 30 days`, count: rows.filter(contract => this.isExpiring(contract)).length, view: 'expiring' },
       { label: $localize`:@@contracts-pending-approval:Pending approval`, count: rows.filter(contract => contract.status === 'PENDING_APPROVAL').length, view: 'approvals' },
       { label: $localize`:@@contracts-suspended:Suspended`, count: rows.filter(contract => contract.status === 'SUSPENDED').length, view: 'suspensions', status: 'SUSPENDED' },

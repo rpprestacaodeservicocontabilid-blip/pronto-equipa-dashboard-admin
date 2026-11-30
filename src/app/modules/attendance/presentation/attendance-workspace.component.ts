@@ -20,15 +20,15 @@ import { AttendanceOperationsComponent } from './attendance-operations.component
       @if (view(); as state) {
         @if ('error' in state.access) {
           <p role="alert" class="feedback">{{ state.access.error }}</p>
-          <a routerLink="/attendance" class="action">Select a company</a>
+          <a routerLink="/attendance" class="action"><ng-container i18n="@@attendance-select-a-company">Select a company</ng-container></a>
         } @else {
           @let context = state.access.context;
           <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-white px-5 py-4 dark:border-gray-800 dark:bg-white/[0.03]">
             <div>
-              <p class="text-sm text-gray-500 dark:text-gray-400">Attendance</p>
+              <p class="text-sm text-gray-500 dark:text-gray-400"><ng-container i18n="@@attendance-attendance">Attendance</ng-container></p>
               <h2 class="text-lg font-semibold text-gray-900 dark:text-white">{{ context.company.name }}</h2>
             </div>
-            <a routerLink="/attendance" class="action">Change company</a>
+            <a routerLink="/attendance" class="action"><ng-container i18n="@@attendance-change-company">Change company</ng-container></a>
           </div>
           @let available = sectionsFor(context.permissions);
           @if (available.length) {
@@ -41,12 +41,12 @@ import { AttendanceOperationsComponent } from './attendance-operations.component
                 }
               }
             } @else if (section.path === 'overview') {
-              <a [routerLink]="['/attendance', context.company.id, available[0].path]" class="action action-primary">Open {{ available[0].title }}</a>
+              <a [routerLink]="['/attendance', context.company.id, available[0].path]" class="action action-primary"><ng-container i18n="@@attendance-open-section">Open {{ available[0].title }}</ng-container></a>
             } @else {
-              <p role="alert" class="feedback">Your company permissions do not include this section.</p>
+              <p role="alert" class="feedback"><ng-container i18n="@@attendance-your-company-permissions-do-not-include-this-section">Your company permissions do not include this section.</ng-container></p>
             }
           } @else {
-            <p role="alert" class="feedback">Your company permissions do not include attendance management.</p>
+            <p role="alert" class="feedback"><ng-container i18n="@@attendance-your-company-permissions-do-not-include-attendance-management">Your company permissions do not include attendance management.</ng-container></p>
           }
         }
       }

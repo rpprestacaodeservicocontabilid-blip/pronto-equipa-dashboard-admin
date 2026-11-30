@@ -42,18 +42,18 @@ import { Choice, Field } from './salary-form';
       @if (lookupAllowed) {
         <div class="mt-2">
           @if (!opened()) {
-            <button class="action text-xs" type="button" [disabled]="disabled" (click)="opened.set(true)">Find {{ field.reference }} record</button>
+            <button class="action text-xs" type="button" [disabled]="disabled" (click)="opened.set(true)" i18n="@@salary-structure-find-reference-record">Find {{ field.reference }} record</button>
           } @else {
             <div class="space-y-2 rounded-lg border border-gray-200 p-3 dark:border-gray-800">
               @if (field.reference !== 'contract') {
-                <label class="field">Search {{ field.reference }}
+                <label class="field"><ng-container i18n="@@salary-structure-search-reference">Search {{ field.reference }}</ng-container>
                   <input class="control" type="search" [disabled]="disabled || loading()" maxlength="100" [(ngModel)]="search"
-                    [ngModelOptions]="{standalone: true}" placeholder="Name or code" />
+                    [ngModelOptions]="{standalone: true}" placeholder="Name or code" i18n-placeholder="@@salary-structure-name-or-code" />
                 </label>
               }
               <div class="flex gap-2">
-                <button type="button" class="action" [disabled]="disabled || loading()" (click)="lookup()">{{ loading() ? 'Searching…' : 'Search' }}</button>
-                <button type="button" class="action" [disabled]="disabled || loading()" (click)="opened.set(false); options.set(null)">Close lookup</button>
+                <button type="button" class="action" [disabled]="disabled || loading()" (click)="lookup()">{{ loading() ? searchingLabel : searchLabel }}</button>
+                <button type="button" class="action" [disabled]="disabled || loading()" (click)="opened.set(false); options.set(null)" i18n="@@salary-structure-close-lookup">Close lookup</button>
               </div>
               @if (error()) { <p class="feedback" role="alert">{{ error() }}</p> }
               @if (options(); as choices) {
@@ -62,7 +62,7 @@ import { Choice, Field } from './salary-form';
                     <li><button class="action w-full justify-start text-start" type="button" [disabled]="disabled" (click)="select(choice)">
                       {{ choice.label }}
                     </button></li>
-                  } @empty { <li class="text-sm text-gray-600 dark:text-gray-400">No matching records.</li> }
+                  } @empty { <li class="text-sm text-gray-600 dark:text-gray-400" i18n="@@salary-structure-lookup-empty">No matching records.</li> }
                 </ul>
               }
             </div>
@@ -73,6 +73,8 @@ import { Choice, Field } from './salary-form';
   `,
 })
 export class SalaryFieldComponent {
+  protected readonly searchingLabel = $localize`:@@salary-structure-searching:Searching…`;
+  protected readonly searchLabel = $localize`:@@salary-structure-search:Search`;
   @Input({ required: true }) field!: Field;
   @Input({ required: true }) context!: CompanyWorkspace;
   @Input() value: string | boolean = '';

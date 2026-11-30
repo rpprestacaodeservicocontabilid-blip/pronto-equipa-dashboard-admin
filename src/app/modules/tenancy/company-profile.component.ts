@@ -4,7 +4,8 @@ import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom, map } from 'rxjs';
-import { apiErrorMessage } from '../../core/api/api-error';
+import { companyStatusLabel, membershipStatusLabel } from './tenancy-labels';
+import { tenancyErrorMessage } from './tenancy-error';
 import { ComponentCardComponent } from '../../shared/components/common/component-card/component-card.component';
 import { PageBreadcrumbComponent } from '../../shared/components/common/page-breadcrumb/page-breadcrumb.component';
 import { CompaniesService, Company, CompanyProfile } from './companies.service';
@@ -47,16 +48,23 @@ export class CompanyProfileComponent {
     const result = this.result();
     return result?.id === this.id() ? result : null;
   });
-  readonly errorMessage = apiErrorMessage;
+  readonly errorMessage = tenancyErrorMessage;
+  protected readonly companyStatusLabel = companyStatusLabel;
+  protected readonly membershipStatusLabel = membershipStatusLabel;
+
+  protected userReference(id: number) {
+    return $localize`:@@tenancy-user-reference:User #${id}:ID:`;
+  }
+
   readonly fields: readonly {
     key: keyof CompanyProfile; title: string; max: number; type?: string; required?: boolean;
   }[] = [
-    { key: 'name', title: 'Legal name', max: 150, required: true },
-    { key: 'nif', title: 'NIF', max: 50 },
-    { key: 'email', title: 'Contact email', max: 255, type: 'email' },
-    { key: 'phone', title: 'Telephone', max: 30, type: 'tel' },
-    { key: 'timezone', title: 'Time zone', max: 60, required: true },
-    { key: 'locale', title: 'Locale', max: 10, required: true },
+    { key: 'name', title: $localize`:@@tenancy-legal-name:Legal name`, max: 150, required: true },
+    { key: 'nif', title: $localize`:@@tenancy-tax-id:Tax ID (NIF)`, max: 50 },
+    { key: 'email', title: $localize`:@@tenancy-contact-email:Contact email`, max: 255, type: 'email' },
+    { key: 'phone', title: $localize`:@@tenancy-telephone:Telephone`, max: 30, type: 'tel' },
+    { key: 'timezone', title: $localize`:@@tenancy-time-zone:Time zone`, max: 60, required: true },
+    { key: 'locale', title: $localize`:@@tenancy-locale:Locale`, max: 10, required: true },
   ];
 
   edit(company: Company) {
@@ -77,7 +85,7 @@ export class CompanyProfileComponent {
     const profile = this.profile();
     if (!id || !profile || this.saving() || !this.company.hasValue()) return;
     if (profile.name.trim().length < 2 || !profile.timezone.trim() || profile.locale.trim().length < 2) {
-      this.result.set({ id, message: 'Enter a valid name, time zone and locale.', error: true });
+      this.result.set({ id, message: $localize`:@@tenancy-profile-validation:Enter a valid name, time zone and locale.`, error: true });
       return;
     }
 
@@ -102,10 +110,10 @@ export class CompanyProfileComponent {
       if (id === this.id()) {
         this.cancel();
         this.company.set(data);
-        this.result.set({ id, message: 'Company profile updated.' });
+        this.result.set({ id, message: $localize`:@@tenancy-profile-updated:Company profile updated.` });
       }
     } catch (error) {
-      this.result.set({ id, message: apiErrorMessage(error), error: true });
+      this.result.set({ id, message: tenancyErrorMessage(error), error: true });
     } finally {
       this.saving.set(false);
     }

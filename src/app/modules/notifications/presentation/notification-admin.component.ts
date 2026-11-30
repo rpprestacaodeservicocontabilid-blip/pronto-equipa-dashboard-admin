@@ -1,14 +1,14 @@
-import { DatePipe, DecimalPipe, KeyValuePipe } from '@angular/common';
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { DatePipe, DecimalPipe, KeyValuePipe, formatDate, formatNumber } from '@angular/common';
+import { Component, DestroyRef, LOCALE_ID, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Observable, finalize } from 'rxjs';
-import { apiErrorMessage } from '../../../core/api/api-error';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ComponentCardComponent } from '../../../shared/components/common/component-card/component-card.component';
 import { PageBreadcrumbComponent } from '../../../shared/components/common/page-breadcrumb/page-breadcrumb.component';
 import { downloadWorkbook } from '../../../shared/utils/report-documents';
+import { notificationError } from '../application/notification-error';
 import { NotificationCompany, NotificationPage, NotificationPolicy, NotificationProviderView, NotificationRecord, NotificationReport,
   NotificationSettings, notificationChannels, notificationLabel } from '../domain/notifications.models';
 import { notificationGrant, NotificationsSection } from '../domain/notifications.navigation';
@@ -32,16 +32,44 @@ type SectionData = NotificationPage<NotificationRecord> | NotificationReport | N
   styleUrl: './notifications.css',
 })
 export class NotificationAdminComponent {
+  protected historyTitle(kind: string, item: NotificationRecord): string {
+    if (kind === 'TEMPLATE') {
+      const version = this.field(item, 'version');
+      return $localize`:@@notifications-history-version:Version ${version}:VERSION:`;
+    }
+    const attempt = this.field(item, 'attempts');
+    return $localize`:@@notifications-history-attempt:Attempt ${attempt}:ATTEMPT:`;
+  }
+
+  protected detailTitle(kind: string): string {
+    return $localize`:@@notifications-detail-title:Details: ${this.label(kind)}:KIND:`;
+  }
+
+  protected readonly localized = {
+    "notifications-no-verified-recipients": $localize`:@@notifications-no-verified-recipients:No verified recipients`,
+    "notifications-configured": $localize`:@@notifications-configured:Configured`,
+    "notifications-not-configured": $localize`:@@notifications-not-configured:Not configured`,
+    "notifications-mandatory": $localize`:@@notifications-mandatory:Mandatory`,
+    "notifications-follows-preferences": $localize`:@@notifications-follows-preferences:Follows preferences`,
+    "notifications-enabled": $localize`:@@notifications-enabled:Enabled`,
+    "notifications-disabled": $localize`:@@notifications-disabled:Disabled`,
+    "notifications-version-history": $localize`:@@notifications-version-history:Version history`,
+    "notifications-delivery-attempts": $localize`:@@notifications-delivery-attempts:Delivery attempts`,
+  };
+
   private readonly api = inject(NotificationsApi);
   private readonly auth = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly locale = inject(LOCALE_ID);
+  protected readonly retentionDuration = new Intl.NumberFormat(this.locale, { style: 'unit', unit: 'day', unitDisplay: 'long' });
+  private readonly channelList = new Intl.ListFormat(this.locale);
   protected readonly section = this.route.snapshot.data['section'] as NotificationsSection;
   protected readonly company = signal<number | null>(null);
   protected readonly scopeName = computed(() => {
     const company = this.company();
-    return company ? this.companyLabel()?.name || 'Company #' + company : 'Platform';
+    return company ? this.companyLabel()?.name || $localize`:@@notifications-company-mailbox:Company #${company}:COMPANY:` : $localize`:@@notifications-platform:Platform`;
   });
   protected readonly companies = signal<NotificationPage<NotificationCompany> | null>(null);
   protected readonly companyLabel = signal<NotificationCompany | null>(null);
@@ -95,7 +123,7 @@ export class NotificationAdminComponent {
     this.pickerError.set('');
     this.api.companies(this.search.trim(), page).pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.pickerBusy.set(false))).subscribe({
       next: result => this.companies.set(result),
-      error: error => this.pickerError.set(apiErrorMessage(error)),
+      error: error => this.pickerError.set(notificationError(error)),
     });
   }
 
@@ -125,7 +153,7 @@ export class NotificationAdminComponent {
       error: error => {
         if (revision !== this.revision) return;
         this.busy.set(false);
-        this.error.set(apiErrorMessage(error));
+        this.error.set(notificationError(error));
       },
     });
   }
@@ -143,12 +171,21 @@ export class NotificationAdminComponent {
 
   protected field(row: NotificationRecord, key: string) {
     const value = key === 'period' ? row.period : row.data[key];
-    if (Array.isArray(value)) return value.map(item => typeof item === 'string' ? this.label(item) : String(item)).join(', ');
-    if (key === 'scheduledAt' && typeof value === 'string') {
-      return new DatePipe('en').transform(value, 'medium', '+0100') ?? value;
+    if (key === 'category' || key === 'channel') return this.label(value);
+    if (key === 'channels' && Array.isArray(value)) {
+      return this.channelList.format(value.map(item => this.label(item)));
     }
-    if (typeof value === 'boolean') return value ? 'Yes' : 'No';
-    if (typeof value === 'number') return String(value);
+    if (key === 'scheduledAt' && typeof value === 'string' && Number.isFinite(Date.parse(value))) {
+      return formatDate(value, 'medium', this.locale, '+0100');
+    }
+    if (key === 'period' && typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value))) {
+      return formatDate(value + 'T00:00:00Z', 'mediumDate', this.locale, '+0000');
+    }
+    if (Array.isArray(value)) return value.map(String).join(', ');
+    if (typeof value === 'boolean') return value ? $localize`:@@notifications-yes:Yes` : $localize`:@@notifications-no:No`;
+    if (typeof value === 'number') {
+      return ['attempts', 'recipientCount', 'used', 'version'].includes(key) ? formatNumber(value, this.locale) : String(value);
+    }
     return typeof value === 'string' && value ? value : '—';
   }
 
@@ -162,7 +199,7 @@ export class NotificationAdminComponent {
     if (!suffix) return;
     this.api.records(this.company(), this.section.endpoint + '/' + row.id + '/' + suffix).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: result => { if (revision === this.revision && detailRevision === this.detailRevision) this.details.set(result); },
-      error: error => { if (revision === this.revision && detailRevision === this.detailRevision) this.error.set(apiErrorMessage(error)); },
+      error: error => { if (revision === this.revision && detailRevision === this.detailRevision) this.error.set(notificationError(error)); },
     });
   }
 
@@ -184,13 +221,13 @@ export class NotificationAdminComponent {
       next: data => {
         if (revision !== this.revision) return;
         downloadWorkbook('prontoequipas-notifications', {
-          title: 'Notification delivery report', company: scope, headings: ['Metric', 'Count'],
-          rows: [['Notifications', data.messages], ['Deliveries', data.totalDeliveries],
-            ...Object.entries(data.byStatus).map(([key, count]) => ['Status · ' + this.label(key), count]),
-            ...Object.entries(data.byChannel).map(([key, count]) => ['Channel · ' + this.label(key), count])],
+          title: $localize`:@@notifications-notification-delivery-report:Notification delivery report`, company: scope, headings: [$localize`:@@notifications-metric:Metric`, $localize`:@@notifications-count:Count`],
+          rows: [[$localize`:@@notifications-notifications:Notifications`, data.messages], [$localize`:@@notifications-deliveries:Deliveries`, data.totalDeliveries],
+            ...Object.entries(data.byStatus).map(([key, count]) => [$localize`:@@notifications-status:Status` + ' · ' + this.label(key), count]),
+            ...Object.entries(data.byChannel).map(([key, count]) => [$localize`:@@notifications-channel:Channel` + ' · ' + this.label(key), count])],
         });
       },
-      error: error => { if (revision === this.revision) this.error.set(apiErrorMessage(error)); },
+      error: error => { if (revision === this.revision) this.error.set(notificationError(error, 'export')); },
     });
   }
 }

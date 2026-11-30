@@ -1,3 +1,4 @@
+import { activeLocale } from '../../../core/i18n/locale';
 import { Component, Input, computed, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ComponentCardComponent } from '../../../shared/components/common/component-card/component-card.component';
@@ -14,6 +15,13 @@ import { ageingLabels, statusLabel } from './billing-display';
   styleUrl: './billing-dashboard.component.css',
 })
 export class BillingDashboardComponent {
+  protected invoicedMonthLabel(month: string) {
+    return $localize`:@@platform-billing-invoiced-month:${this.formatMonth(month)}:INTERPOLATION: invoiced`;
+  }
+
+  protected receivedMonthLabel(month: string) {
+    return $localize`:@@platform-billing-received-month:${this.formatMonth(month)}:INTERPOLATION: received`;
+  }
   @Input({ required: true }) set overview(value: BillingOverview) { this.data.set(value); }
   @Input() path = 'overview';
   @Input() companyId?: number;
@@ -40,14 +48,14 @@ export class BillingDashboardComponent {
   protected readonly alerts: readonly {
     label: string; field: keyof BillingOverview['alerts']; path: string; status?: string;
   }[] = [
-    { label: 'Overdue invoices', field: 'overdue', path: 'collections' },
-    { label: 'Payments awaiting confirmation', field: 'pendingPayments', path: 'payments', status: 'PENDING' },
-    { label: 'Failed processing events', field: 'failedEvents', path: 'events', status: 'DEAD' },
-    { label: 'Unmatched bank entries', field: 'unmatched', path: 'bank-entries', status: 'UNMATCHED' },
+    { label: $localize`:@@platform-billing-overdue-invoices:Overdue invoices`, field: 'overdue', path: 'collections' },
+    { label: $localize`:@@platform-billing-payments-awaiting-confirmation:Payments awaiting confirmation`, field: 'pendingPayments', path: 'payments', status: 'PENDING' },
+    { label: $localize`:@@platform-billing-failed-processing-events:Failed processing events`, field: 'failedEvents', path: 'events', status: 'DEAD' },
+    { label: $localize`:@@platform-billing-unmatched-bank-entries:Unmatched bank entries`, field: 'unmatched', path: 'bank-entries', status: 'UNMATCHED' },
   ];
 
   protected formatMonth(month: string) {
-    return new Intl.DateTimeFormat('en-GB', { month: 'short', year: '2-digit', timeZone: 'UTC' }).format(new Date(month + '-01T00:00:00Z'));
+    return new Intl.DateTimeFormat(activeLocale(), { month: 'short', year: '2-digit', timeZone: 'UTC' }).format(new Date(month + '-01T00:00:00Z'));
   }
 
   protected export(print = false) {
@@ -55,9 +63,9 @@ export class BillingDashboardComponent {
     const data = this.data();
     if (!total || !data) return;
     const report: ReportDocument = {
-      title: 'PRONTOEQUIPAS — ' + (this.path === 'ageing' ? 'Receivables ageing' : 'Billing and collections'),
-      company: this.companyId ? 'Company #' + this.companyId : 'All platform companies',
-      headings: this.path === 'ageing' ? ['Age', 'Currency', 'Outstanding'] : ['Month', 'Currency', 'Invoiced', 'Received'],
+      title: 'PRONTOEQUIPAS — ' + (this.path === 'ageing' ? $localize`:@@platform-billing-receivables-ageing:Receivables ageing` : $localize`:@@platform-billing-billing-and-collections:Billing and collections`),
+      company: this.companyId ? $localize`:@@platform-billing-company:Company #${this.companyId}:INTERPOLATION:` : $localize`:@@platform-billing-all-platform-companies:All platform companies`,
+      headings: this.path === 'ageing' ? [$localize`:@@platform-billing-age:Age`, $localize`:@@platform-billing-currency:Currency`, $localize`:@@platform-billing-outstanding:Outstanding`] : [$localize`:@@platform-billing-month:Month`, $localize`:@@platform-billing-currency:Currency`, $localize`:@@platform-billing-invoiced:Invoiced`, $localize`:@@platform-billing-received:Received`],
       rows: this.path === 'ageing'
         ? total.ageing.map((value, i) => [ageingLabels[i], total.currency, { amount: value, currency: total.currency }])
         : data.months.map((month, i) => [month, total.currency, { amount: total.trend[i].invoiced, currency: total.currency },

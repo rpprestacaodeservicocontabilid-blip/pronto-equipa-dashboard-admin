@@ -1,4 +1,4 @@
-import { DatePipe, PercentPipe } from '@angular/common';
+import { DatePipe, DecimalPipe, PercentPipe } from '@angular/common';
 import { Component, DestroyRef, Input, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -16,7 +16,7 @@ interface AllocationDraft { key: number; costCenterId: string; percentage: numbe
 @Component({
   selector: 'app-organization-allocations',
   standalone: true,
-  imports: [DatePipe, PercentPipe, FormsModule, ComponentCardComponent, OrganizationHistoryComponent],
+  imports: [DatePipe, DecimalPipe, PercentPipe, FormsModule, ComponentCardComponent, OrganizationHistoryComponent],
   templateUrl: './organization-allocations.component.html',
 })
 export class OrganizationAllocationsComponent implements OnInit {

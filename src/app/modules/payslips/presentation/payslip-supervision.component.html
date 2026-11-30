@@ -1,51 +1,51 @@
 <app-page-breadcrumb [pageTitle]="section.title" />
 @if (section.view === 'overview') {
-  <a class="ps-secondary mb-4" routerLink="/company-payslips">Open company payslips</a>
+  <a class="ps-secondary mb-4" routerLink="/company-payslips" i18n="@@payslips-open-company-workspace">Open company payslips</a>
 }
 
 <form class="mb-5 space-y-4 rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900" (ngSubmit)="applyFilters()">
   <div class="grid items-end gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(12rem,1.5fr)_minmax(9rem,1fr)_minmax(9rem,1fr)_auto]">
-    <label class="ps-label"><ng-container i18n="@@ui-1hra0d8">Company</ng-container>
+    <label class="ps-label"><ng-container i18n="@@payslips-company">Company</ng-container>
       <select class="ps-input" name="companyId" [ngModel]="draft.companyId" (ngModelChange)="selectCompany($event)">
-        <option [ngValue]="null">{{ companyOnly ? 'Select a company' : 'All companies' }}</option>
+        <option [ngValue]="null">{{ companyPlaceholder() }}</option>
         @for (option of options(); track option.id) { <option [ngValue]="option.id">{{ option.name }}</option> }
       </select>
     </label>
     @if (dated) {
-      <label class="ps-label">From<input class="ps-input" type="date" name="from" [(ngModel)]="draft.from" required></label>
-      <label class="ps-label">Through<input class="ps-input" type="date" name="to" [(ngModel)]="draft.to" required></label>
+      <label class="ps-label"><ng-container i18n="@@payslips-from">From</ng-container><input class="ps-input" type="date" name="from" [(ngModel)]="draft.from" required></label>
+      <label class="ps-label"><ng-container i18n="@@payslips-through">Through</ng-container><input class="ps-input" type="date" name="to" [(ngModel)]="draft.to" required></label>
     }
     <div><button type="submit" class="ps-button" [disabled]="busy() || (companyOnly && !draft.companyId)"><ng-container i18n="@@ui-1ml4h1c">Apply filters</ng-container></button></div>
   </div>
   @if (usesVolume || usesAudit || section.view === 'batches') {
     <div class="grid gap-3 border-t border-gray-100 pt-4 sm:grid-cols-2 xl:grid-cols-4 dark:border-gray-800">
       @if (usesVolume || usesAudit) {
-        <label class="ps-label">Group by
+        <label class="ps-label"><ng-container i18n="@@payslips-group-by">Group by</ng-container>
           <select class="ps-input" name="grouping" [(ngModel)]="draft.granularity">
-            <option value="month">Month</option><option value="day">Day</option>
+            <option value="month" i18n="@@payslips-month">Month</option><option value="day" i18n="@@payslips-day">Day</option>
           </select>
         </label>
       }
       @if (usesVolume && !section.type) {
-        <label class="ps-label">Receipt type
+        <label class="ps-label"><ng-container i18n="@@payslips-receipt-type">Receipt type</ng-container>
           <select class="ps-input" name="type" [(ngModel)]="draft.type">
-            <option value="">All types</option>
+            <option value="" i18n="@@payslips-all-types">All types</option>
             @for (type of types; track type) { <option [value]="type">{{ label(type) }}</option> }
           </select>
         </label>
       }
       @if (usesVolume && !section.status) {
-        <label class="ps-label">Receipt status
+        <label class="ps-label"><ng-container i18n="@@payslips-receipt-status">Receipt status</ng-container>
           <select class="ps-input" name="status" [(ngModel)]="draft.status">
-            <option value="">All statuses</option>
+            <option value="" i18n="@@payslips-all-statuses">All statuses</option>
             @for (status of statuses; track status) { <option [value]="status">{{ label(status) }}</option> }
           </select>
         </label>
       }
       @if (section.view === 'batches') {
-        <label class="ps-label">Batch status
+        <label class="ps-label"><ng-container i18n="@@payslips-batch-status">Batch status</ng-container>
           <select class="ps-input" name="batchStatus" [(ngModel)]="draft.batchStatus">
-            <option value="">All statuses</option>
+            <option value="" i18n="@@payslips-all-statuses">All statuses</option>
             @for (status of batchStatuses; track status) { <option [value]="status">{{ label(status) }}</option> }
           </select>
         </label>
@@ -53,31 +53,31 @@
     </div>
   }
   <details class="border-t border-gray-100 pt-3 dark:border-gray-800">
-    <summary class="ps-link cursor-pointer text-sm">Find a company</summary>
+    <summary class="ps-link cursor-pointer text-sm" i18n="@@payslips-find-company">Find a company</summary>
     <div class="mt-3 flex flex-wrap items-end gap-3">
-      <label class="ps-label min-w-40 grow">Company name<input class="ps-input" name="companySearch" type="search" [(ngModel)]="companySearch" maxlength="100"></label>
-      <button type="button" class="ps-secondary" [disabled]="companyBusy()" (click)="searchCompanies(1, true)">Search companies</button>
-      <button type="button" class="ps-secondary" [disabled]="companyBusy() || companyPage() <= 1" (click)="searchCompanies(companyPage() - 1)">Previous companies</button>
-      <button type="button" class="ps-secondary" [disabled]="companyBusy() || companyPage() * 50 >= companyTotal()" (click)="searchCompanies(companyPage() + 1)">More companies</button>
+      <label class="ps-label min-w-40 grow"><ng-container i18n="@@payslips-company-name">Company name</ng-container><input class="ps-input" name="companySearch" type="search" [(ngModel)]="companySearch" maxlength="100"></label>
+      <button type="button" class="ps-secondary" [disabled]="companyBusy()" (click)="searchCompanies(1, true)" i18n="@@payslips-search-companies">Search companies</button>
+      <button type="button" class="ps-secondary" [disabled]="companyBusy() || companyPage() <= 1" (click)="searchCompanies(companyPage() - 1)" i18n="@@payslips-previous-companies">Previous companies</button>
+      <button type="button" class="ps-secondary" [disabled]="companyBusy() || companyPage() * 50 >= companyTotal()" (click)="searchCompanies(companyPage() + 1)" i18n="@@payslips-more-companies">More companies</button>
     </div>
-    <p class="ps-muted mt-2" role="status">{{ companyBusy() ? 'Loading companies…' : (companyTotal() + ' matching companies. Choose a result in the company field above.') }}</p>
+    <p class="ps-muted mt-2" role="status">{{ companySearchStatus() }}</p>
   </details>
   @if (companyError()) {
     <div class="ps-error flex flex-wrap items-center justify-between gap-2" role="alert">{{ companyError() }}
-      <button type="button" class="ps-secondary" (click)="searchCompanies(companyPage())">Reload companies</button>
+      <button type="button" class="ps-secondary" (click)="searchCompanies(companyPage())" i18n="@@payslips-reload-companies">Reload companies</button>
     </div>
   }
 </form>
 
 @if (error()) {
   <div class="ps-error flex flex-wrap items-center justify-between gap-2" role="alert">{{ error() }}
-    <button type="button" class="ps-secondary" (click)="load()">Reload data</button>
+    <button type="button" class="ps-secondary" (click)="load()" i18n="@@payslips-reload-data">Reload data</button>
   </div>
 } @else if (busy()) {
-  <p class="ps-muted py-6" role="status">Loading payslip activity…</p>
+  <p class="ps-muted py-6" role="status" i18n="@@payslips-loading-activity">Loading payslip activity…</p>
 } @else if (companyOnly && !applied().companyId) {
-  <app-component-card title="Choose a company">
-    <p class="ps-muted">Select a company and apply the filters to view {{ section.title.toLowerCase() }}.</p>
+  <app-component-card title="Choose a company" i18n-title="@@payslips-choose-company">
+    <p class="ps-muted" i18n="@@payslips-select-company-to-view">Select a company and apply the filters to view {{ section.title.toLowerCase() }}.</p>
   </app-component-card>
 } @else {
   @switch (section.view) {
@@ -87,24 +87,24 @@
           <section class="rounded-2xl border border-brand-100 bg-brand-50 px-5 py-6 sm:px-6 dark:border-brand-500/20 dark:bg-brand-500/10">
             <div class="flex flex-wrap justify-between gap-4">
               <div>
-                <h2 class="text-xl font-semibold tracking-tight text-gray-950 sm:text-2xl dark:text-white">Payslip supervision</h2>
-                <p class="ps-muted mt-1">Track payroll document generation, publication and distribution across client companies.</p>
+                <h2 class="text-xl font-semibold tracking-tight text-gray-950 sm:text-2xl dark:text-white" i18n="@@payslips-supervision-title">Payslip supervision</h2>
+                <p class="ps-muted mt-1" i18n="@@payslips-supervision-description">Track payroll document generation, publication and distribution across client companies.</p>
               </div>
               <div class="flex flex-wrap items-start gap-2">
-                <a class="ps-secondary" routerLink="/payslips/batches">View batches</a>
-                <a class="ps-button" routerLink="/payslips/reports">View reports</a>
+                <a class="ps-secondary" routerLink="/payslips/batches" i18n="@@payslips-view-batches">View batches</a>
+                <a class="ps-button" routerLink="/payslips/reports" i18n="@@payslips-view-reports">View reports</a>
               </div>
             </div>
             <dl class="mt-5 grid grid-cols-2 gap-3 xl:grid-cols-4">
-              <div class="ps-stat"><dt>Generated</dt><dd>{{ data.generated | number }}</dd><p>Includes validated and archived</p></div>
-              <div class="ps-stat"><dt>Published</dt><dd>{{ data.published | number }}</dd><p>Current publication status</p></div>
-              <div class="ps-stat"><dt>Pending</dt><dd>{{ data.pending | number }}</dd><p>Awaiting or in generation</p></div>
-              <div class="ps-stat"><dt>Failed</dt><dd>{{ data.failed | number }}</dd><p>Generation or publication</p></div>
+              <div class="ps-stat"><dt i18n="@@payslips-generated">Generated</dt><dd>{{ data.generated | number }}</dd><p i18n="@@payslips-includes-validated-archived">Includes validated and archived</p></div>
+              <div class="ps-stat"><dt i18n="@@payslips-published">Published</dt><dd>{{ data.published | number }}</dd><p i18n="@@payslips-current-publication-status">Current publication status</p></div>
+              <div class="ps-stat"><dt i18n="@@payslips-pending">Pending</dt><dd>{{ data.pending | number }}</dd><p i18n="@@payslips-awaiting-generation">Awaiting or in generation</p></div>
+              <div class="ps-stat"><dt i18n="@@payslips-failed">Failed</dt><dd>{{ data.failed | number }}</dd><p i18n="@@payslips-generation-or-publication">Generation or publication</p></div>
             </dl>
-            <p class="ps-muted mt-4">{{ data.companyCount | number }} {{ data.companyCount === 1 ? 'company' : 'companies' }} · Receipt creation date in Luanda</p>
+            <p class="ps-muted mt-4">{{ companyCountLabel(data.companyCount) }} · <ng-container i18n="@@payslips-receipt-creation-date-luanda">Receipt creation date in Luanda</ng-container></p>
           </section>
           <div class="grid gap-5 xl:grid-cols-2">
-            <app-component-card title="Receipt status">
+            <app-component-card title="Receipt status" i18n-title="@@payslips-receipt-status-title">
               <ul class="space-y-3">
                 @for (item of data.metrics; track item.category + item.status) {
                   @if (item.category === 'receipts') {
@@ -115,15 +115,15 @@
                     </li>
                   }
                 }
-                @if (!data.generated && !data.pending && !data.failed && !count(data, 'receipts', 'OTHER')) { <li class="ps-muted">No receipts in this period.</li> }
+                @if (!data.generated && !data.pending && !data.failed && !count(data, 'receipts', 'OTHER')) { <li class="ps-muted" i18n="@@payslips-no-receipts-period">No receipts in this period.</li> }
               </ul>
             </app-component-card>
-            <app-component-card title="Queues and exceptions">
+            <app-component-card title="Queues and exceptions" i18n-title="@@payslips-queues-exceptions">
               <ul class="divide-y divide-gray-100 dark:divide-gray-800">
-                <li class="ps-queue"><a class="ps-link" routerLink="/payslips/failures">Batches completed with issues</a><span class="ps-badge" data-status="PARTIALLY_COMPLETED">{{ count(data, 'batches', 'PARTIALLY_COMPLETED', 'FAILED') }}</span></li>
-                <li class="ps-queue"><a class="ps-link" routerLink="/payslips/distribution">Publication events awaiting hand-off</a><span class="ps-badge" data-status="PENDING">{{ count(data, 'delivery', 'PENDING') }}</span></li>
-                <li class="ps-queue"><a class="ps-link" routerLink="/payslips/integrity">Recorded hash mismatches</a><span class="ps-badge" data-status="MISMATCH">{{ count(data, 'integrity', 'MISMATCH') }}</span></li>
-                <li class="ps-queue"><a class="ps-link" routerLink="/payslips/archive">Archived receipts</a><span class="ps-badge">{{ data.archived }}</span></li>
+                <li class="ps-queue"><a class="ps-link" routerLink="/payslips/failures" i18n="@@payslips-batches-with-issues">Batches completed with issues</a><span class="ps-badge" data-status="PARTIALLY_COMPLETED">{{ count(data, 'batches', 'PARTIALLY_COMPLETED', 'FAILED') }}</span></li>
+                <li class="ps-queue"><a class="ps-link" routerLink="/payslips/distribution" i18n="@@payslips-publication-events-pending">Publication events awaiting hand-off</a><span class="ps-badge" data-status="PENDING">{{ count(data, 'delivery', 'PENDING') }}</span></li>
+                <li class="ps-queue"><a class="ps-link" routerLink="/payslips/integrity" i18n="@@payslips-hash-mismatches">Recorded hash mismatches</a><span class="ps-badge" data-status="MISMATCH">{{ count(data, 'integrity', 'MISMATCH') }}</span></li>
+                <li class="ps-queue"><a class="ps-link" routerLink="/payslips/archive" i18n="@@payslips-archived-receipts">Archived receipts</a><span class="ps-badge">{{ data.archived }}</span></li>
               </ul>
             </app-component-card>
           </div>
@@ -131,10 +131,10 @@
       }
     }
     @case ('batches') {
-      <app-component-card [title]="section.failures ? 'Batches with generation failures' : 'Document generation batches'">
+      <app-component-card [title]="batchTitle()">
         <div class="overflow-x-auto">
           <table class="ps-table w-full">
-            <thead><tr><th scope="col">Batch</th><th scope="col">Type</th><th scope="col">Status</th><th scope="col">Progress</th><th scope="col">Failed</th><th scope="col">Updated</th></tr></thead>
+            <thead><tr><th scope="col" i18n="@@payslips-batch">Batch</th><th scope="col" i18n="@@payslips-type">Type</th><th scope="col" i18n="@@payslips-status">Status</th><th scope="col" i18n="@@payslips-progress">Progress</th><th scope="col" i18n="@@payslips-failed">Failed</th><th scope="col" i18n="@@payslips-updated">Updated</th></tr></thead>
             <tbody>
               @for (row of batches(); track row.id) {
                 <tr>
@@ -142,11 +142,11 @@
                   <td>{{ label(row.type) }}</td>
                   <td><span class="ps-badge" [attr.data-status]="row.status">{{ label(row.status) }}</span></td>
                   <td class="min-w-28"><div>{{ row.completed | number }} / {{ row.total | number }}</div>
-                    <progress class="h-1.5 w-full accent-brand-500" [value]="percentage(row.completed, row.total)" max="1" aria-label="Generated items"></progress></td>
+                    <progress class="h-1.5 w-full accent-brand-500" [value]="percentage(row.completed, row.total)" max="1" aria-label="Generated items" i18n-aria-label="@@payslips-generated-items"></progress></td>
                   <td>{{ row.failed | number }}</td>
                   <td class="whitespace-nowrap">{{ row.updatedAt | date:'mediumDate':'+0100' }}</td>
                 </tr>
-              } @empty { <tr><td colspan="6">No batches match these filters.</td></tr> }
+              } @empty { <tr><td colspan="6" i18n="@@payslips-no-batches-match">No batches match these filters.</td></tr> }
             </tbody>
           </table>
         </div>
@@ -154,67 +154,67 @@
     }
     @case ('publication') {
       @if (overview(); as data) {
-        <app-component-card title="Publication activity">
+        <app-component-card title="Publication activity" i18n-title="@@payslips-publication-activity">
           <dl class="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div class="ps-stat"><dt>Publication records</dt><dd>{{ count(data, 'publications', 'PUBLISHED') | number }}</dd><p>Recorded during this period</p></div>
-            <div class="ps-stat"><dt>Currently published</dt><dd>{{ data.published | number }}</dd><p>Receipts created in this period</p></div>
-            <div class="ps-stat"><dt>Publication failures</dt><dd>{{ count(data, 'receipts', 'PUBLICATION_FAILED') | number }}</dd><p>Current status of receipts created in this period</p></div>
+            <div class="ps-stat"><dt i18n="@@payslips-publication-records">Publication records</dt><dd>{{ count(data, 'publications', 'PUBLISHED') | number }}</dd><p i18n="@@payslips-recorded-during-period">Recorded during this period</p></div>
+            <div class="ps-stat"><dt i18n="@@payslips-currently-published">Currently published</dt><dd>{{ data.published | number }}</dd><p i18n="@@payslips-receipts-created-period">Receipts created in this period</p></div>
+            <div class="ps-stat"><dt i18n="@@payslips-publication-failures">Publication failures</dt><dd>{{ count(data, 'receipts', 'PUBLICATION_FAILED') | number }}</dd><p i18n="@@payslips-current-receipt-status-period">Current status of receipts created in this period</p></div>
           </dl>
         </app-component-card>
       }
     }
     @case ('distribution') {
       @if (overview(); as data) {
-        <app-component-card title="Distribution activity">
+        <app-component-card title="Distribution activity" i18n-title="@@payslips-distribution-activity">
           <dl class="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div class="ps-stat"><dt>Available in the portal</dt><dd>{{ count(data, 'portal', 'AVAILABLE') | number }}</dd><p>Availability records</p></div>
-            <div class="ps-stat"><dt>Awaiting hand-off</dt><dd>{{ count(data, 'delivery', 'PENDING') | number }}</dd><p>Publication events queued for the integration</p></div>
-            <div class="ps-stat"><dt>Handed off</dt><dd>{{ count(data, 'delivery', 'PUBLISHED') | number }}</dd><p>Publication events accepted by the integration</p></div>
+            <div class="ps-stat"><dt i18n="@@payslips-available-in-portal">Available in the portal</dt><dd>{{ count(data, 'portal', 'AVAILABLE') | number }}</dd><p i18n="@@payslips-availability-records">Availability records</p></div>
+            <div class="ps-stat"><dt i18n="@@payslips-awaiting-handoff">Awaiting hand-off</dt><dd>{{ count(data, 'delivery', 'PENDING') | number }}</dd><p i18n="@@payslips-events-queued-integration">Publication events queued for the integration</p></div>
+            <div class="ps-stat"><dt i18n="@@payslips-handed-off">Handed off</dt><dd>{{ count(data, 'delivery', 'PUBLISHED') | number }}</dd><p i18n="@@payslips-events-accepted-integration">Publication events accepted by the integration</p></div>
           </dl>
-          <p class="ps-muted mt-4">Worker notification outcomes are tracked in the notification service.</p>
+          <p class="ps-muted mt-4" i18n="@@payslips-notifications-tracked-elsewhere">Worker notification outcomes are tracked in the notification service.</p>
         </app-component-card>
       }
     }
     @case ('integrity') {
       @if (overview(); as data) {
-        <app-component-card title="Document integrity activity">
+        <app-component-card title="Document integrity activity" i18n-title="@@payslips-integrity-activity">
           <dl class="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div class="ps-stat"><dt>PDFs recorded in storage</dt><dd>{{ count(data, 'storage', 'STORED') | number }}</dd></div>
-            <div class="ps-stat"><dt>Matching hashes</dt><dd>{{ count(data, 'integrity', 'MATCH') | number }}</dd></div>
-            <div class="ps-stat"><dt>Hash mismatches</dt><dd>{{ count(data, 'integrity', 'MISMATCH') | number }}</dd></div>
+            <div class="ps-stat"><dt i18n="@@payslips-pdfs-in-storage">PDFs recorded in storage</dt><dd>{{ count(data, 'storage', 'STORED') | number }}</dd></div>
+            <div class="ps-stat"><dt i18n="@@payslips-matching-hashes">Matching hashes</dt><dd>{{ count(data, 'integrity', 'MATCH') | number }}</dd></div>
+            <div class="ps-stat"><dt i18n="@@payslips-hash-mismatches">Hash mismatches</dt><dd>{{ count(data, 'integrity', 'MISMATCH') | number }}</dd></div>
           </dl>
-          <p class="ps-muted mt-4">Counts reflect checks performed through authorised company workflows.</p>
+          <p class="ps-muted mt-4" i18n="@@payslips-integrity-counts-description">Counts reflect checks performed through authorised company workflows.</p>
         </app-component-card>
       }
     }
     @case ('templates') {
-      <app-component-card title="Published and draft template versions">
+      <app-component-card title="Published and draft template versions" i18n-title="@@payslips-template-version-list">
         <div class="overflow-x-auto">
           <table class="ps-table w-full">
-            <thead><tr><th scope="col">Template reference</th><th scope="col">Version</th><th scope="col">Status</th><th scope="col">Created</th></tr></thead>
+            <thead><tr><th scope="col" i18n="@@payslips-template-reference">Template reference</th><th scope="col" i18n="@@payslips-version">Version</th><th scope="col" i18n="@@payslips-status">Status</th><th scope="col" i18n="@@payslips-created">Created</th></tr></thead>
             <tbody>
               @for (item of templates(); track item.id) {
                 <tr><td class="font-mono">{{ item.templateId ?? '—' }}</td><td>{{ item.version ?? '—' }}</td>
                   <td><span class="ps-badge" [attr.data-status]="item.status">{{ label(item.status) }}</span></td>
                   <td>{{ item.createdAt | date:'mediumDate':'+0100' }}</td></tr>
-              } @empty { <tr><td colspan="4">No template versions are registered for this company.</td></tr> }
+              } @empty { <tr><td colspan="4" i18n="@@payslips-no-template-versions">No template versions are registered for this company.</td></tr> }
             </tbody>
           </table>
         </div>
       </app-component-card>
     }
     @case ('policies') {
-      <app-component-card title="Versioned payslip policies">
+      <app-component-card title="Versioned payslip policies" i18n-title="@@payslips-versioned-policies">
         <div class="overflow-x-auto">
           <table class="ps-table w-full">
-            <thead><tr><th scope="col">Version</th><th scope="col">Status</th><th scope="col">Retention</th><th scope="col">Worker downloads</th><th scope="col">Notify on publication</th><th scope="col">Manual publication</th><th scope="col">Created</th></tr></thead>
+            <thead><tr><th scope="col" i18n="@@payslips-version">Version</th><th scope="col" i18n="@@payslips-status">Status</th><th scope="col" i18n="@@payslips-retention">Retention</th><th scope="col" i18n="@@payslips-worker-downloads">Worker downloads</th><th scope="col" i18n="@@payslips-notify-on-publication">Notify on publication</th><th scope="col" i18n="@@payslips-manual-publication">Manual publication</th><th scope="col" i18n="@@payslips-created">Created</th></tr></thead>
             <tbody>
               @for (item of policies(); track item.id) {
                 <tr><td>{{ item.version }}</td><td><span class="ps-badge" [attr.data-status]="item.status">{{ label(item.status) }}</span></td>
-                  <td>{{ item.retentionDays === null ? 'Unspecified' : item.retentionDays + ' days' }}</td>
+                  <td>{{ item.retentionDays === null ? unspecifiedLabel : daysLabel(item.retentionDays) }}</td>
                   <td>{{ yesNo(item.allowWorkerDownload) }}</td><td>{{ yesNo(item.notifyWorkerOnPublish) }}</td><td>{{ yesNo(item.requireManualPublication) }}</td>
                   <td class="whitespace-nowrap">{{ item.createdAt | date:'mediumDate':'+0100' }}</td></tr>
-              } @empty { <tr><td colspan="7">This company is using the default policy.</td></tr> }
+              } @empty { <tr><td colspan="7" i18n="@@payslips-default-policy-company">This company is using the default policy.</td></tr> }
             </tbody>
           </table>
         </div>
@@ -223,35 +223,35 @@
   }
 
   @if (usesVolume) {
-    <app-component-card [title]="section.view === 'reports' ? 'Payslip volume report' : 'Receipt volume'">
+    <app-component-card [title]="volumeTitle()">
       <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <p class="ps-muted">{{ totalVolume() | number }} receipts · Grouped by creation date and current status</p>
+        <p class="ps-muted" i18n="@@payslips-volume-summary">{{ totalVolume() | number }} receipts · Grouped by creation date and current status</p>
         @if (section.view === 'reports') {
-          <button type="button" class="ps-secondary" [disabled]="exporting() || !total()" (click)="download()">{{ exporting() ? 'Exporting…' : 'Export CSV' }}</button>
+          <button type="button" class="ps-secondary" [disabled]="exporting() || !total()" (click)="download()">{{ exportButtonLabel() }}</button>
         }
       </div>
       @if (exportError()) { <p class="ps-error mb-4" role="alert">{{ exportError() }}</p> }
       <div class="overflow-x-auto">
         <table class="ps-table w-full">
-          <thead><tr><th scope="col">Period</th><th scope="col">Type</th><th scope="col">Current status</th><th scope="col">Count</th></tr></thead>
+          <thead><tr><th scope="col" i18n="@@payslips-period">Period</th><th scope="col" i18n="@@payslips-type">Type</th><th scope="col" i18n="@@payslips-current-status">Current status</th><th scope="col" i18n="@@payslips-count">Count</th></tr></thead>
           <tbody>
             @for (item of visibleVolume(); track item.period + item.type + item.status) {
               <tr><td>{{ item.period }}</td><td>{{ label(item.type) }}</td><td><span class="ps-badge" [attr.data-status]="item.status">{{ label(item.status) }}</span></td><td>{{ item.total | number }}</td></tr>
-            } @empty { <tr><td colspan="4">No receipts match these filters.</td></tr> }
+          } @empty { <tr><td colspan="4" i18n="@@payslips-no-receipts-match">No receipts match these filters.</td></tr> }
           </tbody>
         </table>
       </div>
     </app-component-card>
   }
   @if (usesAudit) {
-    <app-component-card [title]="section.view === 'portal' ? 'Recorded employee portal access' : 'Operational audit and history'">
+    <app-component-card [title]="auditTitle()">
       <div class="overflow-x-auto">
         <table class="ps-table w-full">
-          <thead><tr><th scope="col">Period</th><th scope="col">Event</th><th scope="col">Count</th></tr></thead>
+          <thead><tr><th scope="col" i18n="@@payslips-period">Period</th><th scope="col" i18n="@@payslips-event">Event</th><th scope="col" i18n="@@payslips-count">Count</th></tr></thead>
           <tbody>
             @for (item of visibleAudit(); track item.period + item.event) {
               <tr><td>{{ item.period }}</td><td>{{ label(item.event) }}</td><td>{{ item.total | number }}</td></tr>
-            } @empty { <tr><td colspan="3">No events match these filters.</td></tr> }
+          } @empty { <tr><td colspan="3" i18n="@@payslips-no-events-match">No events match these filters.</td></tr> }
           </tbody>
         </table>
       </div>
@@ -259,7 +259,7 @@
   }
   @if ((companyOnly || usesVolume || usesAudit) && total()) {
     <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
-      <p class="ps-muted" aria-live="polite">{{ total() | number }} rows · Page {{ page() }}</p>
+      <p class="ps-muted" aria-live="polite" i18n="@@payslips-page-summary">{{ total() | number }} rows · Page {{ page() }}</p>
       <div class="flex gap-2">
         <button type="button" class="ps-secondary" [disabled]="page() <= 1" (click)="turnPage(page() - 1)"><ng-container i18n="@@ui-1t5jxvs">Previous</ng-container></button>
         <button type="button" class="ps-secondary" [disabled]="page() * limit >= total()" (click)="turnPage(page() + 1)"><ng-container i18n="@@ui-1padbm0">Next</ng-container></button>

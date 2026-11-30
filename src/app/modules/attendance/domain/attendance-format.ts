@@ -11,7 +11,10 @@ export function validDate(value: string) {
 }
 
 export function duration(minutes: number | undefined) {
-  return minutes === undefined ? '—' : `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, '0')}m`;
+  if (minutes === undefined) return '—';
+  const hours = Math.floor(minutes / 60);
+  const remainder = String(minutes % 60).padStart(2, '0');
+  return $localize`:@@attendance-duration:${hours}:HOURS: h ${remainder}:MINUTES: min`;
 }
 
 export function downloadCsv(filename: string, rows: (string | number | null | undefined)[][]) {

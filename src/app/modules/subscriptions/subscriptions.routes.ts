@@ -14,7 +14,7 @@ export const subscriptionsGuard: CanActivateFn = (_route, state) => {
 export const SUBSCRIPTIONS_ROUTES: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'overview' },
   ...subscriptionSections.map(section => ({
-    path: section.path, title: section.title + ' | PRONTOEQUIPAS', data: { section },
+    path: section.path, title: section.title + ' | ' + $localize`:@@subscriptions-module-name:Subscriptions` + ' | PRONTOEQUIPAS', data: { section },
     loadComponent: () => import('./subscriptions-workspace.component').then(module => module.SubscriptionsWorkspaceComponent),
   })),
 ];

@@ -14,11 +14,11 @@
       </div>
       <div class="flex flex-wrap gap-2">
         @if (context.permissions.includes('organization:read')) {
-          <a class="action" [routerLink]="['/organization', companyId]"><ng-container i18n="@@ui-725tl6">Organization</ng-container></a>
+          <a class="action" [routerLink]="['/organization', companyId]"><ng-container i18n="@@contracts-organization">Organization</ng-container></a>
         }
         <a class="action" routerLink="/contracts"><ng-container i18n="@@contracts-switch-company">Switch company</ng-container></a>
         @if (context.permissions.includes('contracts.read') && context.permissions.includes('contracts.create') && mode() !== 'create') {
-          <a class="action action-primary" [routerLink]="['/contracts', companyId, 'new']"><ng-container i18n="@@ui-1i4a7n1">New contract</ng-container></a>
+          <a class="action action-primary" [routerLink]="['/contracts', companyId, 'new']"><ng-container i18n="@@contracts-new-contract">New contract</ng-container></a>
         }
       </div>
     </div>

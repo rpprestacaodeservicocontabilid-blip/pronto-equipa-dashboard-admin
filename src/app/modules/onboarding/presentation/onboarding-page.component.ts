@@ -43,6 +43,17 @@ export class OnboardingPageComponent {
   protected readonly notice = signal('');
   protected readonly showCreate = signal(false);
   protected readonly label = label;
+  protected readonly closeFormLabel = $localize`:@@onboarding-close-form:Close form`;
+  protected readonly newAssistedApplicationLabel = $localize`:@@onboarding-new-assisted-application:New assisted application`;
+  protected readonly draftApplicationLabel = $localize`:@@onboarding-draft-application:Draft application`;
+  protected readonly unassignedLabel = $localize`:@@onboarding-unassigned:Unassigned`;
+  protected readonly systemLabel = $localize`:@@onboarding-system:System`;
+  protected readonly creatingLabel = $localize`:@@onboarding-creating:Creating…`;
+  protected readonly createDraftLabel = $localize`:@@onboarding-create-draft:Create draft`;
+  protected readonly refreshLabel = $localize`:@@onboarding-refresh:Refresh`;
+  protected readonly applyFiltersLabel = $localize`:@@onboarding-apply-filters:Apply filters`;
+  protected readonly publishingLabel = $localize`:@@onboarding-publishing:Publishing…`;
+  protected readonly publishVersionLabel = $localize`:@@onboarding-publish-new-version:Publish new version`;
   protected readonly modes = MODES;
   protected readonly assistedModes = MODES.filter(mode => mode !== 'SELF_SERVICE');
   protected readonly statuses = this.section.resource ? RESOURCE_STATUSES[this.section.resource] : APPLICATION_STATUSES;
@@ -74,12 +85,12 @@ export class OnboardingPageComponent {
     const sequence = ++this.sequence;
     this.error.set('');
     if (this.filters.from && this.filters.to && this.filters.from > this.filters.to) {
-      this.error.set('The end date must be on or after the start date.');
+      this.error.set($localize`:@@onboarding-error-date-range:The end date must be on or after the start date.`);
       this.busy.set(false);
       return;
     }
     if (this.filters.applicationId && !uuid.test(this.filters.applicationId.trim())) {
-      this.error.set('Enter a valid application reference.');
+      this.error.set($localize`:@@onboarding-error-application-reference:Enter a valid application reference.`);
       this.busy.set(false);
       return;
     }
@@ -143,7 +154,7 @@ export class OnboardingPageComponent {
     if (this.saving()) return;
     const { mode, source, name, taxId, email, phone, address } = this.draft;
     if (name.trim().length < 2 || taxId.trim().length < 5 || !source.trim() || !address.trim()) {
-      this.actionError.set('Enter the company name, tax ID, address and source.');
+      this.actionError.set($localize`:@@onboarding-error-company-fields:Enter the company name, tax ID, address and source.`);
       return;
     }
     const input = { mode, source: source.trim(), company: {
@@ -171,7 +182,7 @@ export class OnboardingPageComponent {
       const version = await firstValueFrom(this.api.publish({
         requiredDocuments, invitationHours, inactivityDays, companyVerificationModes, organizationRequiredModes,
       }, policy.current.version, reason.trim()));
-      this.notice.set('Policy version ' + version.version + ' published.');
+      this.notice.set($localize`:@@onboarding-policy-published:Policy version ${version.version}:VERSION: published.`);
       await this.refresh();
     } catch (error) { this.actionError.set(apiErrorMessage(error)); }
     finally { this.saving.set(false); }
@@ -185,13 +196,48 @@ export class OnboardingPageComponent {
 
   protected applicationTab() {
     if (this.section.tab) return this.section.tab;
-    if (this.section.group === 'Provisioning') return 'provisioning';
-    if (this.section.group === 'Company verification') return 'company';
+    if (['pending-provisioning', 'environments', 'provisioning', 'awaiting-payment', 'failures', 'recovery'].includes(this.section.path)) return 'provisioning';
+    if (['company-data', 'documents', 'tax-verification', 'duplicates'].includes(this.section.path)) return 'company';
     return 'summary';
   }
 
   protected resourceTab(row: Resource) {
     return row.kind === 'DOCUMENT' ? 'documents' : row.kind === 'INVITATION' ? 'invitations' : 'imports';
+  }
+
+  protected openLabel(value: string) {
+    return $localize`:@@onboarding-open-item:Open ${value}:ITEM:`;
+  }
+
+  protected accountNumber(value: number | string) {
+    return $localize`:@@onboarding-account-number:Account #${value}:ACCOUNT:`;
+  }
+
+  protected applicantNumber(value: number) {
+    return $localize`:@@onboarding-applicant-number:Applicant #${value}:APPLICANT:`;
+  }
+
+  protected workflowPolicyTitle(version: number) {
+    return $localize`:@@onboarding-workflow-policy-title:Workflow policy · version ${version}:VERSION:`;
+  }
+
+  protected companyVerificationRequirementLabel(mode: OnboardingMode) {
+    return $localize`:@@onboarding-require-verification-for:Require company verification for ${label(mode)}:MODE:`;
+  }
+
+  protected organizationRequirementLabel(mode: OnboardingMode) {
+    return $localize`:@@onboarding-require-organization-for:Require organisation setup for ${label(mode)}:MODE:`;
+  }
+
+  protected resourceColumnLabel() {
+    return this.section.resource === 'DOCUMENT' ? $localize`:@@onboarding-document:Document`
+      : this.section.resource === 'INVITATION' ? $localize`:@@onboarding-recipient:Recipient`
+      : $localize`:@@onboarding-batch-type:Batch type`;
+  }
+
+  protected resourceDateLabel() {
+    return this.section.resource === 'INVITATION' ? $localize`:@@onboarding-expires:Expires`
+      : $localize`:@@onboarding-updated:Updated`;
   }
 
   protected share(status: Count, total: number) {
@@ -215,19 +261,22 @@ export class OnboardingPageComponent {
 
   protected exportReport(data: Overview, printable: boolean) {
     const report: ReportDocument = {
-      title: 'Onboarding activity', company: 'PRONTOEQUIPAS',
-      headings: ['Area', 'Item', 'Count', 'Completed'],
+      title: $localize`:@@onboarding-report-title:Onboarding activity`, company: 'PRONTOEQUIPAS',
+      headings: [
+        $localize`:@@onboarding-report-area:Area`, $localize`:@@onboarding-report-item:Item`,
+        $localize`:@@onboarding-report-count:Count`, $localize`:@@onboarding-report-completed:Completed`,
+      ],
       rows: [
-        ['Summary', 'All applications', data.total, data.completed],
-        ['Summary', 'Cancelled applications', data.cancelled],
-        ['Summary', 'Failed provisionings', data.failed],
-        ['Summary', 'Import batches', data.importBatches],
-        ['Summary', 'Average days to completion', data.meanDays === null ? null : Math.round(data.meanDays * 10) / 10],
-        ...this.intake(data).map(item => [label(this.grouping) + ' intake', item.label, item.count]),
-        ...data.status.map(item => ['Status', label(item.label), item.count]),
-        ...data.modes.map(item => ['Mode', label(item.label), item.count]),
-        ...data.assignees.map(item => ['Assignee', 'Account #' + item.label, item.count]),
-        ...data.plans.map(item => ['Plan version', item.label, item.total, item.completed]),
+        [$localize`:@@onboarding-report-summary:Summary`, $localize`:@@onboarding-report-all-applications:All applications`, data.total, data.completed],
+        [$localize`:@@onboarding-report-summary:Summary`, $localize`:@@onboarding-report-cancelled-applications:Cancelled applications`, data.cancelled],
+        [$localize`:@@onboarding-report-summary:Summary`, $localize`:@@onboarding-report-failed-provisionings:Failed provisionings`, data.failed],
+        [$localize`:@@onboarding-report-summary:Summary`, $localize`:@@onboarding-report-import-batches:Import batches`, data.importBatches],
+        [$localize`:@@onboarding-report-summary:Summary`, $localize`:@@onboarding-report-average-days:Average days to completion`, data.meanDays === null ? null : Math.round(data.meanDays * 10) / 10],
+        ...this.intake(data).map(item => [label(this.grouping) + ' ' + $localize`:@@onboarding-report-intake:intake`, item.label, item.count]),
+        ...data.status.map(item => [$localize`:@@onboarding-report-status:Status`, label(item.label), item.count]),
+        ...data.modes.map(item => [$localize`:@@onboarding-report-mode:Mode`, label(item.label), item.count]),
+        ...data.assignees.map(item => [$localize`:@@onboarding-report-assignee:Assignee`, $localize`:@@onboarding-account-number:Account #` + item.label, item.count]),
+        ...data.plans.map(item => [$localize`:@@onboarding-report-plan-version:Plan version`, item.label, item.total, item.completed]),
       ],
     };
     if (printable) printReport(report, value => value);

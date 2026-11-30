@@ -5,68 +5,68 @@
   }
 }
 @if (id) {
-  <a class="action" [routerLink]="['/salary-structure', company, mode]">Back to {{ title.toLowerCase() }}</a>
+  <a class="action" [routerLink]="['/salary-structure', company, mode]" i18n="@@salary-structure-back-to-title">Back to {{ title.toLowerCase() }}</a>
 } @else if (allowCreate && !form()) {
   <button class="action action-primary" type="button" (click)="create()">
-    {{ resource === 'components' ? 'New component' : resource === 'tables' ? 'New table' : 'New structure' }}
+    {{ newResourceLabel }}
   </button>
 }
 
 @if (!id && can('read') && !form()) {
-  <app-component-card i18n-title="@@ui-345x4c" title="Filters">
+  <app-component-card i18n-title="@@salary-structure-filters" title="Filters">
     <form class="space-y-3" (ngSubmit)="apply()">
       <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        <label class="field">Name or code<input class="control" type="search" name="search" [(ngModel)]="filters.search" maxlength="150" /></label>
-        <label class="field"><ng-container i18n="@@ui-3pd73">Status</ng-container><select class="control" name="status" [(ngModel)]="filters.status">
-          <option value="">All statuses</option><option value="ACTIVE"><ng-container i18n="@@ui-8qzyhb">Active</ng-container></option><option value="INACTIVE"><ng-container i18n="@@ui-13zf5vc">Inactive</ng-container></option>
+        <label class="field"><ng-container i18n="@@salary-structure-name-or-code">Name or code</ng-container><input class="control" type="search" name="search" [(ngModel)]="filters.search" maxlength="150" /></label>
+        <label class="field"><ng-container i18n="@@salary-structure-status">Status</ng-container><select class="control" name="status" [(ngModel)]="filters.status">
+          <option value="" i18n="@@salary-structure-all-statuses">All statuses</option><option value="ACTIVE"><ng-container i18n="@@salary-structure-active">Active</ng-container></option><option value="INACTIVE"><ng-container i18n="@@salary-structure-inactive">Inactive</ng-container></option>
         </select></label>
         @if (resource === 'components') {
           @if (mode !== 'allowances') {
-            <label class="field">Component type<select class="control" name="type" [(ngModel)]="filters.type">
-              <option value="">All types</option>
+            <label class="field"><ng-container i18n="@@salary-structure-component-type">Component type</ng-container><select class="control" name="type" [(ngModel)]="filters.type">
+              <option value="" i18n="@@salary-structure-all-types">All types</option>
               @for (type of types; track type) { <option [value]="type">{{ human(type) }}</option> }
             </select></label>
           }
-          <label class="field">Calculation<select class="control" name="method" [(ngModel)]="filters.method">
-            <option value="">All methods</option>
+          <label class="field"><ng-container i18n="@@salary-structure-calculation">Calculation</ng-container><select class="control" name="method" [(ngModel)]="filters.method">
+            <option value="" i18n="@@salary-structure-all-methods">All methods</option>
             @for (method of methods; track method) { <option [value]="method">{{ human(method) }}</option> }
           </select></label>
-          <label class="field">Frequency<select class="control" name="frequency" [(ngModel)]="filters.frequency">
-            <option value="">All frequencies</option>
+          <label class="field"><ng-container i18n="@@salary-structure-frequency">Frequency</ng-container><select class="control" name="frequency" [(ngModel)]="filters.frequency">
+            <option value="" i18n="@@salary-structure-all-frequencies">All frequencies</option>
             @for (frequency of frequencies; track frequency) { <option [value]="frequency">{{ human(frequency) }}</option> }
           </select></label>
         }
       </div>
-      <button class="action action-primary" type="submit" [disabled]="loading()"><ng-container i18n="@@ui-1ml4h1c">Apply filters</ng-container></button>
+      <button class="action action-primary" type="submit" [disabled]="loading()" i18n="@@salary-structure-apply-filters">Apply filters</button>
     </form>
   </app-component-card>
 }
 
-@if (loading()) { <p class="text-sm text-gray-600 dark:text-gray-400" role="status">Loading salary records…</p> }
-@if (error()) { <p class="feedback" role="alert">{{ error() }}</p><button class="action" type="button" (click)="refresh()">Try again</button> }
-@if (id && !can('read')) { <p class="feedback" role="alert">Your company permissions do not include catalog details.</p> }
+@if (loading()) { <p class="text-sm text-gray-600 dark:text-gray-400" role="status" i18n="@@salary-structure-loading-records">Loading salary records…</p> }
+@if (error()) { <p class="feedback" role="alert">{{ error() }}</p><button class="action" type="button" (click)="refresh()" i18n="@@salary-structure-retry">Try again</button> }
+@if (id && !can('read')) { <p class="feedback" role="alert" i18n="@@salary-structure-permission-catalog">Your company permissions do not include catalog details.</p> }
 @if (data(); as view) {
   @if (view.detail; as record) {
     <app-component-card [title]="record.code + ' · ' + record.name" [desc]="record.description ?? ''">
-      <p class="text-sm text-gray-700 dark:text-gray-300">{{ human(record.status) }} · Reference <span class="break-all">{{ record.id }}</span></p>
+      <p class="text-sm text-gray-700 dark:text-gray-300">{{ human(record.status) }} · <ng-container i18n="@@salary-structure-reference">Reference</ng-container> <span class="break-all">{{ record.id }}</span></p>
       <div class="flex flex-wrap gap-2">
         @if (isComponent(record)) {
           @if (can('components:update') && record.status === 'ACTIVE') {
-            <button class="action" type="button" [disabled]="!!form()" (click)="edit(record)">Edit identification</button>
+            <button class="action" type="button" [disabled]="!!form()" (click)="edit(record)" i18n="@@salary-structure-edit-identification">Edit identification</button>
           }
           @if (can('components:create') && record.status === 'ACTIVE') {
-            <button class="action" type="button" [disabled]="!!form()" (click)="version(record)">Create version</button>
+            <button class="action" type="button" [disabled]="!!form()" (click)="version(record)" i18n="@@salary-structure-create-version">Create version</button>
           }
           @if (can('components:deactivate') && record.status === 'ACTIVE') {
-            <button class="action" type="button" [disabled]="!!form()" (click)="action('Deactivate component', 'deactivate')">Deactivate</button>
+            <button class="action" type="button" [disabled]="!!form()" (click)="action(deactivateLabel, 'deactivate')" i18n="@@salary-structure-deactivate">Deactivate</button>
           }
         }
         @if (isTable(record)) {
           @if (can('tables:manage') && !newestDraft(record)) {
-            <button class="action" type="button" [disabled]="!!form()" (click)="version(record)">Create draft version</button>
+            <button class="action" type="button" [disabled]="!!form()" (click)="version(record)" i18n="@@salary-structure-create-draft-version">Create draft version</button>
           }
           @if (can('grades:manage') && newestDraft(record)) {
-            <button class="action" type="button" [disabled]="!!form()" (click)="grade()">Add grade</button>
+            <button class="action" type="button" [disabled]="!!form()" (click)="grade()" i18n="@@salary-structure-add-grade">Add grade</button>
           }
         }
         @if (isStructure(record) && can('structures:update') && record.status === 'ACTIVE' &&
@@ -74,7 +74,7 @@
           <button class="action" type="button" [disabled]="!!form()" (click)="version(record)">Create draft version</button>
         }
         @if (can('audit:records:read-tenant')) {
-          <a class="action" [routerLink]="['/salary-structure', company, 'audit']" [queryParams]="{resource: record.id}">View audit history</a>
+          <a class="action" [routerLink]="['/salary-structure', company, 'audit']" [queryParams]="{resource: record.id}" i18n="@@salary-structure-view-audit-history">View audit history</a>
         }
       </div>
     </app-component-card>
@@ -87,7 +87,7 @@
             <div><dt class="font-semibold">Component type</dt><dd>{{ human(version.componentType) }}</dd></div>
             <div><dt class="font-semibold">Calculation</dt><dd>{{ human(version.calculationMethod) }}</dd></div>
             <div><dt class="font-semibold">Frequency</dt><dd>{{ human(version.frequency) }}</dd></div>
-            <div><dt class="font-semibold"><ng-container i18n="@@ui-5o3zh2">Currency</ng-container></dt><dd>{{ version.currency }}</dd></div>
+            <div><dt class="font-semibold" i18n="@@salary-structure-currency">Currency</dt><dd>{{ version.currency }}</dd></div>
             <div class="min-w-0"><dt class="font-semibold">Legal classification reference</dt><dd class="wrap-anywhere">{{ version.legalClassificationRef || '—' }}</dd></div>
             @if (version.calculationMethod === 'FORMULA') {
               <div><dt class="font-semibold">Formula</dt><dd>{{ version.calculationConfig['percentage'] }}% of base salary</dd></div>
@@ -115,7 +115,7 @@
                     }
                   </ul>
                   @if (item.status === 'DRAFT' && can('grades:manage')) {
-                    <button class="action" type="button" [disabled]="!!form()" (click)="step(gradeItem)">Add step</button>
+                    <button class="action" type="button" [disabled]="!!form()" (click)="step(gradeItem)" i18n="@@salary-structure-add-step">Add step</button>
                   }
                 </div>
               }
@@ -164,8 +164,8 @@
     <app-component-card [title]="title">
       <div class="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-800">
         <table class="w-full min-w-[38rem] text-start text-sm text-gray-700 dark:text-gray-300">
-          <thead class="table-heading"><tr><th scope="col">Code</th><th scope="col"><ng-container i18n="@@ui-4el6o6">Name</ng-container></th><th scope="col"><ng-container i18n="@@ui-3pd73">Status</ng-container></th>
-            <th scope="col">Version</th><th scope="col">Details</th><th scope="col"><span class="sr-only"><ng-container i18n="@@ui-1rx51qc">Actions</ng-container></span></th></tr></thead>
+          <thead class="table-heading"><tr><th scope="col" i18n="@@salary-structure-code">Code</th><th scope="col" i18n="@@salary-structure-name">Name</th><th scope="col" i18n="@@salary-structure-status">Status</th>
+            <th scope="col" i18n="@@salary-structure-version">Version</th><th scope="col" i18n="@@salary-structure-details">Details</th><th scope="col"><span class="sr-only" i18n="@@salary-structure-actions">Actions</span></th></tr></thead>
           <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
             @for (row of visible(view); track row.id) {
               <tr>
@@ -176,17 +176,17 @@
                     {{ human(version.componentType) }} · {{ human(version.calculationMethod) }} · {{ human(version.frequency) }}
                   } @else { {{ row.description || '—' }} }
                 </td>
-                <td class="table-cell"><a class="text-brand-700 underline dark:text-brand-300" [routerLink]="['/salary-structure', company, mode, row.id]"><ng-container i18n="@@ui-5dxh2m">View details</ng-container></a></td>
+                <td class="table-cell"><a class="text-brand-700 underline dark:text-brand-300" [routerLink]="['/salary-structure', company, mode, row.id]" i18n="@@salary-structure-view-details">View details</a></td>
               </tr>
-            } @empty { <tr><td colspan="6" class="table-cell">No records match the filters.</td></tr> }
+            } @empty { <tr><td colspan="6" class="table-cell" i18n="@@salary-structure-no-records">No records match the filters.</td></tr> }
           </tbody>
         </table>
       </div>
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <p class="text-sm text-gray-600 dark:text-gray-400">{{ view.total }} records · Page {{ page }}</p>
+        <p class="text-sm text-gray-600 dark:text-gray-400" i18n="@@salary-structure-records-page">{{ view.total }} records · Page {{ page }}</p>
         <div class="flex gap-2">
-          <button class="action" type="button" [disabled]="page <= 1" (click)="go(page - 1)"><ng-container i18n="@@ui-1t5jxvs">Previous</ng-container></button>
-          <button class="action" type="button" [disabled]="page * 20 >= view.total" (click)="go(page + 1)"><ng-container i18n="@@ui-1padbm0">Next</ng-container></button>
+          <button class="action" type="button" [disabled]="page <= 1" (click)="go(page - 1)" i18n="@@salary-structure-previous">Previous</button>
+          <button class="action" type="button" [disabled]="page * 20 >= view.total" (click)="go(page + 1)" i18n="@@salary-structure-next">Next</button>
         </div>
       </div>
     </app-component-card>

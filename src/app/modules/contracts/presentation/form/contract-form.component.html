@@ -109,9 +109,9 @@
             }
           }
           <div class="flex flex-wrap gap-2 border-t border-gray-200 pt-4 dark:border-gray-800">
-            @if (step() > 0) { <button class="action" type="button" (click)="previous()"><ng-container i18n="@@ui-1hzmxtu">Back</ng-container></button> }
+            @if (step() > 0) { <button class="action" type="button" (click)="previous()"><ng-container i18n="@@contracts-back">Back</ng-container></button> }
             @if (step() < steps.length - 1) {
-              <button class="action action-primary" type="submit"><ng-container i18n="@@ui-1bipuuc">Continue</ng-container></button>
+              <button class="action action-primary" type="submit"><ng-container i18n="@@contracts-continue">Continue</ng-container></button>
             } @else {
               <button class="action" type="submit">@if (saving()) { <ng-container i18n="@@contracts-saving">Saving…</ng-container> } @else { <ng-container i18n="@@contracts-save-draft">Save draft</ng-container> }</button>
               @if (context.permissions.includes('contracts.submit')) {

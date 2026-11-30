@@ -117,7 +117,7 @@ export class LeaveApi {
     const { startDate, endDate, action, actorId, resourceId } = filter;
     return this.http.get<Data<{ data: LeaveAuditEvent[]; nextCursor: number | null; throughSequence: number }>>(
       this.config.apiBaseUrl + '/audit/records', {
-        headers: { ...companyScope(company).headers, 'X-Audit-Purpose': purpose },
+        headers: { ...companyScope(company).headers, 'X-Audit-Purpose': 'utf8:' + encodeURIComponent(purpose) },
         params: { module: 'leave', limit: 30, ...(cursor == null ? {} : { cursor }),
           ...(throughSequence == null ? {} : { throughSequence }), ...(action ? { action } : {}), ...(actorId ? { actorId } : {}),
           ...(resourceId ? { resourceId } : {}),

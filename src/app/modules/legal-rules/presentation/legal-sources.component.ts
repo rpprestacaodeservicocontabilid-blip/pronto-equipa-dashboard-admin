@@ -49,11 +49,11 @@ export class LegalSourcesComponent {
     const sourceUrl = safeLegalLink(officialUrl.trim());
     const attachment = safeLegalLink(documentUrl?.trim());
     if (!reference.trim() || !title.trim() || !issuer.trim() || !publishedOn || !sourceUrl || (documentUrl?.trim() && !attachment)) {
-      this.error.set('Enter the reference, title, issuer, publication date and a valid official URL. Document links must use HTTP or HTTPS.');
+      this.error.set($localize`:@@legal-rules-enter-the-reference-title-issuer-publication-date-and-a-valid-official-url:Enter the reference, title, issuer, publication date and a valid official URL. Document links must use HTTP or HTTPS.`);
       return;
     }
     if (this.relationship && (!relatedReference?.trim() || relatedReference.trim() === reference.trim())) {
-      this.error.set('Enter a different related reference for the selected relationship.');
+      this.error.set($localize`:@@legal-rules-enter-a-different-related-reference-for-the-selected-relationship:Enter a different related reference for the selected relationship.`);
       return;
     }
     const body: SourceInput = {
@@ -65,7 +65,7 @@ export class LegalSourcesComponent {
     this.working.set(true);
     this.api.registerSource(body).pipe(takeUntilDestroyed(this.destroy), finalize(() => this.working.set(false))).subscribe({
       next: source => {
-        this.notice.set(source.reference + ' registered.');
+        this.notice.set($localize`:@@legal-rules-registered:${source.reference}:INTERPOLATION: registered.`);
         this.open.set(false);
         this.draft = { ...blankSource };
         this.relationship = '';

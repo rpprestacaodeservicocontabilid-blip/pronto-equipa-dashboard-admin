@@ -50,7 +50,7 @@
       } @else {
         <button class="action action-primary" type="submit" [disabled]="actionForm.invalid || busy()">@if (busy()) { <ng-container i18n="@@contracts-saving">Saving…</ng-container> } @else { {{ details[action].label }} }</button>
       }
-      <button class="action" type="button" (click)="dismissed.emit()"><ng-container i18n="@@ui-1hzmxtu">Back</ng-container></button>
+        <button class="action" type="button" (click)="dismissed.emit()"><ng-container i18n="@@contracts-back">Back</ng-container></button>
     </div>
   </fieldset>
 </form>

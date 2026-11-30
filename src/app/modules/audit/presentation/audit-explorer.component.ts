@@ -26,6 +26,18 @@ const luandaDate = (time: number) => new Date(time + 3600000).toISOString().slic
   styleUrl: './audit.css',
 })
 export class AuditExplorerComponent implements OnInit {
+  protected viewRecord(sequence: number | string): string {
+    return $localize`:@@audit-view-record:View record ${sequence}:SEQUENCE:`;
+  }
+
+  protected eventsOn(date: string): string {
+    return $localize`:@@audit-events-on:Events on ${date}:DATE:`;
+  }
+
+  protected recordTitle(sequence: number | string, eventType: string): string {
+    return $localize`:@@audit-record-title:Record #${sequence}:SEQUENCE: · ${eventType}:EVENT:`;
+  }
+
   private readonly api = inject(AuditApi);
   private readonly route = inject(ActivatedRoute);
   private readonly auth = inject(AuthService);
@@ -53,8 +65,8 @@ export class AuditExplorerComponent implements OnInit {
   protected readonly categoryCounts = computed(() => Object.entries(this.dashboard()?.categories ?? {}).sort((a, b) => b[1] - a[1]));
   protected readonly peakDaily = computed(() => Math.max(1, ...(this.dashboard()?.daily ?? []).map(day => day.events)));
   protected readonly recordMetrics = [
-    ['events', 'Visible events'], ['critical', 'Critical events'], ['denied', 'Denied actions'],
-    ['failures', 'Failed actions'], ['withoutCorrelation', 'Without correlation'],
+    ['events', $localize`:@@audit-visible-events:Visible events`], ['critical', $localize`:@@audit-critical-events:Critical events`], ['denied', $localize`:@@audit-denied-actions:Denied actions`],
+    ['failures', $localize`:@@audit-failed-actions:Failed actions`], ['withoutCorrelation', $localize`:@@audit-without-correlation:Without correlation`],
   ] as const;
   protected companyId: number | null = null;
   protected filters: AuditFilters = {};
@@ -114,7 +126,7 @@ export class AuditExplorerComponent implements OnInit {
     if (!context || !this.canSearch) return;
     this.clear();
     if (this.fromDate && this.toDate && this.fromDate > this.toDate) {
-      this.error.set('Choose an end date on or after the start date.');
+      this.error.set($localize`:@@audit-choose-an-end-date-on-or-after-the-start-date:Choose an end date on or after the start date.`);
       return;
     }
     const from = this.fromDate ? new Date(this.fromDate + 'T00:00:00.000+01:00').toISOString() : undefined;

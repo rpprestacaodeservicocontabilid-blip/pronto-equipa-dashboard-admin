@@ -13,7 +13,7 @@
           @case ('choice') {
             <label class="aud-label">{{ field.label }}
               <select class="aud-control" [name]="field.name" [required]="!!field.required" [(ngModel)]="values[field.name]">
-                <option [ngValue]="null">{{ field.required ? 'Choose an option' : 'Any' }}</option>
+                <option [ngValue]="null">{{ field.required ? localized['audit-choose-an-option'] : localized['audit-any'] }}</option>
                 @for (option of field.options; track option) { <option [ngValue]="option">{{ label(option) }}</option> }
               </select>
             </label>
@@ -42,8 +42,8 @@
       }
     </div>
     <div class="flex flex-wrap gap-2">
-      <button type="submit" class="aud-button" [disabled]="busy">{{ busy ? 'Submitting…' : command.title }}</button>
-      <button type="button" class="aud-secondary" [disabled]="busy" (click)="closed.emit()"><ng-container i18n="@@ui-ew9em3">Cancel</ng-container></button>
+      <button type="submit" class="aud-button" [disabled]="busy">{{ busy ? localized['audit-submitting'] : command.title }}</button>
+      <button type="button" class="aud-secondary" [disabled]="busy" (click)="closed.emit()"><ng-container i18n="@@audit-cancel">Cancel</ng-container></button>
     </div>
   </form>
 </app-component-card>

@@ -31,6 +31,9 @@ export class PayrollEvidenceComponent {
   protected readonly date = payrollDate;
   protected readonly label = payrollLabel;
   protected readonly money = payrollMoney;
+  protected readonly approvalTitle = $localize`:@@payroll-approval-decisions:Approval decisions`;
+  protected readonly historyTitle = $localize`:@@payroll-approval-history:Payroll approval history`;
+  protected readonly distinctApprovalsRequiredLabel = $localize`:@@payroll-distinct-approvals-required:distinct approvals required`;
   protected readonly data = payrollQuery(computed(() => ({
     context: this.context(), id: this.run().id, version: this.run().version,
     tab: this.tab(), revision: this.revision(), retries: this.retries(),

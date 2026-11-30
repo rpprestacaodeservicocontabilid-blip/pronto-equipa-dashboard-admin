@@ -1,21 +1,22 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, DestroyRef, Input, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule, NgForm } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { defer, switchMap } from 'rxjs';
-import { apiErrorMessage } from '../../../core/api/api-error';
+import { attendanceErrorMessage, attendanceImportError } from './attendance-error';
 import { CompanyWorkspace } from '../../../core/api/company-workspace-api';
 import { ComponentCardComponent } from '../../../shared/components/common/component-card/component-card.component';
 import { downloadCsv } from '../domain/attendance-format';
 import { IMPORT_FIELDS, ImportMapping, ImportPreview, ImportSheet, defaultMapping, importBatchKey, previewImport, readCsv } from '../domain/attendance-import';
-import { AuditEvent, Employee, ImportResult, label } from '../domain/attendance.models';
+import { attendanceAuditLabel, attendanceLabel as label } from './attendance-labels';
+import { AuditEvent, Employee, ImportResult } from '../domain/attendance.models';
 import { AttendanceApi, PolicyInput } from '../infrastructure/attendance-api.service';
 
 @Component({
   selector: 'app-attendance-operations',
   standalone: true,
-  imports: [FormsModule, DatePipe, RouterLink, ComponentCardComponent],
+  imports: [FormsModule, DatePipe, DecimalPipe, RouterLink, ComponentCardComponent],
   templateUrl: './attendance-operations.component.html',
 })
 export class AttendanceOperationsComponent implements OnInit {
@@ -35,6 +36,25 @@ export class AttendanceOperationsComponent implements OnInit {
   protected readonly imported = signal<ImportResult | null>(null);
   protected readonly employees = signal<Employee[]>([]);
   protected readonly label = label;
+  protected readonly auditLabel = attendanceAuditLabel;
+  protected readonly importError = attendanceImportError;
+  protected readonly copy = {
+    selectAColumn: $localize`:@@attendance-select-a-column:Select a column`,
+    skipThisField: $localize`:@@attendance-skip-this-field:Skip this field`,
+    importing: $localize`:@@attendance-importing:Importing…`,
+    importValidatedRecords: $localize`:@@attendance-import-validated-records:Import validated records`,
+    publishing: $localize`:@@attendance-publishing:Publishing…`,
+    publishPolicy: $localize`:@@attendance-publish-policy:Publish policy`,
+  };
+
+  protected fieldTitle(field: typeof IMPORT_FIELDS[number]): string {
+    return field.required ? field.title : $localize`:@@attendance-field-optional:${field.title}:FIELD: (optional)`;
+  }
+
+  protected columnTitle(column: string, number: number): string {
+    const name = column || $localize`:@@attendance-unnamed-column:Unnamed column`;
+    return $localize`:@@attendance-column-number:${name}:NAME: (${number}:NUMBER:)`;
+  }
   protected mapping: ImportMapping = defaultMapping([]);
   protected purpose = '';
   protected auditAction = '';
@@ -70,15 +90,15 @@ export class AttendanceOperationsComponent implements OnInit {
     this.imported.set(null);
     if (!file) return;
     try {
-      if (!file.name.toLowerCase().endsWith('.csv')) throw new Error('Select a CSV file.');
-      if (file.size > 10_000_000) throw new Error('The CSV file must be 10 MB or smaller.');
+      if (!file.name.toLowerCase().endsWith('.csv')) throw new Error($localize`:@@attendance-select-a-csv-file:Select a CSV file.`);
+      if (file.size > 10_000_000) throw new Error($localize`:@@attendance-the-csv-file-must-be-10-mb-or-smaller:The CSV file must be 10 MB or smaller.`);
       const content = await file.text();
       if (version !== this.fileVersion || this.destroy.destroyed) return;
       const sheet = readCsv(content);
       this.mapping = defaultMapping(sheet.columns);
       this.sheet.set(sheet);
     } catch (error) {
-      if (version === this.fileVersion && !this.destroy.destroyed) this.error.set(apiErrorMessage(error));
+      if (version === this.fileVersion && !this.destroy.destroyed) this.error.set(attendanceErrorMessage(error));
     }
   }
 
@@ -91,7 +111,7 @@ export class AttendanceOperationsComponent implements OnInit {
     try {
       this.preview.set(previewImport(sheet, this.mapping, this.employees()));
     } catch (error) {
-      this.error.set(apiErrorMessage(error));
+      this.error.set(attendanceErrorMessage(error));
     }
   }
 
@@ -111,10 +131,10 @@ export class AttendanceOperationsComponent implements OnInit {
 
   protected exportImport(result: ImportResult) {
     downloadCsv('attendance-import-' + result.batch.id + '.csv', [
-      ['Batch ID', 'Batch status', 'Submitted', 'Imported', 'Errors'],
-      [result.batch.id, result.batch.status, result.batch.data.totalRows, result.batch.data.importedRows, result.batch.data.errorRows],
-      [], ['Batch row', 'Status', 'Punch ID', 'Error'],
-      ...result.items.map(item => [item.data.row, item.status, item.data.punchId, item.data.error]),
+      [$localize`:@@attendance-batch-id:Batch ID`, $localize`:@@attendance-batch-status:Batch status`, $localize`:@@attendance-submitted:Submitted`, $localize`:@@attendance-imported:Imported`, $localize`:@@attendance-errors:Errors`],
+      [result.batch.id, label(result.batch.status), result.batch.data.totalRows, result.batch.data.importedRows, result.batch.data.errorRows],
+      [], [$localize`:@@attendance-batch-row:Batch row`, $localize`:@@attendance-status:Status`, $localize`:@@attendance-punch-id:Punch ID`, $localize`:@@attendance-error:Error`],
+      ...result.items.map(item => [item.data.row, label(item.status), item.data.punchId, item.data.error ? attendanceImportError(item.data.error) : '']),
     ]);
   }
 
@@ -123,7 +143,7 @@ export class AttendanceOperationsComponent implements OnInit {
     const { lateToleranceMinutes, earlyDepartureToleranceMinutes } = this.policy;
     if (lateToleranceMinutes == null || earlyDepartureToleranceMinutes == null ||
       ![lateToleranceMinutes, earlyDepartureToleranceMinutes].every(value => Number.isInteger(value) && value >= 0 && value <= 1440)) {
-      this.error.set('Enter whole-minute tolerances between 0 and 1440.');
+      this.error.set($localize`:@@attendance-enter-whole-minute-tolerances-between-0-and-1440:Enter whole-minute tolerances between 0 and 1440.`);
       return;
     }
     this.busy.set(true);
@@ -131,7 +151,7 @@ export class AttendanceOperationsComponent implements OnInit {
     this.notice.set('');
     const policy: PolicyInput = { ...this.policy, lateToleranceMinutes, earlyDepartureToleranceMinutes };
     this.api.savePolicy(this.company, policy).pipe(takeUntilDestroyed(this.destroy)).subscribe({
-      next: result => { this.notice.set('Policy version ' + result.version + ' saved.'); this.busy.set(false); },
+      next: result => { this.notice.set($localize`:@@attendance-policy-saved:Policy version ${result.version}:VERSION: saved.`); this.busy.set(false); },
       error: error => this.fail(error),
     });
   }
@@ -164,7 +184,7 @@ export class AttendanceOperationsComponent implements OnInit {
   }
 
   private fail(error: unknown) {
-    this.error.set(apiErrorMessage(error));
+    this.error.set(attendanceErrorMessage(error));
     this.busy.set(false);
   }
 }

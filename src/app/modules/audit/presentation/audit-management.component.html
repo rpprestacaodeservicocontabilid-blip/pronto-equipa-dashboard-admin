@@ -6,8 +6,8 @@
     @if (newCommand && can(newCommand.grant)) {
       <button type="button" class="aud-button" [disabled]="writing() || loading()" (click)="open(newCommand)">{{ newCommand.title }}</button>
     }
-    @if (section.path === 'exports' && canFindRecords()) { <a class="aud-secondary" routerLink="/audit/records">Find records to export</a> }
-    <button type="button" class="aud-secondary ms-auto" [disabled]="writing() || loading()" (click)="load()"><ng-container i18n="@@ui-28r6qc">Refresh</ng-container></button>
+    @if (section.path === 'exports' && canFindRecords()) { <a class="aud-secondary" routerLink="/audit/records"><ng-container i18n="@@audit-find-records-to-export">Find records to export</ng-container></a> }
+    <button type="button" class="aud-secondary ms-auto" [disabled]="writing() || loading()" (click)="load()"><ng-container i18n="@@audit-refresh">Refresh</ng-container></button>
   </div>
 }
 
@@ -22,11 +22,11 @@
 }
 
 @if (selected(); as row) {
-  <app-component-card title="Record details" class="mb-5">
+  <app-component-card title="Record details" i18n-title="@@audit-record-details" class="mb-5">
     <div class="mb-4 flex flex-wrap items-center gap-2">
       <span class="aud-badge" [attr.data-state]="row.status">{{ label(row.status) }}</span>
       <span class="aud-muted break-all">{{ row.id }}</span>
-      <button type="button" class="aud-secondary ms-auto" [disabled]="writing()" (click)="close()">Close details</button>
+      <button type="button" class="aud-secondary ms-auto" [disabled]="writing()" (click)="close()"><ng-container i18n="@@audit-close-details">Close details</ng-container></button>
     </div>
     <dl class="grid gap-3 sm:grid-cols-2">
       @for (item of currentDetails(); track item.key) {
@@ -41,7 +41,7 @@
           <button type="button" class="aud-secondary" [disabled]="writing() || loading()" (click)="open(action)">{{ action.title }}</button>
         }
         @if (canDownload(row)) {
-          <button type="button" class="aud-button" [disabled]="writing()" (click)="download(row)">Download signed JSON</button>
+          <button type="button" class="aud-button" [disabled]="writing()" (click)="download(row)"><ng-container i18n="@@audit-download-signed-json">Download signed JSON</ng-container></button>
         }
       </div>
     }
@@ -49,7 +49,7 @@
 }
 
 @if (loading()) {
-  <p class="aud-muted py-5" role="status">Loading audit data…</p>
+  <p class="aud-muted py-5" role="status"><ng-container i18n="@@audit-loading-audit-data">Loading audit data…</ng-container></p>
 } @else if (metrics(); as result) {
   <div class="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
     @for (metric of exposedMetrics; track metric[0]) {
@@ -59,10 +59,10 @@
       </article>
     }
   </div>
-  <app-component-card title="Operational status">
+  <app-component-card title="Operational status" i18n-title="@@audit-operational-status">
     <dl class="space-y-3 text-sm text-gray-800 dark:text-gray-200">
-      <div><dt class="aud-muted">Last signed checkpoint</dt><dd>{{ (result.lastCheckpointAt | date:'medium':'+0100') || '—' }}</dd></div>
-      <div><dt class="aud-muted">Storage usage</dt><dd><pre class="aud-data mt-1">{{ result.storage | json }}</pre></dd></div>
+      <div><dt class="aud-muted"><ng-container i18n="@@audit-last-signed-checkpoint">Last signed checkpoint</ng-container></dt><dd>{{ (result.lastCheckpointAt | date:'medium':'+0100') || '—' }}</dd></div>
+      <div><dt class="aud-muted"><ng-container i18n="@@audit-storage-usage">Storage usage</ng-container></dt><dd><pre class="aud-data mt-1">{{ result.storage | json }}</pre></dd></div>
     </dl>
   </app-component-card>
 } @else if (page(); as result) {
@@ -71,9 +71,9 @@
       <table class="aud-table">
         <caption class="sr-only">{{ section.title }}</caption>
         <thead><tr>
-          <th scope="col">Reference</th><th scope="col"><ng-container i18n="@@ui-3pd73">Status</ng-container></th>
+          <th scope="col"><ng-container i18n="@@audit-reference">Reference</ng-container></th><th scope="col"><ng-container i18n="@@audit-status">Status</ng-container></th>
           @for (column of section.columns; track column.key) { <th scope="col">{{ column.label }}</th> }
-          <th scope="col">Created (Luanda)</th><th scope="col">Details</th>
+          <th scope="col"><ng-container i18n="@@audit-created-luanda">Created (Luanda)</ng-container></th><th scope="col"><ng-container i18n="@@audit-details">Details</ng-container></th>
         </tr></thead>
         <tbody>
           @for (row of result.items; track row.id) {
@@ -82,18 +82,18 @@
               <td><span class="aud-badge" [attr.data-state]="row.status">{{ label(row.status) }}</span></td>
               @for (column of section.columns; track column.key) { <td class="break-all">{{ value(row, column.key) }}</td> }
               <td class="whitespace-nowrap">{{ row.createdAt | date:'medium':'+0100' }}</td>
-              <td><button type="button" class="aud-secondary" [disabled]="writing()" [attr.aria-label]="'View ' + row.id" (click)="show(row)">View</button></td>
+              <td><button type="button" class="aud-secondary" [disabled]="writing()" [attr.aria-label]="viewItem(row.id)" (click)="show(row)"><ng-container i18n="@@audit-view">View</ng-container></button></td>
             </tr>
-          } @empty { <tr><td [attr.colspan]="(section.columns?.length ?? 0) + 4">No records found.</td></tr> }
+          } @empty { <tr><td [attr.colspan]="(section.columns?.length ?? 0) + 4"><ng-container i18n="@@audit-no-records-found">No records found.</ng-container></td></tr> }
         </tbody>
       </table>
     </div>
     @if (result.total > pageSize) {
       <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
-        <p class="aud-muted">{{ result.total | number }} records · Page {{ offset() / pageSize + 1 }}</p>
+        <p class="aud-muted"><ng-container i18n="@@audit-interpolation-records-page-interpolation-1">{{ result.total | number }} records · Page {{ offset() / pageSize + 1 }}</ng-container></p>
         <div class="flex gap-2">
-          <button type="button" class="aud-secondary" [disabled]="offset() === 0 || writing()" (click)="load(offset() - pageSize)"><ng-container i18n="@@ui-1t5jxvs">Previous</ng-container></button>
-          <button type="button" class="aud-secondary" [disabled]="offset() + pageSize >= result.total || writing()" (click)="load(offset() + pageSize)"><ng-container i18n="@@ui-1padbm0">Next</ng-container></button>
+          <button type="button" class="aud-secondary" [disabled]="offset() === 0 || writing()" (click)="load(offset() - pageSize)"><ng-container i18n="@@audit-previous">Previous</ng-container></button>
+          <button type="button" class="aud-secondary" [disabled]="offset() + pageSize >= result.total || writing()" (click)="load(offset() + pageSize)"><ng-container i18n="@@audit-next">Next</ng-container></button>
         </div>
       </div>
     }

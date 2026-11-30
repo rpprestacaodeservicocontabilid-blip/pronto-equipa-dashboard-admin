@@ -22,12 +22,13 @@ export interface LoanActionRequest {
 export interface LoanActionResult { message: string; renegotiation?: Renegotiation }
 
 const TITLES: Record<LoanActionRequest['action'], string> = {
-  submit: 'Submit for approval', cancel: 'Cancel application', approve: 'Approve application', reject: 'Reject application',
-  'request-disbursement': 'Request disbursement', 'confirm-disbursement': 'Confirm disbursement',
-  repayment: 'Record confirmed repayment', reverse: 'Reverse repayment',
-  'request-deduction': 'Request payroll deduction', 'confirm-deduction': 'Reconcile payroll deduction',
-  renegotiate: 'Request renegotiation', 'decide-renegotiation': 'Record renegotiation decision',
-  suspend: 'Suspend collection', resume: 'Resume collection', settle: 'Settle loan',
+  submit: $localize`:@@loans-submit-for-approval:Submit for approval`, cancel: $localize`:@@loans-cancel-application:Cancel application`,
+  approve: $localize`:@@loans-approve-application:Approve application`, reject: $localize`:@@loans-reject-application:Reject application`,
+  'request-disbursement': $localize`:@@loans-request-disbursement:Request disbursement`, 'confirm-disbursement': $localize`:@@loans-confirm-disbursement:Confirm disbursement`,
+  repayment: $localize`:@@loans-record-confirmed-repayment:Record confirmed repayment`, reverse: $localize`:@@loans-reverse-repayment:Reverse repayment`,
+  'request-deduction': $localize`:@@loans-request-payroll-deduction:Request payroll deduction`, 'confirm-deduction': $localize`:@@loans-reconcile-payroll-deduction:Reconcile payroll deduction`,
+  renegotiate: $localize`:@@loans-request-renegotiation:Request renegotiation`, 'decide-renegotiation': $localize`:@@loans-record-renegotiation-decision:Record renegotiation decision`,
+  suspend: $localize`:@@loans-suspend-collection:Suspend collection`, resume: $localize`:@@loans-resume-collection:Resume collection`, settle: $localize`:@@loans-settle-loan:Settle loan`,
 };
 
 @Component({
@@ -71,7 +72,7 @@ export class LoanActionComponent implements OnInit {
           const action = this.request.action;
           this.busy.set(false);
           this.saved.emit({
-            message: TITLES[action] + ' · completed.',
+            message: TITLES[action] + ' · ' + $localize`:@@loans-completed:completed.`,
             renegotiation: action === 'renegotiate' || action === 'decide-renegotiation' ? value as Renegotiation : undefined,
           });
         },
@@ -87,13 +88,13 @@ export class LoanActionComponent implements OnInit {
     const reason = this.reason.trim();
     const company = this.company;
     const requiredRef = () => {
-      if (!ref) throw new Error('Enter the corresponding financial reference.');
+      if (!ref) throw new Error($localize`:@@loans-enter-the-corresponding-financial-reference:Enter the corresponding financial reference.`);
       return ref;
     };
     const boundedAmount = () => {
       const value = amount(this.financialAmount);
       const limit = cents(maximum);
-      if (limit !== null && cents(value)! > limit) throw new Error('Amount exceeds the displayed limit.');
+      if (limit !== null && cents(value)! > limit) throw new Error($localize`:@@loans-amount-exceeds-the-displayed-limit:Amount exceeds the displayed limit.`);
       return value;
     };
     switch (action) {
@@ -102,7 +103,7 @@ export class LoanActionComponent implements OnInit {
         return this.api.applicationAction(company, id, action);
       case 'approve':
       case 'reject':
-        if (action === 'reject' && !reason) throw new Error('Enter a reason for rejection.');
+        if (action === 'reject' && !reason) throw new Error($localize`:@@loans-enter-a-reason-for-rejection:Enter a reason for rejection.`);
         return this.api.decideApplication(company, id, action === 'approve' ? 'APPROVED' : 'REJECTED', reason || undefined);
       case 'request-disbursement':
         return this.api.requestDisbursement(company, id, 'web-disbursement:' + id + (itemId ? ':' + itemId : ''), ref || undefined);
@@ -124,10 +125,10 @@ export class LoanActionComponent implements OnInit {
       }
       case 'renegotiate':
         if (!reason || !validDate(this.terms.firstDueDate) || !Number.isInteger(this.terms.installmentCount) ||
-          this.terms.installmentCount < 1 || this.terms.installmentCount > 120) throw new Error('Enter the reason, first due date and a valid installment count.');
+          this.terms.installmentCount < 1 || this.terms.installmentCount > 120) throw new Error($localize`:@@loans-enter-the-reason-first-due-date-and-a-valid-installment-count:Enter the reason, first due date and a valid installment count.`);
         return this.api.requestRenegotiation(company, id, { ...this.terms, reason });
       case 'decide-renegotiation':
-        if (!UUID.test(ref) || !this.decision) throw new Error('Enter the renegotiation ID and select a decision.');
+        if (!UUID.test(ref) || !this.decision) throw new Error($localize`:@@loans-enter-the-renegotiation-id-and-select-a-decision:Enter the renegotiation ID and select a decision.`);
         return this.api.decideRenegotiation(company, ref, this.decision);
       case 'suspend':
       case 'resume':

@@ -76,7 +76,7 @@
           </table>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <p class="text-sm text-gray-600 dark:text-gray-400"><ng-container i18n="@@organization-allocation-page">{{ page.pagination.total }} records · Page {{ page.pagination.page }} of {{ page.pagination.totalPages || 1 }}</ng-container></p>
+          <p class="text-sm text-gray-600 dark:text-gray-400"><ng-container i18n="@@organization-allocation-page">{{ page.pagination.total | number }} records · Page {{ page.pagination.page | number }} of {{ (page.pagination.totalPages || 1) | number }}</ng-container></p>
           <div class="flex gap-2">
             <button type="button" class="action" [disabled]="page.pagination.page <= 1" (click)="load(page.pagination.page - 1)"><ng-container i18n="@@organization-previous">Previous</ng-container></button>
             <button type="button" class="action" [disabled]="page.pagination.page >= page.pagination.totalPages" (click)="load(page.pagination.page + 1)"><ng-container i18n="@@organization-next">Next</ng-container></button>

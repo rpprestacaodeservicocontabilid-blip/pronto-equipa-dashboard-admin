@@ -16,25 +16,25 @@ import { PayrollEvidenceComponent } from './payroll-evidence.component';
 import { payrollQuery } from './payroll-ui';
 
 const TABS: { id: PayrollTab; title: string; grants?: string[] }[] = [
-  { id: 'summary', title: 'Totals' },
-  { id: 'issues', title: 'Issues' },
-  { id: 'results', title: 'Employee results', grants: [SENSITIVE_RESULTS] },
-  { id: 'approvals', title: $localize`:@@ui-1m405m7:Approvals` },
-  { id: 'closing', title: 'Closing' },
-  { id: 'payments', title: $localize`:@@ui-jbt9om:Payments`, grants: [PAYMENTS_PREPARE, PAYMENTS_READ] },
-  { id: 'history', title: $localize`:@@ui-yugfpb:History`, grants: [HISTORY_READ] },
+  { id: 'summary', title: $localize`:@@payroll-tab-totals:Totals` },
+  { id: 'issues', title: $localize`:@@payroll-tab-issues:Issues` },
+  { id: 'results', title: $localize`:@@payroll-tab-employee-results:Employee results`, grants: [SENSITIVE_RESULTS] },
+  { id: 'approvals', title: $localize`:@@payroll-approvals:Approvals` },
+  { id: 'closing', title: $localize`:@@payroll-tab-closing:Closing` },
+  { id: 'payments', title: $localize`:@@payroll-payments:Payments`, grants: [PAYMENTS_PREPARE, PAYMENTS_READ] },
+  { id: 'history', title: $localize`:@@payroll-history:History`, grants: [HISTORY_READ] },
 ];
 
 const MESSAGES: Partial<Record<RunAction, string>> = {
-  validate: 'Pre-validation queued.',
-  process: 'Payroll calculations queued.',
-  'retry-failed': 'Failed calculations queued for retry.',
-  submit: 'Run submitted for approval.',
-  approve: 'Approval recorded.',
-  reject: 'Run rejected.',
-  close: 'Payroll run closed.',
-  cancel: 'Run cancelled.',
-  'payment-instructions': 'Payment instructions prepared.',
+  validate: $localize`:@@payroll-notice-validation-queued:Pre-validation queued.`,
+  process: $localize`:@@payroll-notice-processing-queued:Payroll calculations queued.`,
+  'retry-failed': $localize`:@@payroll-notice-retry-queued:Failed calculations queued for retry.`,
+  submit: $localize`:@@payroll-notice-submitted:Run submitted for approval.`,
+  approve: $localize`:@@payroll-notice-approved:Approval recorded.`,
+  reject: $localize`:@@payroll-notice-rejected:Run rejected.`,
+  close: $localize`:@@payroll-notice-closed:Payroll run closed.`,
+  cancel: $localize`:@@payroll-notice-cancelled:Run cancelled.`,
+  'payment-instructions': $localize`:@@payroll-notice-payments-prepared:Payment instructions prepared.`,
 };
 
 @Component({
@@ -63,6 +63,11 @@ export class PayrollRunComponent {
   protected readonly evidenceRevision = signal(0);
   protected readonly date = payrollDate;
   protected readonly label = payrollLabel;
+  protected readonly refreshingLabel = $localize`:@@payroll-refreshing:Refreshing…`;
+  protected readonly refreshRunLabel = $localize`:@@payroll-refresh-run:Refresh run`;
+  protected runTitle(type: keyof typeof RUN_TITLES) {
+    return $localize`:@@payroll-run-title:${RUN_TITLES[type]}:TYPE: payroll run`;
+  }
   protected readonly titles = RUN_TITLES;
   protected reason = '';
 
@@ -169,7 +174,7 @@ export class PayrollRunComponent {
     ).subscribe({
       next: () => {
         if (action.id === 'validate') this.validationVersion.set(run.version + 1);
-        this.notice.set(MESSAGES[action.id] ?? 'Payroll run updated.');
+        this.notice.set(MESSAGES[action.id] ?? $localize`:@@payroll-notice-run-updated:Payroll run updated.`);
         this.confirmation.set(null);
         if (action.id === 'payment-instructions') this.tab.set('payments');
         this.refreshProgress();

@@ -18,10 +18,10 @@ export const SUPPORT_ROUTES: Routes = [
     const grants = inject(AuthService).claims()?.permissions ?? [];
     return SUPPORT_SECTIONS.find(section => grants.includes(supportGrant(section.permission)))?.path ?? 'overview';
   } },
-  { path: 'tickets/:id', title: 'Ticket details · Support | PRONTOEQUIPAS', canActivate: [sectionAccess('tickets:read-team')],
+  { path: 'tickets/:id', title: $localize`:@@support-ticket-details:Ticket details` + ' · ' + $localize`:@@support-support:Support` + ' | PRONTOEQUIPAS', canActivate: [sectionAccess('tickets:read-team')],
     loadComponent: () => import('./presentation/support-ticket.component').then(module => module.SupportTicketComponent) },
   ...SUPPORT_SECTIONS.map((section): Route => ({
-    path: section.path, title: section.title + ' · Support | PRONTOEQUIPAS', data: { section },
+    path: section.path, title: section.title + ' · ' + $localize`:@@support-support:Support` + ' | PRONTOEQUIPAS', data: { section },
     canActivate: [sectionAccess(section.permission)],
     loadComponent: () => import('./presentation/support-section.component').then(module => module.SupportSectionComponent),
   })),

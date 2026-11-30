@@ -16,11 +16,11 @@ const editor = () => import('./presentation/legal-version.component').then(modul
 
 export const LEGAL_RULES_ROUTES: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'overview' },
-  { path: 'rule-sets/new', loadComponent: editor, title: 'New rule set | Legal rules' },
-  { path: 'rule-sets/:id', loadComponent: editor, title: 'Rule set version | Legal rules' },
+  { path: 'rule-sets/new', loadComponent: editor, title: $localize`:@@legal-rules-new-rule-set-legal-rules:New rule set | Legal rules` },
+  { path: 'rule-sets/:id', loadComponent: editor, title: $localize`:@@legal-rules-rule-set-version-legal-rules:Rule set version | Legal rules` },
   ...LEGAL_SECTIONS.map(section => ({
     path: section.path,
-    title: section.title + ' | Legal rules',
+    title: $localize`:@@legal-rules-legal-rules:${section.title}:INTERPOLATION: | Legal rules`,
     canActivate: [(_route: ActivatedRouteSnapshot, state: RouterStateSnapshot) => canOpenLegalSection(section, inject(AuthService).claims()?.permissions ?? [])
       || accessDeniedRoute(inject(Router), 'legal-rules', state.url)],
     loadComponent: workspace,

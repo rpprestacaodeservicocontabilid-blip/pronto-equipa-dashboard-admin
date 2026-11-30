@@ -3,63 +3,63 @@
   <form #form="ngForm" (ngSubmit)="save(form)" class="space-y-4">
     <fieldset [disabled]="busy()" class="grid gap-4 sm:grid-cols-2">
       @if (action === 'punch' || action === 'calculate') {
-        <label class="field"><ng-container i18n="@@ui-1fak8xt">Employee</ng-container>
+        <label class="field"><ng-container i18n="@@attendance-employee">Employee</ng-container>
           @if (employees.length) {
             <select class="control" name="employeeId" [ngModel]="request.employeeId ?? ''" required>
-              <option value="">Select an employee</option>
+              <option value="" i18n="@@attendance-select-an-employee">Select an employee</option>
               @for (employee of employees; track employee.id) {
                 <option [value]="employee.id">{{ employee.firstName }} {{ employee.lastName }} · {{ employee.employeeNumber }}</option>
               }
             </select>
           } @else {
-            <input class="control" name="employeeId" [ngModel]="request.employeeId ?? ''" [pattern]="uuidPattern" required placeholder="Employee ID" />
+            <input class="control" name="employeeId" [ngModel]="request.employeeId ?? ''" [pattern]="uuidPattern" required i18n-placeholder="@@attendance-employee-id" placeholder="Employee ID" />
           }
         </label>
-        <label class="field">{{ action === 'punch' ? 'Work date (optional)' : 'Work date' }}
+        <label class="field">{{ action === 'punch' ? copy.workDateOptional : copy.workDate }}
           <input type="date" class="control" name="workDate" [ngModel]="request.date ?? (action === 'calculate' ? today : '')" [required]="action === 'calculate'" />
         </label>
       }
       @if (action === 'punch' || action === 'correct' || action === 'rectify') {
-        <label class="field">{{ action === 'punch' ? 'Punch type' : 'Proposed punch type' }}
+        <label class="field">{{ action === 'punch' ? copy.punchType : copy.proposedPunchType }}
           <select class="control" name="punchType" [ngModel]="''" [required]="action === 'punch'">
-            <option value="">{{ action === 'punch' ? 'Select a type' : 'Keep original type' }}</option>
+            <option value="">{{ action === 'punch' ? copy.selectAType : copy.keepOriginalType }}</option>
             @for (type of types; track type[0]) { <option [value]="type[0]">{{ type[1] }}</option> }
           </select>
         </label>
-        <label class="field">{{ action === 'punch' ? 'Punch time' : 'Proposed time' }} (your local time)
+        <label class="field">{{ action === 'punch' ? copy.punchTimeYourLocalTime : copy.proposedTimeYourLocalTime }}
           <input type="datetime-local" class="control" name="occurredAt" step="1" ngModel [required]="action === 'punch'" />
         </label>
       }
       @if (action === 'rectify' || (!request.id && (action === 'correct' || action === 'justify'))) {
-        <label class="field">{{ action === 'justify' ? 'Occurrence ID' : 'Original time record ID' }}
+        <label class="field">{{ action === 'justify' ? copy.occurrenceId : copy.originalTimeRecordId }}
           <input class="control" name="recordId" ngModel [pattern]="uuidPattern" required />
         </label>
       }
       @if (action === 'justify') {
-        <label class="field">Evidence reference (optional)
-          <input class="control" name="evidence" ngModel maxlength="1000" placeholder="Document reference or HTTPS link" />
+        <label class="field"><ng-container i18n="@@attendance-evidence-reference-optional">Evidence reference (optional)</ng-container>
+          <input class="control" name="evidence" ngModel maxlength="1000" i18n-placeholder="@@attendance-document-reference-or-https-link" placeholder="Document reference or HTTPS link" />
         </label>
       }
       @if (action === 'justify' || action === 'correct' || action === 'rectify' || action === 'approve' || action === 'reject' || action === 'return') {
-        <label class="field sm:col-span-2">Reason {{ action === 'approve' ? '(optional)' : '' }}
+        <label class="field sm:col-span-2">{{ action === 'approve' ? copy.reasonOptional : copy.reason }}
           <textarea class="control" rows="3" name="reason" ngModel maxlength="2000" [required]="action !== 'approve'"></textarea>
         </label>
       }
       @if (action === 'period') {
-        <label class="field"><ng-container i18n="@@ui-16seyg1">Start date</ng-container><input type="date" class="control" name="startDate" ngModel required /></label>
-        <label class="field"><ng-container i18n="@@ui-ivkp8q">End date</ng-container><input type="date" class="control" name="endDate" ngModel required /></label>
+        <label class="field"><ng-container i18n="@@attendance-start-date">Start date</ng-container><input type="date" class="control" name="startDate" ngModel required /></label>
+        <label class="field"><ng-container i18n="@@attendance-end-date">End date</ng-container><input type="date" class="control" name="endDate" ngModel required /></label>
       }
       @if (action === 'close') {
         <label class="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300 sm:col-span-2">
           <input #confirmation type="checkbox" name="confirm" [checked]="confirmed()" (change)="confirmed.set(confirmation.checked)" class="mt-1" />
-          I confirm this period is ready to lock and release its immutable snapshot for payroll processing.
+          <ng-container i18n="@@attendance-i-confirm-this-period-is-ready-to-lock-and-release-its-immutable-snapshot-for-payroll-processing">I confirm this period is ready to lock and release its immutable snapshot for payroll processing.</ng-container>
         </label>
       }
     </fieldset>
     @if (error()) { <p class="feedback" role="alert">{{ error() }}</p> }
     <div class="flex flex-wrap gap-2">
-      <button type="submit" class="action action-primary" [disabled]="form.invalid || busy() || (action === 'close' && !confirmed())">{{ busy() ? 'Saving…' : titles[action] }}</button>
-      <button type="button" class="action" [disabled]="busy()" (click)="cancelled.emit()"><ng-container i18n="@@ui-ew9em3">Cancel</ng-container></button>
+      <button type="submit" class="action action-primary" [disabled]="form.invalid || busy() || (action === 'close' && !confirmed())">{{ busy() ? copy.saving : titles[action] }}</button>
+      <button type="button" class="action" [disabled]="busy()" (click)="cancelled.emit()"><ng-container i18n="@@attendance-cancel">Cancel</ng-container></button>
     </div>
   </form>
 </app-component-card>

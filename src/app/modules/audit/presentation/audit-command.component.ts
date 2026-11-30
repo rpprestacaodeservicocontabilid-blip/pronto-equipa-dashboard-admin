@@ -15,6 +15,12 @@ const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
   styleUrl: './audit.css',
 })
 export class AuditCommandComponent implements OnInit {
+  protected readonly localized = {
+    "audit-choose-an-option": $localize`:@@audit-choose-an-option:Choose an option`,
+    "audit-any": $localize`:@@audit-any:Any`,
+    "audit-submitting": $localize`:@@audit-submitting:Submitting…`,
+  };
+
   @Input({ required: true }) command!: AuditCommand;
   @Input() recordId = '';
   @Input() busy = false;
@@ -38,38 +44,38 @@ export class AuditCommandComponent implements OnInit {
       const raw = this.values[field.name];
       const value = typeof raw === 'string' ? raw.trim() : raw;
       if (field.required && (value === '' || value == null)) {
-        this.error.set('Enter ' + field.label.toLowerCase() + '.');
+        this.error.set($localize`:@@audit-required-field:Enter a value for ${field.label}:FIELD:.`);
         return;
       }
       if (value === '' || value == null) continue;
       if (field.kind === 'ids') {
         const items = [...new Set(String(value).split(/[\s,]+/).filter(Boolean).map(item => item.toLowerCase()))];
         if (!items.length || items.length > 1000 || items.some(item => !uuid.test(item))) {
-          this.error.set('Enter up to 1,000 valid audit record IDs.');
+          this.error.set($localize`:@@audit-enter-up-to-1-000-valid-audit-record-ids:Enter up to 1,000 valid audit record IDs.`);
           return;
         }
         result[field.name] = items;
       } else if (field.kind === 'number') {
         if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 1 || value > (field.max ?? 1000)) {
-          this.error.set(field.label + ' must be a valid whole number.');
+          this.error.set($localize`:@@audit-whole-number:Enter a valid whole number for ${field.label}:FIELD:.`);
           return;
         }
         result[field.name] = value;
       } else if (field.kind === 'reason' && String(value).length < 3) {
-        this.error.set(field.label + ' must contain at least three characters.');
+        this.error.set($localize`:@@audit-minimum-length:Enter at least three characters for ${field.label}:FIELD:.`);
         return;
       } else {
         result[field.name] = value;
       }
     }
     if (result['investigationId'] && !uuid.test(String(result['investigationId']))) {
-      this.error.set('Enter a valid investigation ID.');
+      this.error.set($localize`:@@audit-enter-a-valid-investigation-id:Enter a valid investigation ID.`);
       return;
     }
     if (this.command.path === 'admin/legal-holds' &&
       (Boolean(result['resourceType']) !== Boolean(result['resourceId']) ||
         (!result['wholeScope'] && !result['recordIds'] && !result['resourceId']))) {
-      this.error.set('Choose the entire scope, enter record IDs, or provide both the resource type and ID.');
+      this.error.set($localize`:@@audit-choose-the-entire-scope-enter-record-ids-or-provide-both-the-resource-type-and-id:Choose the entire scope, enter record IDs, or provide both the resource type and ID.`);
       return;
     }
     this.submitted.emit(result);

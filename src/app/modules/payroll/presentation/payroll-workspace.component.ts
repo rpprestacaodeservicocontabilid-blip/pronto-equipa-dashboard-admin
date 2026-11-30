@@ -37,9 +37,9 @@ export class PayrollWorkspaceComponent {
     const id = this.params().get('id') ?? '';
     const create = this.data()['create'] === true;
     if ('error' in access) return access;
-    if (access.context.company.status !== 'ACTIVE') return { error: 'Select an active company to use Payroll.' };
-    if (!canOpenPayrollSection(section, access.context.permissions)) return { error: 'Your company role does not allow access to this payroll section.' };
-    if (id && !isPayrollId(id)) return { error: 'This payroll record identifier is invalid.' };
+    if (access.context.company.status !== 'ACTIVE') return { error: $localize`:@@payroll-active-company-required:Select an active company to use Payroll.` };
+    if (!canOpenPayrollSection(section, access.context.permissions)) return { error: $localize`:@@payroll-section-access-denied:Your company role does not allow access to this payroll section.` };
+    if (id && !isPayrollId(id)) return { error: $localize`:@@payroll-invalid-record-id:This payroll record identifier is invalid.` };
     return { context: access.context, section, id, create };
   });
 }

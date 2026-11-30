@@ -5,7 +5,7 @@ import { of } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ComponentCardComponent } from '../../../shared/components/common/component-card/component-card.component';
 import { payrollQuery } from '../../payroll/presentation/payroll-ui';
-import { categorySummary, effectiveState, legalLabel, legalScope, todayInAngola } from '../domain/legal-format';
+import { categorySummary, effectiveState, effectiveStatus, legalLabel, legalScope, todayInAngola } from '../domain/legal-format';
 import { LegalSection } from '../domain/legal-navigation';
 import { LEGAL_STATUSES, LegalVersion } from '../domain/legal.models';
 import { LegalRulesApi } from '../infrastructure/legal-rules-api.service';
@@ -15,6 +15,14 @@ import { LegalRulesApi } from '../infrastructure/legal-rules-api.service';
   imports: [FormsModule, RouterLink, ComponentCardComponent], templateUrl: './legal-catalog.component.html',
 })
 export class LegalCatalogComponent {
+  protected readonly legalInstruments = $localize`:@@legal-rules-legal-instruments:Legal instruments`;
+  protected readonly publishedVersions = $localize`:@@legal-rules-published-versions:Published versions`;
+  protected readonly versionsInForce = $localize`:@@legal-rules-versions-in-force:Versions in force`;
+  protected readonly pendingReview = $localize`:@@legal-rules-pending-review:Pending review`;
+  protected readonly futureEffectiveDates = $localize`:@@legal-rules-future-effective-dates:Future effective dates`;
+  protected readonly recentRuleSetActivity = $localize`:@@legal-rules-recent-rule-set-activity:Recent rule set activity`;
+  protected readonly openEnded = $localize`:@@legal-rules-open-ended:Open-ended`;
+
   @Input({ required: true }) section!: LegalSection;
   private readonly api = inject(LegalRulesApi);
   private readonly auth = inject(AuthService);
@@ -36,11 +44,11 @@ export class LegalCatalogComponent {
     const rows = response && 'data' in response ? response.data : [];
     return {
       published: rows.filter(row => row.status === 'PUBLISHED').length,
-      active: rows.filter(row => effectiveState(row, this.today) === 'In force').length,
+      active: rows.filter(row => effectiveStatus(row, this.today) === 'IN_FORCE').length,
       inReview: rows.filter(row => row.status === 'IN_REVIEW').length,
-      future: rows.filter(row => effectiveState(row, this.today) === 'Scheduled').length,
+      future: rows.filter(row => effectiveStatus(row, this.today) === 'SCHEDULED').length,
       awaiting: rows.filter(row => row.status === 'APPROVED').length,
-      expired: rows.filter(row => effectiveState(row, this.today) === 'Expired').length,
+      expired: rows.filter(row => effectiveStatus(row, this.today) === 'EXPIRED').length,
     };
   });
   protected readonly filtered = computed(() => {
@@ -51,7 +59,7 @@ export class LegalCatalogComponent {
     const rows = response.data.filter(record =>
       (path !== 'approvals' || ['IN_REVIEW', 'APPROVED', 'REJECTED'].includes(record.status)) &&
       (path !== 'publications' || ['APPROVED', 'PUBLISHED', 'RETIRED'].includes(record.status)) &&
-      (!this.status() || effectiveState(record, this.today) === this.status() || record.status === this.status()) &&
+      (!this.status() || record.status === this.status()) &&
       [record.ruleSetId, record.version, record.sourceReference, legalScope(record)].some(value => value.toLowerCase().includes(query)));
     return path === 'versions' || path === 'publications'
       ? rows.sort((left, right) => right.effectiveFrom.localeCompare(left.effectiveFrom)) : rows;

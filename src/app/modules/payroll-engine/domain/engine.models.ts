@@ -1,8 +1,8 @@
 export const ROUNDING_MODES = [
-  { id: 'HALF_UP', label: 'Nearest cent, ties away from zero' },
-  { id: 'HALF_EVEN', label: 'Nearest cent, ties to even' },
-  { id: 'DOWN', label: 'Toward zero' },
-  { id: 'UP', label: 'Away from zero' },
+  { id: 'HALF_UP', label: $localize`:@@payroll-engine-nearest-cent-ties-away-from-zero:Nearest cent, ties away from zero` },
+  { id: 'HALF_EVEN', label: $localize`:@@payroll-engine-nearest-cent-ties-to-even:Nearest cent, ties to even` },
+  { id: 'DOWN', label: $localize`:@@payroll-engine-toward-zero:Toward zero` },
+  { id: 'UP', label: $localize`:@@payroll-engine-away-from-zero:Away from zero` },
 ] as const;
 
 export type RoundingMode = typeof ROUNDING_MODES[number]['id'];

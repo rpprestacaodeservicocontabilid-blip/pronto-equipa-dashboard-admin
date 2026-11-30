@@ -1,5 +1,13 @@
-import { Component, Input } from '@angular/core';
+import { formatDate } from '@angular/common';
+import { Component, Input, LOCALE_ID, inject } from '@angular/core';
 import { DataRow, fieldLabel } from '../domain/company-reports.models';
+import { reportCellLabel } from '../domain/company-report-display';
+import { money } from '../../../shared/utils/format-money';
+
+const moneyFields = new Set([
+  'amount', 'grossAmount', 'deductionsAmount', 'netAmount', 'employerCostsAmount', 'principalAmount',
+  'totalDeductions', 'irt', 'employeeInss', 'employerInss',
+]);
 
 @Component({
   selector: 'app-company-report-table',
@@ -20,25 +28,27 @@ import { DataRow, fieldLabel } from '../domain/company-reports.models';
           </tr></thead>
           <tbody>
             @for (row of visible; track $index) {
-              <tr>@for (field of columns; track field) { <td class="max-w-80 break-words">{{ cell(row[field]) }}</td> }</tr>
+              <tr>@for (field of columns; track field) { <td class="max-w-80 break-words">{{ display(field, row) }}</td> }</tr>
             }
           </tbody>
         </table>
-      } @else { <p class="pr-muted">No records for these filters.</p> }
+      } @else { <p class="pr-muted" i18n="@@reports-table-no-records">No records for these filters.</p> }
     </div>
     @if (data.length > limit) {
       <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
-        <p class="pr-muted" aria-live="polite">{{ data.length }} rows · Page {{ page }}</p>
+        <p class="pr-muted" aria-live="polite">{{ pagination() }}</p>
         <div class="flex gap-2">
-          <button class="pr-secondary" type="button" [disabled]="page === 1" (click)="show(page - 1)">Previous</button>
-          <button class="pr-secondary" type="button" [disabled]="page * limit >= data.length" (click)="show(page + 1)">Next</button>
+          <button class="pr-secondary" type="button" [disabled]="page === 1" (click)="show(page - 1)" i18n="@@reports-previous">Previous</button>
+          <button class="pr-secondary" type="button" [disabled]="page * limit >= data.length" (click)="show(page + 1)" i18n="@@reports-next">Next</button>
         </div>
       </div>
     }
   `,
 })
 export class CompanyReportTableComponent {
-  private readonly collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+  private readonly locale = inject(LOCALE_ID);
+  private readonly numbers = new Intl.NumberFormat(this.locale);
+  private readonly collator = new Intl.Collator(this.locale, { numeric: true, sensitivity: 'base' });
   protected readonly fieldLabel = fieldLabel;
   protected readonly limit = 25;
   protected columns: string[] = [];
@@ -73,7 +83,26 @@ export class CompanyReportTableComponent {
     });
     this.show(1);
   }
-  protected cell(value: unknown) {
+  protected pagination() {
+    return $localize`:@@company-reports-table-pagination:Rows: ${this.numbers.format(this.data.length)}:COUNT: · Page ${this.numbers.format(this.page)}:PAGE:`;
+  }
+
+  protected display(field: string, row: DataRow) {
+    const value = row[field];
+    if (value == null) return '—';
+    if (moneyFields.has(field) && typeof row['currency'] === 'string' && (typeof value === 'string' || typeof value === 'number')) {
+      return money(value, row['currency'], this.locale);
+    }
+    if (typeof value === 'string' && (field.endsWith('Date') || field.endsWith('At')) && /^\d{4}-\d{2}-\d{2}(?:T|$)/.test(value)) {
+      if (!Number.isNaN(Date.parse(value))) {
+        return value.length === 10 ? formatDate(value, 'mediumDate', this.locale) : formatDate(value, 'medium', this.locale, '+0100');
+      }
+    }
+    if (field === 'requestedDays' && typeof value === 'number') return this.numbers.format(value);
+    return typeof value === 'string' ? reportCellLabel(field, value) : this.cell(value);
+  }
+
+  private cell(value: unknown) {
     if (value == null) return '—';
     return typeof value === 'object' ? JSON.stringify(value) : String(value);
   }

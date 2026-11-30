@@ -1,34 +1,34 @@
 <app-component-card [title]="titles[action]">
   <form class="space-y-4" (ngSubmit)="submit()">
-    <p class="nt-muted">Scope · {{ scopeName }}</p>
+    <p class="nt-muted"><ng-container i18n="@@notifications-scope-interpolation">Scope · {{ scopeName }}</ng-container></p>
     <fieldset class="space-y-4" [disabled]="busy()">
       @if (action === 'draft' || action === 'rule') {
         <div class="grid gap-4 sm:grid-cols-2">
-          <label class="nt-label">Code
+          <label class="nt-label"><ng-container i18n="@@notifications-code">Code</ng-container>
             <input class="nt-input" name="code" [(ngModel)]="code" placeholder="COMPANY_ANNOUNCEMENT" maxlength="80" [readOnly]="action === 'rule' && !!row" required />
           </label>
           @if (action === 'draft') {
-            <label class="nt-label">Category
+            <label class="nt-label"><ng-container i18n="@@notifications-category">Category</ng-container>
               <select class="nt-input" name="category" [(ngModel)]="category">
                 @for (item of categories; track item) { <option [value]="item">{{ label(item) }}</option> }
               </select>
             </label>
           } @else {
-            <label class="nt-label">Domain event type
+            <label class="nt-label"><ng-container i18n="@@notifications-domain-event-type">Domain event type</ng-container>
               <input class="nt-input" name="eventType" [(ngModel)]="eventType" maxlength="100" required />
             </label>
           }
         </div>
       }
       @if (action === 'draft' || action === 'edit') {
-        <label class="nt-label">Subject <input class="nt-input" name="subject" [(ngModel)]="subject" maxlength="200" required /></label>
-        <label class="nt-label">Message <textarea class="nt-input" name="body" [(ngModel)]="body" rows="5" maxlength="16000" required></textarea></label>
-        <p class="nt-muted">Use placeholders such as <code ngNonBindable>{{name}}</code> for values supplied when sending.</p>
+        <label class="nt-label"><ng-container i18n="@@notifications-subject">Subject</ng-container> <input class="nt-input" name="subject" [(ngModel)]="subject" maxlength="200" required /></label>
+        <label class="nt-label"><ng-container i18n="@@notifications-message">Message</ng-container> <textarea class="nt-input" name="body" [(ngModel)]="body" rows="5" maxlength="16000" required></textarea></label>
+        <p class="nt-muted">{{ templateVariableHelp }}</p>
       }
       @if (action === 'campaign' || action === 'rule') {
-        <label class="nt-label">Published template
+        <label class="nt-label"><ng-container i18n="@@notifications-published-template">Published template</ng-container>
           <select class="nt-input" name="template" [ngModel]="template" (ngModelChange)="selectTemplate($event)" required>
-            <option value="">Select a template</option>
+            <option value=""><ng-container i18n="@@notifications-select-a-template">Select a template</ng-container></option>
             @for (item of templates(); track item.id) {
               @if (isManual(item)) {
                 <option [value]="text(item, 'code')">{{ text(item, 'code') }} · {{ label(text(item, 'category')) }}</option>
@@ -37,11 +37,11 @@
           </select>
         </label>
         @if (templatesBusy()) {
-          <p class="nt-muted" role="status">Loading published templates…</p>
+          <p class="nt-muted" role="status"><ng-container i18n="@@notifications-loading-published-templates">Loading published templates…</ng-container></p>
         } @else if (moreTemplates()) {
-          <button type="button" class="nt-secondary" (click)="loadTemplates()">Load more templates</button>
+          <button type="button" class="nt-secondary" (click)="loadTemplates()"><ng-container i18n="@@notifications-load-more-templates">Load more templates</ng-container></button>
         }
-        <label class="nt-label">Recipient user IDs
+        <label class="nt-label"><ng-container i18n="@@notifications-recipient-user-ids">Recipient user IDs</ng-container>
           <textarea class="nt-input" name="recipients" [(ngModel)]="recipients" placeholder="101, 102, 103" rows="2" maxlength="6000" required></textarea>
         </label>
         <div class="flex flex-wrap gap-4">
@@ -53,15 +53,15 @@
           }
         </div>
         @if (action === 'campaign') {
-          <label class="nt-label max-w-sm">Schedule in Angola time (optional)
+          <label class="nt-label max-w-sm"><ng-container i18n="@@notifications-schedule-in-angola-time-optional">Schedule in Angola time (optional)</ng-container>
             <input type="datetime-local" class="nt-input" name="scheduled" [(ngModel)]="scheduled" />
           </label>
-          <p class="nt-muted">Confirm the scope and recipient IDs. An empty send time queues the campaign for immediate processing.</p>
+          <p class="nt-muted"><ng-container i18n="@@notifications-confirm-the-scope-and-recipient-ids-an-empty-send-time-queues-the-campaign-for-immediate-proces">Confirm the scope and recipient IDs. An empty send time queues the campaign for immediate processing.</ng-container></p>
         } @else {
           <label class="nt-label flex items-center gap-2">
-            <input type="checkbox" class="accent-brand-600" name="enabled" [(ngModel)]="enabled" /> Rule enabled
+            <input type="checkbox" class="accent-brand-600" name="enabled" [(ngModel)]="enabled" /> <ng-container i18n="@@notifications-rule-enabled">Rule enabled</ng-container>
           </label>
-          <p class="nt-muted">The event payload must supply the template variables. Use the recipient IDs registered in this company.</p>
+          <p class="nt-muted"><ng-container i18n="@@notifications-the-event-payload-must-supply-the-template-variables-use-the-recipient-ids-registered-in-this-c">The event payload must supply the template variables. Use the recipient IDs registered in this company.</ng-container></p>
         }
       }
       @if (action === 'preview' || action === 'campaign') {
@@ -73,27 +73,27 @@
       }
       @switch (action) {
         @case ('publish') {
-          <p class="nt-muted">Publishing makes this version available for use. Future edits require a new draft.</p>
+          <p class="nt-muted"><ng-container i18n="@@notifications-publishing-makes-this-version-available-for-use-future-edits-require-a-new-draft">Publishing makes this version available for use. Future edits require a new draft.</ng-container></p>
         }
         @case ('cancel') {
-          <p class="nt-muted">Cancel pending deliveries for notification {{ row?.id }}?</p>
+          <p class="nt-muted"><ng-container i18n="@@notifications-cancel-pending-deliveries-for-notification-interpolation">Cancel pending deliveries for notification {{ row?.id }}?</ng-container></p>
         }
         @case ('retry') {
-          <p class="nt-muted">Queue a new attempt for delivery {{ row?.id }}?</p>
+          <p class="nt-muted"><ng-container i18n="@@notifications-queue-a-new-attempt-for-delivery-interpolation">Queue a new attempt for delivery {{ row?.id }}?</ng-container></p>
         }
       }
     </fieldset>
     @if (error()) { <p class="nt-error" role="alert">{{ error() }}</p> }
     @if (preview(); as result) {
       <article class="rounded-lg border border-gray-200 bg-gray-50 p-4 text-gray-900 dark:border-gray-700 dark:bg-gray-800 dark:text-white">
-        <p class="nt-muted">Version {{ result.version }}</p>
+        <p class="nt-muted"><ng-container i18n="@@notifications-version-interpolation">Version {{ result.version }}</ng-container></p>
         <h3 class="font-semibold">{{ result.subject }}</h3>
         <p class="mt-2 whitespace-pre-wrap break-words text-sm">{{ result.bodyText }}</p>
       </article>
     }
     <div class="flex flex-wrap gap-2">
-      <button type="submit" class="nt-button" [disabled]="busy()">{{ busy() ? 'Working…' : titles[action] }}</button>
-      <button type="button" class="nt-secondary" (click)="closed.emit()" [disabled]="busy()"><ng-container i18n="@@ui-1l0xxoj">Close</ng-container></button>
+      <button type="submit" class="nt-button" [disabled]="busy()">{{ busy() ? localized['notifications-working'] : titles[action] }}</button>
+      <button type="button" class="nt-secondary" (click)="closed.emit()" [disabled]="busy()"><ng-container i18n="@@notifications-close">Close</ng-container></button>
     </div>
   </form>
 </app-component-card>

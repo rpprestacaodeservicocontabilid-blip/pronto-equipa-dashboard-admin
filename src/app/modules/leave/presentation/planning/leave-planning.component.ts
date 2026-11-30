@@ -1,11 +1,11 @@
-import { DatePipe } from '@angular/common';
-import { Component, DestroyRef, Input, OnInit, computed, inject, signal } from '@angular/core';
+import { DatePipe, formatDate } from '@angular/common';
+import { Component, DestroyRef, Input, LOCALE_ID, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { catchError, forkJoin, of } from 'rxjs';
 import { CompanyWorkspace } from '../../../../core/api/company-workspace-api';
-import { apiErrorMessage } from '../../../../core/api/api-error';
+import { leaveErrorMessage } from '../../application/leave-error';
 import { ComponentCardComponent } from '../../../../shared/components/common/component-card/component-card.component';
 import { LeaveDirectory } from '../../application/leave-directory';
 import { CalendarPreview, LEAVE_STATUSES, LeaveAbsence, LeaveBalance, LeaveRequest, LeaveStatus, RequestFilter, Segment } from '../../domain/leave.models';
@@ -14,9 +14,6 @@ import { LeaveApi } from '../../infrastructure/leave-api.service';
 
 const CALENDAR_STATES: readonly LeaveStatus[] = ['PENDING_APPROVAL', 'APPROVED', 'IN_PROGRESS', 'PARTIALLY_COMPLETED', 'INTERRUPTED', 'COMPLETED'];
 const PLAN_STATES: readonly LeaveStatus[] = ['DRAFT', 'RETURNED', ...CALENDAR_STATES];
-const MONTHS = Array.from({ length: 12 }, (_, month) => new Intl.DateTimeFormat('en', { month: 'short', timeZone: 'UTC' })
-  .format(new Date(Date.UTC(2020, month, 1))));
-const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 export type LeavePlanningMode = 'overview' | 'calendar' | 'plans';
 
 @Component({
@@ -26,6 +23,22 @@ export type LeavePlanningMode = 'overview' | 'calendar' | 'plans';
   templateUrl: './leave-planning.component.html',
 })
 export class LeavePlanningComponent implements OnInit {
+  protected readonly copy = {
+    leaveOverview: $localize`:@@leave-leave-overview:Leave overview`,
+    annualLeavePlan: $localize`:@@leave-annual-leave-plan:Annual leave plan`,
+    leaveCalendar: $localize`:@@leave-leave-calendar:Leave calendar`,
+    noMatchingPeriods: $localize`:@@leave-no-matching-periods:No matching periods.`,
+    chronologicalRequestsAccessHelp: $localize`:@@leave-chronological-requests-require-leave-request-access-use-the-monthly-or-weekly-view-to-inspect-a-date:Chronological requests require leave request access. Use the monthly or weekly view to inspect a date.`,
+  };
+  private readonly locale = inject(LOCALE_ID);
+  protected calendarDayLabel(day: string, nonWorking: boolean) {
+    const date = formatDate(dateAt(day), 'fullDate', this.locale, 'UTC');
+    return nonWorking ? $localize`:@@leave-non-working-date:${date}:DATE: · Non-working day` : date;
+  }
+  protected selectedDayTitle() {
+    const date = formatDate(dateAt(this.selectedDay()), 'mediumDate', this.locale, 'UTC');
+    return $localize`:@@leave-scheduled-leave-on:Scheduled leave · ${date}:DATE:`;
+  }
   @Input({ required: true }) context!: CompanyWorkspace;
   @Input({ required: true }) mode!: LeavePlanningMode;
   protected readonly directory = inject(LeaveDirectory);
@@ -33,8 +46,10 @@ export class LeavePlanningComponent implements OnInit {
   private readonly destroy = inject(DestroyRef);
   protected readonly labels = LEAVE_STATUSES;
   protected readonly statuses = Object.entries(LEAVE_STATUSES) as [LeaveStatus, string][];
-  protected readonly months = MONTHS;
-  protected readonly dayLabels = DAYS;
+  protected readonly months = Array.from({ length: 12 }, (_, month) =>
+    formatDate(new Date(Date.UTC(2020, month, 1)), 'MMM', this.locale, 'UTC'));
+  protected readonly dayLabels = Array.from({ length: 7 }, (_, day) =>
+    formatDate(new Date(Date.UTC(2020, 0, 6 + day)), 'EEE', this.locale, 'UTC'));
   protected readonly requests = signal<LeaveRequest[] | null>(null);
   protected readonly balances = signal<LeaveBalance[] | null>(null);
   protected readonly workCalendar = signal<CalendarPreview | null>(null);
@@ -104,7 +119,7 @@ export class LeavePlanningComponent implements OnInit {
       employees.set(request.employeeId, list);
     }
     return [...employees].map(([employeeId, requests]) => ({
-      employeeId, requests, months: MONTHS.map((_, month) => {
+      employeeId, requests, months: this.months.map((_, month) => {
         const startDate = isoDate(new Date(Date.UTC(year, month, 1)));
         const endDate = isoDate(new Date(Date.UTC(year, month + 1, 0)));
         const matches = requests.filter(row => row.periods.some(period => overlap(period, { startDate, endDate })));
@@ -135,13 +150,13 @@ export class LeavePlanningComponent implements OnInit {
     }
     const requestData = this.requests() !== null;
     return [
-      { label: 'Employees with annual leave planned', value: requestData ? this.planRows().length : null },
-      { label: 'Pending decisions', value: requestData ? count('PENDING_APPROVAL') : null },
-      { label: 'Available days now', value: available ?? null },
-      { label: 'Overlapping request pairs', value: requestData ? clashes : null },
-      { label: $localize`:@@ui-1j3qly2:Approved`, value: requestData ? count('APPROVED') : null },
-      { label: $localize`:@@ui-1uofzaf:Rejected`, value: requestData ? count('REJECTED') : null },
-      { label: 'Drafts', value: requestData ? count('DRAFT') : null },
+      { label: $localize`:@@leave-employees-with-annual-leave-planned:Employees with annual leave planned`, value: requestData ? this.planRows().length : null },
+      { label: $localize`:@@leave-pending-decisions:Pending decisions`, value: requestData ? count('PENDING_APPROVAL') : null },
+      { label: $localize`:@@leave-available-days-now:Available days now`, value: available ?? null },
+      { label: $localize`:@@leave-overlapping-request-pairs:Overlapping request pairs`, value: requestData ? clashes : null },
+      { label: $localize`:@@leave-approved:Approved`, value: requestData ? count('APPROVED') : null },
+      { label: $localize`:@@leave-rejected:Rejected`, value: requestData ? count('REJECTED') : null },
+      { label: $localize`:@@leave-drafts:Drafts`, value: requestData ? count('DRAFT') : null },
     ];
   });
 
@@ -159,12 +174,12 @@ export class LeavePlanningComponent implements OnInit {
     const filter: RequestFilter = { ...period, ...(this.mode === 'plans' ? { leaveType: 'ANNUAL' } : {}) };
     forkJoin({
       requests: this.has('leave.requests.read') ? this.api.allRequests(company, filter).pipe(catchError(error => {
-        this.error.set(apiErrorMessage(error)); return of(null);
+        this.error.set(leaveErrorMessage(error)); return of(null);
       })) : of(null),
       balances: this.mode === 'overview' && this.has('leave.reports.read') ? this.api.balances(company).pipe(catchError(() => of(null))) : of(null),
       calendar: this.mode === 'calendar' && this.has('leave.planning.read')
         ? this.api.calendar(company, period, this.site).pipe(catchError(error => {
-          this.error.set(apiErrorMessage(error)); return of(null);
+          this.error.set(leaveErrorMessage(error)); return of(null);
         })) : of(null),
     }).pipe(takeUntilDestroyed(this.destroy)).subscribe(results => {
       this.requests.set(results.requests);
@@ -201,7 +216,7 @@ export class LeavePlanningComponent implements OnInit {
     this.absenceLoading.set(true);
     this.api.absences(this.context.company.id, day).pipe(takeUntilDestroyed(this.destroy)).subscribe({
       next: rows => { if (this.selectedDay() === day) this.absences.set(rows); this.absenceLoading.set(false); },
-      error: error => { if (this.selectedDay() === day) this.absenceError.set(apiErrorMessage(error)); this.absenceLoading.set(false); },
+      error: error => { if (this.selectedDay() === day) this.absenceError.set(leaveErrorMessage(error)); this.absenceLoading.set(false); },
     });
   }
 }

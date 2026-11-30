@@ -3,115 +3,115 @@
 
 @switch (section) {
   @case ('imports') {
-    <app-component-card title="Import time records" desc="Upload up to 5,000 punches as CSV. Use employee UUIDs or employee numbers and include a time zone in each timestamp.">
-      <label class="field max-w-xl">CSV file
+    <app-component-card i18n-title="@@attendance-import-time-records" title="Import time records" i18n-desc="@@attendance-upload-up-to-5-000-punches-as-csv-use-employee-uuids-or-employee-numbers-and-include-a-time-zone-in-each-timestamp" desc="Upload up to 5,000 punches as CSV. Use employee UUIDs or employee numbers and include a time zone in each timestamp.">
+      <label class="field max-w-xl"><ng-container i18n="@@attendance-csv-file">CSV file</ng-container>
         <input type="file" class="control" accept=".csv,text/csv" [disabled]="busy()" (change)="openFile($event)" />
       </label>
       @if (sheet(); as file) {
         <form class="space-y-4" (ngSubmit)="validateCsv()">
           <fieldset class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" [disabled]="busy()">
             @for (field of importFields; track field.key) {
-              <label class="field">{{ field.title }}{{ field.required ? '' : ' (optional)' }}
+              <label class="field">{{ fieldTitle(field) }}
                 <select class="control" [name]="field.key" [ngModel]="mapping[field.key]"
                   (ngModelChange)="mapping[field.key] = $event; preview.set(null)">
-                  <option [ngValue]="-1">{{ field.required ? 'Select a column' : 'Skip this field' }}</option>
-                  @for (column of file.columns; track $index) { <option [ngValue]="$index">{{ column || 'Unnamed column' }} ({{ $index + 1 }})</option> }
+                  <option [ngValue]="-1">{{ field.required ? copy.selectAColumn : copy.skipThisField }}</option>
+                  @for (column of file.columns; track $index) { <option [ngValue]="$index">{{ columnTitle(column, $index + 1) }}</option> }
                 </select>
               </label>
             }
           </fieldset>
-          <button type="submit" class="action" [disabled]="busy()">Validate {{ file.rows.length }} rows</button>
+          <button type="submit" class="action" [disabled]="busy()"><ng-container i18n="@@attendance-validate-rows">Validate rows ({{ file.rows.length | number }})</ng-container></button>
         </form>
       }
       @if (preview(); as check) {
         <div class="space-y-3">
-          <p class="text-sm text-gray-700 dark:text-gray-300" role="status">{{ check.rows.length }} ready · {{ check.duplicates }} duplicate rows skipped · {{ check.errors.length }} validation errors</p>
+          <p class="text-sm text-gray-700 dark:text-gray-300" role="status"><ng-container i18n="@@attendance-import-preview">Ready: {{ check.rows.length | number }} · Duplicates skipped: {{ check.duplicates | number }} · Validation errors: {{ check.errors.length | number }}</ng-container></p>
           @if (check.errors.length) {
             <ul class="max-h-64 overflow-auto rounded-lg bg-error-50 p-3 text-sm text-error-800 dark:bg-error-500/10 dark:text-error-300">
-              @for (item of check.errors; track item.row) { <li class="py-1">Data row {{ item.row }} · {{ item.message }}</li> }
+              @for (item of check.errors; track item.row) { <li class="py-1"><ng-container i18n="@@attendance-import-data-row">Data row {{ item.row | number }} · {{ item.message }}</ng-container></li> }
             </ul>
           }
           <button type="button" class="action action-primary" [disabled]="busy() || !!check.errors.length || !check.rows.length || !!imported()" (click)="importRecords()">
-            {{ busy() ? 'Importing…' : 'Import validated records' }}
+            {{ busy() ? copy.importing : copy.importValidatedRecords }}
           </button>
         </div>
       }
     </app-component-card>
     @if (imported(); as result) {
-      <app-component-card title="Import results">
+      <app-component-card i18n-title="@@attendance-import-results" title="Import results">
         <p class="text-sm text-gray-700 dark:text-gray-300" role="status">
-          {{ label(result.batch.status) }} · {{ result.batch.data.totalRows }} submitted · {{ result.batch.data.importedRows }} imported · {{ result.batch.data.errorRows }} errors
+          <ng-container i18n="@@attendance-import-result-counts">{{ label(result.batch.status) }} · Submitted: {{ result.batch.data.totalRows | number }} · Imported: {{ result.batch.data.importedRows | number }} · Errors: {{ result.batch.data.errorRows | number }}</ng-container>
         </p>
-        <p class="break-all text-xs text-gray-600 dark:text-gray-400">Batch {{ result.batch.id }}</p>
+        <p class="break-all text-xs text-gray-600 dark:text-gray-400"><ng-container i18n="@@attendance-batch-reference">Batch {{ result.batch.id }}</ng-container></p>
         <div class="max-h-96 overflow-auto rounded-lg border border-gray-200 dark:border-gray-800">
           <table class="w-full min-w-96 text-start text-sm text-gray-700 dark:text-gray-300">
-            <thead class="table-heading"><tr><th scope="col">Batch row</th><th scope="col">Status</th><th scope="col">Result</th></tr></thead>
+            <thead class="table-heading"><tr><th scope="col"><ng-container i18n="@@attendance-batch-row">Batch row</ng-container></th><th scope="col"><ng-container i18n="@@attendance-status">Status</ng-container></th><th scope="col"><ng-container i18n="@@attendance-result">Result</ng-container></th></tr></thead>
             <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
               @for (item of result.items; track item.id) {
                 <tr><td class="table-cell">{{ item.data.row }}</td><td class="table-cell">{{ label(item.status) }}</td><td class="table-cell">
                   @if (item.data.punchId && context.permissions.includes('attendance.punches.read')) {
-                    <a class="text-brand-700 underline dark:text-brand-300" [routerLink]="['/attendance', company, 'records', item.data.punchId]">View punch</a>
-                  } @else { {{ item.data.error || '—' }} }
+                    <a class="text-brand-700 underline dark:text-brand-300" [routerLink]="['/attendance', company, 'records', item.data.punchId]"><ng-container i18n="@@attendance-view-punch">View punch</ng-container></a>
+                  } @else { {{ importError(item.data.error) }} }
                 </td></tr>
               }
             </tbody>
           </table>
         </div>
-        <button class="action" type="button" (click)="exportImport(result)">Export batch results</button>
+        <button class="action" type="button" (click)="exportImport(result)"><ng-container i18n="@@attendance-export-batch-results">Export batch results</ng-container></button>
       </app-component-card>
     }
     @if (context.permissions.includes('audit:records:read-tenant')) {
       <a class="action" [routerLink]="['/attendance', company, 'history']"
-        [queryParams]="{resource: imported()?.batch?.id, action: 'attendance.import.completed'}">View import activity in audit history</a>
+        [queryParams]="{resource: imported()?.batch?.id, action: 'attendance.import.completed'}"><ng-container i18n="@@attendance-view-import-activity-in-audit-history">View import activity in audit history</ng-container></a>
     }
   }
   @case ('settings') {
-    <app-component-card title="Publish attendance policy" desc="Saving publishes a new policy version for the selected company.">
+    <app-component-card i18n-title="@@attendance-publish-attendance-policy" title="Publish attendance policy" i18n-desc="@@attendance-saving-publishes-a-new-policy-version-for-the-selected-company" desc="Saving publishes a new policy version for the selected company.">
       <form #form="ngForm" (ngSubmit)="savePolicy(form)" class="space-y-4">
         <fieldset class="grid gap-4 sm:grid-cols-2" [disabled]="busy()">
-          <label class="field">Late arrival tolerance (minutes)
+          <label class="field"><ng-container i18n="@@attendance-late-arrival-tolerance-minutes">Late arrival tolerance (minutes)</ng-container>
             <input type="number" class="control" name="late" min="0" max="1440" step="1" [(ngModel)]="policy.lateToleranceMinutes" required />
           </label>
-          <label class="field">Early departure tolerance (minutes)
+          <label class="field"><ng-container i18n="@@attendance-early-departure-tolerance-minutes">Early departure tolerance (minutes)</ng-container>
             <input type="number" class="control" name="early" min="0" max="1440" step="1" [(ngModel)]="policy.earlyDepartureToleranceMinutes" required />
           </label>
           <label class="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300 sm:col-span-2">
             <input type="checkbox" name="separation" class="mt-1" [(ngModel)]="policy.separationOfDuties" />
-            Separate submission and approval responsibilities
+            <ng-container i18n="@@attendance-separate-submission-and-approval-responsibilities">Separate submission and approval responsibilities</ng-container>
           </label>
         </fieldset>
-        <button class="action action-primary" type="submit" [disabled]="form.invalid || busy()">{{ busy() ? 'Publishing…' : 'Publish policy' }}</button>
+        <button class="action action-primary" type="submit" [disabled]="form.invalid || busy()">{{ busy() ? copy.publishing : copy.publishPolicy }}</button>
       </form>
     </app-component-card>
   }
   @case ('history') {
-    <app-component-card title="Attendance audit trail">
+    <app-component-card i18n-title="@@attendance-attendance-audit-trail" title="Attendance audit trail">
       <form class="flex flex-wrap items-end gap-3" (ngSubmit)="loadAudit(true)">
-        <label class="field min-w-48 flex-1">Reason for access
+        <label class="field min-w-48 flex-1"><ng-container i18n="@@attendance-reason-for-access">Reason for access</ng-container>
           <input class="control" name="purpose" [(ngModel)]="purpose" maxlength="500" required [disabled]="busy()" />
         </label>
-        <label class="field min-w-48 flex-1">Action (optional)
+        <label class="field min-w-48 flex-1"><ng-container i18n="@@attendance-action-optional">Action (optional)</ng-container>
           <input class="control" name="action" [(ngModel)]="auditAction" maxlength="150" placeholder="attendance.import.completed" [disabled]="busy()" />
         </label>
-        <label class="field min-w-48 flex-1">Resource ID (optional)
+        <label class="field min-w-48 flex-1"><ng-container i18n="@@attendance-resource-id-optional">Resource ID (optional)</ng-container>
           <input class="control" name="resourceId" [(ngModel)]="resourceId" maxlength="150" [disabled]="busy()" />
         </label>
-        <button type="submit" class="action action-primary" [disabled]="busy() || !purpose.trim()">View audit</button>
+        <button type="submit" class="action action-primary" [disabled]="busy() || !purpose.trim()"><ng-container i18n="@@attendance-view-audit">View audit</ng-container></button>
       </form>
-      @if (busy()) { <p class="text-sm text-gray-600 dark:text-gray-400" role="status">Loading audit records…</p> }
+      @if (busy()) { <p class="text-sm text-gray-600 dark:text-gray-400" role="status"><ng-container i18n="@@attendance-loading-audit-records">Loading audit records…</ng-container></p> }
       @if (auditEvents(); as events) {
         <div class="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-800">
           <table class="w-full min-w-[36rem] text-start text-sm text-gray-700 dark:text-gray-300">
-            <thead class="table-heading"><tr><th scope="col">When</th><th scope="col">Action</th><th scope="col">Actor</th><th scope="col">Resource</th><th scope="col">Outcome</th></tr></thead>
+            <thead class="table-heading"><tr><th scope="col"><ng-container i18n="@@attendance-when">When</ng-container></th><th scope="col"><ng-container i18n="@@attendance-action">Action</ng-container></th><th scope="col"><ng-container i18n="@@attendance-actor">Actor</ng-container></th><th scope="col"><ng-container i18n="@@attendance-resource">Resource</ng-container></th><th scope="col"><ng-container i18n="@@attendance-outcome">Outcome</ng-container></th></tr></thead>
             <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
               @for (event of events; track event.id) {
-                <tr><td class="table-cell">{{ event.occurredAt | date:'medium' }}</td><td class="table-cell">{{ event.action }}</td>
-                  <td class="table-cell">{{ event.actorId || '—' }}</td><td class="table-cell">{{ event.resourceId || '—' }}</td><td class="table-cell">{{ event.outcome }}</td></tr>
-              } @empty { <tr><td colspan="5" class="table-cell">No audit records found.</td></tr> }
+                <tr><td class="table-cell">{{ event.occurredAt | date:'medium' }}</td><td class="table-cell" [title]="event.action">{{ auditLabel(event.action) }}</td>
+                  <td class="table-cell">{{ event.actorId || '—' }}</td><td class="table-cell">{{ event.resourceId || '—' }}</td><td class="table-cell">{{ label(event.outcome) }}</td></tr>
+              } @empty { <tr><td colspan="5" class="table-cell"><ng-container i18n="@@attendance-no-audit-records-found">No audit records found.</ng-container></td></tr> }
             </tbody>
           </table>
         </div>
-        @if (nextCursor() !== null) { <button type="button" class="action" [disabled]="busy()" (click)="loadAudit(false)">Load more</button> }
+        @if (nextCursor() !== null) { <button type="button" class="action" [disabled]="busy()" (click)="loadAudit(false)"><ng-container i18n="@@attendance-load-more">Load more</ng-container></button> }
       }
     </app-component-card>
   }

@@ -19,7 +19,7 @@ export const AUTH_ROUTES: Routes = [
       {
         path: 'security',
         loadComponent: () => import('./presentation/security/account-security.component').then(m => m.AccountSecurityComponent),
-        title: $localize`:@@ui-lfgedu:Account security` + ' | PRONTOEQUIPAS',
+        title: $localize`:@@account-account-security:Account security` + ' | PRONTOEQUIPAS',
       },
     ],
   },

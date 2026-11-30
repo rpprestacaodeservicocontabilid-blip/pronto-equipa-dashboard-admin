@@ -35,8 +35,16 @@ export class LoanApplicationEditorComponent implements OnInit {
   protected readonly policyRows = signal<Policy[] | null>(null);
   protected readonly label = label;
   protected readonly money = money;
+  protected get editorTitle() {
+    return this.application
+      ? $localize`:@@loans-edit-application:Edit application`
+      : $localize`:@@loans-new-application:New application`;
+  }
   protected readonly frequencies = FREQUENCIES;
-  protected readonly steps = ['Employee', 'Loan terms', 'Repayment preview', 'Review'];
+  protected readonly steps = [
+    $localize`:@@loans-employee:Employee`, $localize`:@@loans-loan-terms:Loan terms`,
+    $localize`:@@loans-repayment-preview:Repayment preview`, $localize`:@@loans-review:Review`,
+  ];
   protected input: ApplicationInput = {
     employeeId: '', loanType: 'LOAN', requestedAmount: '', currency: 'AOA',
     installmentCount: 1, firstDueDate: '', frequency: 'MONTHLY', annualInterestBps: 0, reason: '',
@@ -76,7 +84,7 @@ export class LoanApplicationEditorComponent implements OnInit {
     if (this.busy()) return;
     this.error.set('');
     try {
-      if (this.step() === 1 && !this.employeeValid) throw new Error('Select an employee or enter a valid employee ID.');
+      if (this.step() === 1 && !this.employeeValid) throw new Error($localize`:@@loans-select-an-employee-or-enter-a-valid-employee-id:Select an employee or enter a valid employee ID.`);
       if (this.step() === 2) { this.validate(); this.simulation.set(null); }
       this.step.update(done => Math.min(4, done + 1));
     } catch (error) { this.error.set(apiErrorMessage(error)); }
@@ -90,7 +98,7 @@ export class LoanApplicationEditorComponent implements OnInit {
 
   protected save() {
     this.perform(() => {
-      if (!this.employeeValid) throw new Error('Select a valid employee.');
+      if (!this.employeeValid) throw new Error($localize`:@@loans-select-a-valid-employee:Select a valid employee.`);
       this.validate();
       return this.api.saveApplication(this.company, { ...this.terms(), employeeId: this.input.employeeId, reason: this.input.reason.trim() }, this.application?.id);
     }, record => this.saved.emit(record));
@@ -104,11 +112,11 @@ export class LoanApplicationEditorComponent implements OnInit {
   private validate() {
     const terms = this.terms();
     if (!Number.isInteger(terms.installmentCount) || terms.installmentCount < 1 || terms.installmentCount > 120 ||
-      !validDate(terms.firstDueDate)) throw new Error('Enter a first due date and from 1 to 120 installments.');
-    if (!this.input.reason.trim()) throw new Error('Enter a reason for the application.');
+      !validDate(terms.firstDueDate)) throw new Error($localize`:@@loans-enter-a-first-due-date-and-from-1-to-120-installments:Enter a first due date and from 1 to 120 installments.`);
+    if (!this.input.reason.trim()) throw new Error($localize`:@@loans-enter-a-reason-for-the-application:Enter a reason for the application.`);
     if (!Number.isInteger(terms.annualInterestBps) || terms.annualInterestBps < 0 || terms.annualInterestBps > 100000 ||
       (this.policy && (!this.policy.interestAllowed && terms.annualInterestBps !== 0 ||
-        terms.annualInterestBps > this.policy.maxAnnualInterestBps))) throw new Error('Enter a rate within the applicable policy limit.');
+        terms.annualInterestBps > this.policy.maxAnnualInterestBps))) throw new Error($localize`:@@loans-enter-a-rate-within-the-applicable-policy-limit:Enter a rate within the applicable policy limit.`);
   }
 
   private perform<T>(operation: () => Observable<T>, complete: (value: T) => void) {

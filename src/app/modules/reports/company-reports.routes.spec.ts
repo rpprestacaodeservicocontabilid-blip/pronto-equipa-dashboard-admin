@@ -50,7 +50,7 @@ describe('Company report administration', () => {
     catalogue.flush({ data: [definition] });
     await harness.fixture.whenStable();
     harness.detectChanges();
-    click(harness, 'Worker register');
+    click(harness, 'Worker directory');
     http.expectOne('/api/v1/reports/catalog/RPT-HR-001').flush({ data: { ...definition, fields: ['firstName'] } });
     await harness.fixture.whenStable();
     harness.detectChanges();

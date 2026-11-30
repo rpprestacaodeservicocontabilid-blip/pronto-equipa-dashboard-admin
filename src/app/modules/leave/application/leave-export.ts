@@ -1,3 +1,5 @@
+import { activeLocale } from '../../../core/i18n/locale';
+
 type Cell = string | number;
 const encoder = new TextEncoder();
 
@@ -75,7 +77,7 @@ export function spreadsheet(headings: string[], rows: readonly Cell[][]) {
   return storedZip({
     '[Content_Types].xml': '<Types xmlns="' + NS + 'package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>',
     '_rels/.rels': '<Relationships xmlns="' + pkg + '"><Relationship Id="workbook" Type="' + office + '/officeDocument" Target="xl/workbook.xml"/></Relationships>',
-    'xl/workbook.xml': '<workbook xmlns="' + spreadsheet + '" xmlns:r="' + office + '"><sheets><sheet name="Leave report" sheetId="1" r:id="sheet"/></sheets></workbook>',
+    'xl/workbook.xml': '<workbook xmlns="' + spreadsheet + '" xmlns:r="' + office + '"><sheets><sheet name="' + escapeMarkup($localize`:@@leave-report-sheet:Leave report`) + '" sheetId="1" r:id="sheet"/></sheets></workbook>',
     'xl/_rels/workbook.xml.rels': '<Relationships xmlns="' + pkg + '"><Relationship Id="sheet" Type="' + office + '/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
     'xl/worksheets/sheet1.xml': '<worksheet xmlns="' + spreadsheet + '"><sheetData>' + sheet + '</sheetData></worksheet>',
   });
@@ -93,11 +95,11 @@ export function downloadSpreadsheet(headings: string[], rows: readonly Cell[][])
 
 export function printLeaveReport(title: string, company: string, headings: string[], rows: readonly Cell[][], summary: string) {
   const frame = document.createElement('iframe');
-  frame.title = 'Printable leave report';
+  frame.title = $localize`:@@leave-printable-leave-report:Printable leave report`;
   frame.className = 'sr-only';
   const columns = headings.map(value => '<th scope="col">' + escapeMarkup(value) + '</th>').join('');
   const body = rows.map(row => '<tr>' + row.map(value => '<td>' + escapeMarkup(value) + '</td>').join('') + '</tr>').join('');
-  frame.srcdoc = '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>' + escapeMarkup(title) +
+  frame.srcdoc = '<!doctype html><html lang="' + activeLocale() + '"><head><meta charset="utf-8"><title>' + escapeMarkup(title) +
     '</title><style>@page{margin:16mm}body{font:12pt system-ui,sans-serif}table{width:100%;border-collapse:collapse}' +
     'th,td{border:1px solid #999;padding:6px;text-align:start}th{background:#eee}thead{display:table-header-group}tr{break-inside:avoid}</style></head><body><h1>' +
     escapeMarkup(title) + '</h1><p>' + escapeMarkup(company) + '</p><p>' + escapeMarkup(summary) +

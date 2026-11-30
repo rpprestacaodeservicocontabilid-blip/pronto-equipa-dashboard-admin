@@ -1,4 +1,9 @@
-export const PUNCH_TYPES = { IN: 'Clock in', OUT: 'Clock out', BREAK_START: 'Break start', BREAK_END: 'Break end' } as const;
+export const PUNCH_TYPES = {
+  IN: $localize`:@@attendance-clock-in:Clock in`,
+  OUT: $localize`:@@attendance-clock-out:Clock out`,
+  BREAK_START: $localize`:@@attendance-break-start:Break start`,
+  BREAK_END: $localize`:@@attendance-break-end:Break end`,
+} as const;
 export type PunchType = keyof typeof PUNCH_TYPES;
 
 export interface PunchInput {
@@ -102,11 +107,6 @@ export interface AuditEvent {
   actorId: string | null;
   resourceId: string | null;
   outcome: string;
-}
-
-export function label(value: string | null | undefined) {
-  if (!value) return '—';
-  return PUNCH_TYPES[value as PunchType] ?? value.toLowerCase().replaceAll('_', ' ').replace(/^./, first => first.toUpperCase());
 }
 
 export function isEntity(row: AttendanceRow): row is AttendanceEntity { return 'status' in row; }

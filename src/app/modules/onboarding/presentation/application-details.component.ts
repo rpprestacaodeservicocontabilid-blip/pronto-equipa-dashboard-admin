@@ -12,12 +12,29 @@ import { label, requirementLabel, Resource, Workspace } from '../domain/onboardi
 import { OnboardingApi } from '../infrastructure/onboarding-api.service';
 
 const TABS = [
-  { id: 'summary', label: 'Summary' }, { id: 'company', label: 'Company and contacts' },
-  { id: 'documents', label: $localize`:@@ui-oz47lx:Documents` }, { id: 'subscription', label: 'Plan and subscription' },
-  { id: 'configuration', label: 'Setup' }, { id: 'provisioning', label: 'Provisioning' },
-  { id: 'invitations', label: 'Invitations' }, { id: 'imports', label: $localize`:@@ui-1pi5v2d:Imports` },
-  { id: 'history', label: $localize`:@@ui-yugfpb:History` },
+  { id: 'summary', label: $localize`:@@onboarding-tab-summary:Summary` }, { id: 'company', label: $localize`:@@onboarding-tab-company:Company and contacts` },
+  { id: 'documents', label: $localize`:@@onboarding-tab-documents:Documents` }, { id: 'subscription', label: $localize`:@@onboarding-tab-subscription:Plan and subscription` },
+  { id: 'configuration', label: $localize`:@@onboarding-tab-setup:Setup` }, { id: 'provisioning', label: $localize`:@@onboarding-tab-provisioning:Provisioning` },
+  { id: 'invitations', label: $localize`:@@onboarding-tab-invitations:Invitations` }, { id: 'imports', label: $localize`:@@onboarding-tab-imports:Imports` },
+  { id: 'history', label: $localize`:@@onboarding-tab-history:History` },
 ] as const;
+
+const actionCopy: Record<string, { title: string; success: string }> = {
+  'Approve application': { title: $localize`:@@onboarding-action-approve:Approve application`, success: $localize`:@@onboarding-success-approved:Application approved.` },
+  'Request information': { title: $localize`:@@onboarding-action-request-information:Request information`, success: $localize`:@@onboarding-success-information-requested:Additional information requested.` },
+  'Reject application': { title: $localize`:@@onboarding-action-reject:Reject application`, success: $localize`:@@onboarding-success-rejected:Application rejected.` },
+  'Update assignment': { title: $localize`:@@onboarding-action-update-assignment:Update assignment`, success: $localize`:@@onboarding-success-assignment-updated:Assignment updated.` },
+  'Save internal note': { title: $localize`:@@onboarding-action-save-note:Save internal note`, success: $localize`:@@onboarding-success-note-saved:Internal note saved.` },
+  'Send in-app reminder': { title: $localize`:@@onboarding-action-send-reminder:Send in-app reminder`, success: $localize`:@@onboarding-success-reminder-queued:Today’s in-app reminder is queued for delivery.` },
+  'Cancel application': { title: $localize`:@@onboarding-action-cancel-application:Cancel application`, success: $localize`:@@onboarding-success-cancelled:Application cancelled.` },
+  'Verify company data': { title: $localize`:@@onboarding-action-verify-company:Verify company data`, success: $localize`:@@onboarding-success-company-verified:Company data review recorded.` },
+  'Flag company data': { title: $localize`:@@onboarding-action-flag-company:Flag company data`, success: $localize`:@@onboarding-success-company-flagged:Company data flagged for correction.` },
+  'Validate document': { title: $localize`:@@onboarding-action-validate-document:Validate document`, success: $localize`:@@onboarding-success-document-validated:Document validated.` },
+  'Reject document': { title: $localize`:@@onboarding-action-reject-document:Reject document`, success: $localize`:@@onboarding-success-document-rejected:Document rejected.` },
+  'Retry provisioning': { title: $localize`:@@onboarding-action-retry-provisioning:Retry provisioning`, success: $localize`:@@onboarding-success-retry-recorded:Provisioning attempt recorded.` },
+  'Activate company': { title: $localize`:@@onboarding-action-activate-company:Activate company`, success: $localize`:@@onboarding-success-activation-recorded:Activation attempt recorded.` },
+  'Revoke invitation': { title: $localize`:@@onboarding-action-revoke-invitation:Revoke invitation`, success: $localize`:@@onboarding-success-invitation-revoked:Invitation revoked.` },
+};
 
 interface Action {
   title: string;
@@ -52,6 +69,19 @@ export class ApplicationDetailsComponent {
   protected readonly inviteCode = signal<{ token: string; expiresAt: number } | null>(null);
   protected readonly documentLink = signal<{ url: string; fileName: string } | null>(null);
   protected readonly tabs = TABS;
+  protected readonly savingLabel = $localize`:@@onboarding-saving:Saving…`;
+  protected readonly generateInvitationLabel = $localize`:@@onboarding-generate-invitation:Generate invitation`;
+  protected readonly completeLabel = $localize`:@@onboarding-complete:Complete`;
+  protected readonly pendingLabel = $localize`:@@onboarding-pending:Pending`;
+  protected readonly unassignedLabel = $localize`:@@onboarding-unassigned:Unassigned`;
+  protected readonly pendingCreationLabel = $localize`:@@onboarding-pending-creation:Pending creation`;
+  protected readonly pendingSelectionLabel = $localize`:@@onboarding-pending-selection:Pending selection`;
+  protected readonly draftApplicationLabel = $localize`:@@onboarding-draft-application:Draft application`;
+  protected readonly matchingApplicationLabel = $localize`:@@onboarding-matching-application:Matching application`;
+  protected readonly documentLabel = $localize`:@@onboarding-document:Document`;
+  protected readonly noteLabel = $localize`:@@onboarding-note:Note`;
+  protected readonly reasonLabel = $localize`:@@onboarding-reason:Reason`;
+  protected readonly systemLabel = $localize`:@@onboarding-system:System`;
   protected readonly tab = computed(() => TABS.find(item => item.id === this.query().get('tab'))?.id ?? 'summary');
   protected readonly documents = computed(() => this.workspace()?.resources.filter(row => row.kind === 'DOCUMENT') ?? []);
   protected readonly invitations = computed(() => this.workspace()?.resources.filter(row => row.kind === 'INVITATION') ?? []);
@@ -94,15 +124,27 @@ export class ApplicationDetailsComponent {
     return String(workspace.application.ownerId) !== String(this.auth.claims()?.sub);
   }
 
+  protected accountNumber(value: number) {
+    return $localize`:@@onboarding-account-number:Account #${value}:ACCOUNT:`;
+  }
+
+  protected companyNumber(value: number) {
+    return $localize`:@@onboarding-company-number:Company #${value}:COMPANY:`;
+  }
+
+  protected registeredCompanyNumber(value: number) {
+    return $localize`:@@onboarding-registered-company-number:Registered company #${value}:COMPANY:`;
+  }
+
   protected stages(workspace: Workspace) {
     return [
-      { title: 'Company profile', complete: !!workspace.company },
-      { title: 'Terms confirmed', complete: !!workspace.termsAcceptedAt },
-      { title: 'Documents validated', complete: this.documents().filter(row => row.status === 'VALIDATED').length >= workspace.requiredDocuments },
-      { title: 'Plan selected', complete: !!workspace.plan },
-      { title: 'Payroll configured', complete: !!workspace.payroll },
-      { title: 'Review approved', complete: !!workspace.approvedBy },
-      { title: 'Company activated', complete: workspace.application.status === 'COMPLETED' },
+      { title: $localize`:@@onboarding-stage-company-profile:Company profile`, complete: !!workspace.company },
+      { title: $localize`:@@onboarding-stage-terms-confirmed:Terms confirmed`, complete: !!workspace.termsAcceptedAt },
+      { title: $localize`:@@onboarding-stage-documents-validated:Documents validated`, complete: this.documents().filter(row => row.status === 'VALIDATED').length >= workspace.requiredDocuments },
+      { title: $localize`:@@onboarding-stage-plan-selected:Plan selected`, complete: !!workspace.plan },
+      { title: $localize`:@@onboarding-stage-payroll-configured:Payroll configured`, complete: !!workspace.payroll },
+      { title: $localize`:@@onboarding-stage-review-approved:Review approved`, complete: !!workspace.approvedBy },
+      { title: $localize`:@@onboarding-stage-company-activated:Company activated`, complete: workspace.application.status === 'COMPLETED' },
     ];
   }
 
@@ -111,7 +153,8 @@ export class ApplicationDetailsComponent {
     this.assignee = this.workspace()?.application.assigneeId ?? null;
     this.notice.set('');
     this.actionError.set('');
-    this.action.set(action);
+    const copy = actionCopy[action.title];
+    this.action.set(copy ? { ...action, title: copy.title, success: copy.success } : action);
   }
 
   protected closeAction() {
@@ -136,8 +179,8 @@ export class ApplicationDetailsComponent {
       this.closeAction();
       if (action.path.endsWith('/revoke')) this.inviteCode.set(null);
       const status = action.path === 'activate' || action.path === 'retry' ? result.status : undefined;
-      this.notice.set(status === 'AWAITING_PAYMENT' ? 'Setup is ready. Activation awaits payment confirmation.'
-        : status === 'COMPLETED' ? 'Company environment activated.' : action.success);
+      this.notice.set(status === 'AWAITING_PAYMENT' ? $localize`:@@onboarding-success-awaiting-payment:Setup is ready. Activation awaits payment confirmation.`
+        : status === 'COMPLETED' ? $localize`:@@onboarding-success-company-activated:Company environment activated.` : action.success);
       await this.refresh();
     } catch (error) { if (id === this.id) this.actionError.set(apiErrorMessage(error)); }
     finally { this.saving.set(false); }
@@ -161,8 +204,8 @@ export class ApplicationDetailsComponent {
   protected async copyCode(token: string) {
     try {
       await navigator.clipboard.writeText(token);
-      this.notice.set('Invitation code copied.');
-    } catch { this.actionError.set('Select and copy the invitation code from the field.'); }
+      this.notice.set($localize`:@@onboarding-success-invitation-code-copied:Invitation code copied.`);
+    } catch { this.actionError.set($localize`:@@onboarding-copy-invitation-code-manually:Select and copy the invitation code from the field.`); }
   }
 
   protected async prepareDownload(row: Resource) {
@@ -175,8 +218,8 @@ export class ApplicationDetailsComponent {
       const result = await firstValueFrom(this.api.documentUrl(id, row.id));
       if (id !== this.id) return;
       const url = new URL(result.url, window.location.origin);
-      if (!['https:', 'http:'].includes(url.protocol)) throw new Error('The document link is invalid.');
-      this.documentLink.set({ url: url.href, fileName: row.fileName ?? 'Verified document' });
+      if (!['https:', 'http:'].includes(url.protocol)) throw new Error($localize`:@@onboarding-invalid-document-link:The document link is invalid.`);
+      this.documentLink.set({ url: url.href, fileName: row.fileName ?? $localize`:@@onboarding-verified-document:Verified document` });
     } catch (error) { if (id === this.id) this.actionError.set(apiErrorMessage(error)); }
     finally { this.saving.set(false); }
   }

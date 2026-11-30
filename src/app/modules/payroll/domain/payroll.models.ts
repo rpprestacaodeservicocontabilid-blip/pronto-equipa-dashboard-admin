@@ -6,8 +6,10 @@ export const RUN_STATUSES = [
   'READY_FOR_REVIEW', 'SUBMITTED', 'APPROVED', 'REJECTED', 'CLOSED', 'CANCELLED',
 ] as const;
 export const RUN_TITLES: Record<RunType, string> = {
-  REGULAR: 'Regular', OFF_CYCLE: 'Off-cycle', SUPPLEMENTARY: 'Supplementary', RETROACTIVE: 'Retroactive',
-  CORRECTION: 'Correction', TERMINATION: 'Termination', SIMULATION: 'Simulation',
+  REGULAR: $localize`:@@payroll-run-type-regular:Regular`, OFF_CYCLE: $localize`:@@payroll-run-type-off-cycle:Off-cycle`,
+  SUPPLEMENTARY: $localize`:@@payroll-run-type-supplementary:Supplementary`, RETROACTIVE: $localize`:@@payroll-run-type-retroactive:Retroactive`,
+  CORRECTION: $localize`:@@payroll-run-type-correction:Correction`, TERMINATION: $localize`:@@payroll-run-type-termination:Termination`,
+  SIMULATION: $localize`:@@payroll-run-type-simulation:Simulation`,
 };
 export type RunType = typeof RUN_TYPES[number];
 export type RunStatus = typeof RUN_STATUSES[number];

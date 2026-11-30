@@ -1,84 +1,84 @@
-<app-page-breadcrumb [pageTitle]="section()?.title ?? 'Simulations'" />
+<app-page-breadcrumb [pageTitle]="section()?.title ?? moduleName" />
 <div class="space-y-5">
   <div class="flex flex-wrap items-center gap-3">
-    <a routerLink="/simulations" class="sim-action">Change company</a>
+    <a routerLink="/simulations" class="sim-action"><ng-container i18n="@@simulations-change-company">Change company</ng-container></a>
     @if (context(); as workspace) { <span class="sim-label">{{ workspace.company.name }}</span> }
-    <span class="sim-chip">Simulation only</span>
+    <span class="sim-chip"><ng-container i18n="@@simulations-simulation-only">Simulation only</ng-container></span>
   </div>
   @if (denied()) {
     <p class="sim-error" role="alert">{{ denied() }}</p>
   } @else if (context(); as workspace) {
     @if (error()) { <p class="sim-error" role="alert">{{ error() }}</p> }
     @if (notice()) { <p class="sim-chip" role="status">{{ notice() }}</p> }
-    @if (busy()) { <p class="sim-muted" role="status">Loading simulation data…</p> }
+    @if (busy()) { <p class="sim-muted" role="status"><ng-container i18n="@@simulations-loading-simulation-data">Loading simulation data…</ng-container></p> }
     @switch (section()?.view) {
       @case ('scenarios') {
-        <app-component-card title="Scenarios">
+        <app-component-card title="Scenarios" i18n-title="@@simulations-scenarios">
           <div class="mb-4 flex flex-wrap items-end gap-3">
-            <label class="sim-label">Status
-              <select class="sim-input" [(ngModel)]="status" (ngModelChange)="reload()" [disabled]="busy()">
-                <option value="">All statuses</option>
-                @for (state of scenarioStates; track state) { <option [value]="state">{{ state.replaceAll('_', ' ') }}</option> }
+            <label class="sim-label"><ng-container i18n="@@simulations-status">Status
+              </ng-container><select class="sim-input" [(ngModel)]="status" (ngModelChange)="reload()" [disabled]="busy()">
+                <option value=""><ng-container i18n="@@simulations-all-statuses">All statuses</ng-container></option>
+                @for (state of scenarioStates; track state) { <option [value]="state">{{ label(state) }}</option> }
               </select>
             </label>
-            <button type="button" class="sim-action" (click)="reload()" [disabled]="busy()">Refresh</button>
+            <button type="button" class="sim-action" (click)="reload()" [disabled]="busy()"><ng-container i18n="@@simulations-refresh">Refresh</ng-container></button>
             @if (allowed(p.create, p.sensitive)) {
-              <button type="button" class="sim-primary" (click)="selectScenario(null, true)" [disabled]="busy() || editing()">New scenario</button>
+              <button type="button" class="sim-primary" (click)="selectScenario(null, true)" [disabled]="busy() || editing()"><ng-container i18n="@@simulations-new-scenario">New scenario</ng-container></button>
             }
           </div>
           <div class="overflow-x-auto">
             <table class="sim-table">
-              <thead><tr><th>Name</th><th>Type</th><th>Status</th><th>Version</th><th>Updated</th></tr></thead>
+              <thead><tr><th><ng-container i18n="@@simulations-name">Name</ng-container></th><th><ng-container i18n="@@simulations-type">Type</ng-container></th><th><ng-container i18n="@@simulations-status">Status</ng-container></th><th><ng-container i18n="@@simulations-version">Version</ng-container></th><th><ng-container i18n="@@simulations-updated">Updated</ng-container></th></tr></thead>
               <tbody>
                 @for (row of scenarios(); track row.id) {
                   <tr>
                     <td><button type="button" class="sim-link text-start" (click)="selectScenario(row)" [disabled]="busy() || editing()">{{ row.name }}</button></td>
-                    <td>{{ types[row.type] }}</td><td><span class="sim-chip">{{ row.status.replaceAll('_', ' ') }}</span></td>
+                    <td>{{ types[row.type] }}</td><td><span class="sim-chip">{{ label(row.status) }}</span></td>
                     <td>{{ row.version }}</td><td>{{ row.updatedAt | date:'mediumDate' }}</td>
                   </tr>
-                } @empty { <tr><td colspan="5">{{ busy() ? 'Loading…' : 'No scenarios for this selection.' }}</td></tr> }
+                } @empty { <tr><td colspan="5">@if (busy()) { <ng-container i18n="@@simulations-loading">Loading…</ng-container> } @else { <ng-container i18n="@@simulations-no-scenarios-for-selection">No scenarios for this selection.</ng-container> }</td></tr> }
               </tbody>
             </table>
           </div>
         </app-component-card>
         @if (editing()) {
-          <app-component-card [title]="selectedScenario() ? 'Edit scenario' : 'Create scenario'">
+          <app-component-card [title]="selectedScenario() ? editScenarioTitle : createScenarioTitle">
             <app-scenario-editor [scenario]="selectedScenario()" [initialType]="section()?.type ?? 'CUSTOM'" [busy]="busy()"
               (save)="save($event)" (dismiss)="editing.set(false)" />
           </app-component-card>
         } @else if (selectedScenario(); as row) {
           <app-component-card [title]="row.name">
             <p class="sim-muted mb-3">{{ row.configuration.period.startDate }} – {{ row.configuration.period.endDate }} · Version {{ row.version }}</p>
-            <p class="sim-muted mb-3">{{ row.configuration.employeeIds?.length || 'Company' }} workforce selection · {{ row.configuration.adjustments.length }} adjustments</p>
+            <p class="sim-muted mb-3"><ng-container i18n="@@simulations-workforce-selection-adjustments">{{ row.configuration.employeeIds?.length || 'Company' }} workforce selection · {{ row.configuration.adjustments.length }} adjustments</ng-container></p>
             <div class="flex flex-wrap gap-2">
               @if (row.status !== 'ARCHIVED' && allowed(p.update, p.sensitive)) {
-                <button type="button" class="sim-action" (click)="editing.set(true)" [disabled]="busy()">Edit</button>
+                <button type="button" class="sim-action" (click)="editing.set(true)" [disabled]="busy()"><ng-container i18n="@@simulations-edit">Edit</ng-container></button>
               }
               @if (allowed(p.duplicate, p.sensitive)) {
-                <button type="button" class="sim-action" (click)="scenarioAction(row, 'duplicate')" [disabled]="busy()">Duplicate</button>
+                <button type="button" class="sim-action" (click)="scenarioAction(row, 'duplicate')" [disabled]="busy()"><ng-container i18n="@@simulations-duplicate">Duplicate</ng-container></button>
               }
               @if (row.status !== 'ARCHIVED' && allowed(p.archive)) {
-                <button type="button" class="sim-action" (click)="scenarioAction(row, 'archive')" [disabled]="busy()">Archive</button>
+                <button type="button" class="sim-action" (click)="scenarioAction(row, 'archive')" [disabled]="busy()"><ng-container i18n="@@simulations-archive">Archive</ng-container></button>
               }
               @if (allowed(p.history, p.sensitive)) {
-                <button type="button" class="sim-action" (click)="history(row)" [disabled]="busy()">Version history</button>
+                <button type="button" class="sim-action" (click)="history(row)" [disabled]="busy()"><ng-container i18n="@@simulations-version-history">Version history</ng-container></button>
               }
               @if (row.status !== 'ARCHIVED' && executionPermission(row)) {
-                <button type="button" class="sim-primary" (click)="execute(row)" [disabled]="busy()">Run simulation</button>
+                <button type="button" class="sim-primary" (click)="execute(row)" [disabled]="busy()"><ng-container i18n="@@simulations-run-simulation">Run simulation</ng-container></button>
               }
               @if (allowed(p.runs, p.sensitive)) {
                 <a class="sim-action" [routerLink]="['/simulations', workspace.company.id, 'overview']"
-                  [queryParams]="{ scenario: row.id, run: runId || null }">View scenario runs</a>
+                  [queryParams]="{ scenario: row.id, run: runId || null }"><ng-container i18n="@@simulations-view-scenario-runs">View scenario runs</ng-container></a>
               }
             </div>
             @if (versions(); as historyRows) {
               <div class="mt-4 space-y-2">
                 @for (version of historyRows; track version.id) {
                   <details class="sim-muted rounded-lg border border-gray-200 p-3 dark:border-gray-800">
-                    <summary class="cursor-pointer">Version {{ version.version }} · {{ version.createdAt | date:'medium' }}</summary>
+                    <summary class="cursor-pointer"><ng-container i18n="@@simulations-version-summary">Version {{ version.version }} · {{ version.createdAt | date:'medium' }}</ng-container></summary>
                     <pre class="mt-2 overflow-x-auto">{{ version.configuration | json }}</pre>
                   </details>
-                } @empty { <p class="sim-muted">No version history.</p> }
+                } @empty { <p class="sim-muted"><ng-container i18n="@@simulations-no-version-history">No version history.</ng-container></p> }
               </div>
             }
           </app-component-card>
@@ -93,112 +93,112 @@
             </div>
           }
         </dl>
-        <app-component-card title="Recent executions">
+        <app-component-card title="Recent executions" i18n-title="@@simulations-recent-executions">
           <div class="mb-4 flex flex-wrap items-end gap-3">
-            <label class="sim-label">Status
-              <select class="sim-input" [(ngModel)]="status" (ngModelChange)="reload()" [disabled]="busy()">
-                <option value="">All statuses</option>
-                @for (state of runStates; track state) { <option [value]="state">{{ state.replaceAll('_', ' ') }}</option> }
+            <label class="sim-label"><ng-container i18n="@@simulations-status">Status
+              </ng-container><select class="sim-input" [(ngModel)]="status" (ngModelChange)="reload()" [disabled]="busy()">
+                <option value=""><ng-container i18n="@@simulations-all-statuses">All statuses</ng-container></option>
+                @for (state of runStates; track state) { <option [value]="state">{{ label(state) }}</option> }
               </select>
             </label>
-            <button type="button" class="sim-action" (click)="reload()" [disabled]="busy()">Refresh</button>
+            <button type="button" class="sim-action" (click)="reload()" [disabled]="busy()"><ng-container i18n="@@simulations-refresh">Refresh</ng-container></button>
             @if (scenarioFilter) {
-              <button type="button" class="sim-action" (click)="scenarioFilter = ''; reload()" [disabled]="busy()">Show all scenarios</button>
+              <button type="button" class="sim-action" (click)="scenarioFilter = ''; reload()" [disabled]="busy()"><ng-container i18n="@@simulations-show-all-scenarios">Show all scenarios</ng-container></button>
             }
           </div>
           <div class="overflow-x-auto">
             <table class="sim-table">
-              <thead><tr><th>Run</th><th>Type</th><th>Status</th><th>Version</th><th>Workers</th><th>Created</th></tr></thead>
+              <thead><tr><th><ng-container i18n="@@simulations-run">Run</ng-container></th><th><ng-container i18n="@@simulations-type">Type</ng-container></th><th><ng-container i18n="@@simulations-status">Status</ng-container></th><th><ng-container i18n="@@simulations-version">Version</ng-container></th><th><ng-container i18n="@@simulations-workers">Workers</ng-container></th><th><ng-container i18n="@@simulations-created">Created</ng-container></th></tr></thead>
               <tbody>
                 @for (run of runs(); track run.id) {
                   <tr>
                     <td><button type="button" class="sim-link font-mono" [disabled]="busy()" (click)="openRun(run.id)" [title]="run.id">{{ run.id.slice(0, 8) }}</button></td>
-                    <td>{{ types[run.type] }}</td><td><span class="sim-chip">{{ run.status.replaceAll('_', ' ') }}</span></td>
+                    <td>{{ types[run.type] }}</td><td><span class="sim-chip">{{ label(run.status) }}</span></td>
                     <td>{{ run.scenarioVersion }}</td><td>{{ run.employeeCount ?? '—' }}</td><td>{{ run.createdAt | date:'medium' }}</td>
                   </tr>
-                } @empty { <tr><td colspan="6">{{ busy() ? 'Loading…' : 'No runs for this selection.' }}</td></tr> }
+                } @empty { <tr><td colspan="6">@if (busy()) { <ng-container i18n="@@simulations-loading">Loading…</ng-container> } @else { <ng-container i18n="@@simulations-no-runs-for-selection">No runs for this selection.</ng-container> }</td></tr> }
               </tbody>
             </table>
           </div>
         </app-component-card>
         @if (results(); as output) {
-          <app-component-card title="Run results">
+          <app-component-card title="Run results" i18n-title="@@simulations-run-results">
             <div class="space-y-4">
               <div class="flex flex-wrap items-center gap-3">
                 <strong class="sim-label break-all">{{ output.run.id }}</strong>
-                <span class="sim-chip">{{ output.run.status.replaceAll('_', ' ') }}</span>
-                <button type="button" class="sim-action" [disabled]="busy()" (click)="openRun(output.run.id)">Refresh results</button>
+                <span class="sim-chip">{{ label(output.run.status) }}</span>
+                <button type="button" class="sim-action" [disabled]="busy()" (click)="openRun(output.run.id)"><ng-container i18n="@@simulations-refresh-results">Refresh results</ng-container></button>
                 @if (['FAILED', 'PARTIALLY_COMPLETED'].includes(output.run.status) && mayRetry(output.run)) {
-                  <button type="button" class="sim-action" [disabled]="busy()" (click)="runAction(output.run, 'retry-failed')">Retry failures</button>
+                  <button type="button" class="sim-action" [disabled]="busy()" (click)="runAction(output.run, 'retry-failed')"><ng-container i18n="@@simulations-retry-failures">Retry failures</ng-container></button>
                 }
                 @if (activeStatuses.includes(output.run.status) && allowed(p.cancel)) {
-                  <button type="button" class="sim-action" [disabled]="busy()" (click)="runAction(output.run, 'cancel')">Cancel run</button>
+                  <button type="button" class="sim-action" [disabled]="busy()" (click)="runAction(output.run, 'cancel')"><ng-container i18n="@@simulations-cancel-run">Cancel run</ng-container></button>
                 }
               </div>
               @if (progress(); as counts) {
                 <div class="flex flex-wrap items-center gap-3 sim-muted">
-                  <progress class="w-32 accent-brand-500" [value]="counts.completed + counts.failed" [max]="counts.total || 1" aria-label="Workers processed"></progress>
-                  <span>{{ counts.completed }} completed · {{ counts.failed }} failed · {{ counts.total }} workers</span>
+                  <progress class="w-32 accent-brand-500" [value]="counts.completed + counts.failed" [max]="counts.total || 1" aria-label="Workers processed" i18n-aria-label="@@simulations-workers-processed"></progress>
+                  <span><ng-container i18n="@@simulations-completed-failed-workers">{{ counts.completed }} completed · {{ counts.failed }} failed · {{ counts.total }} workers</ng-container></span>
                 </div>
               }
               @if (output.run.totals; as totals) {
                 <dl class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                  <div class="rounded-lg border border-gray-200 p-3 dark:border-gray-800"><dt class="sim-muted">Gross pay</dt><dd class="sim-label">{{ totals.gross | currency:'AOA':'code' }}</dd></div>
-                  <div class="rounded-lg border border-gray-200 p-3 dark:border-gray-800"><dt class="sim-muted">Deductions</dt><dd class="sim-label">{{ totals.deductions | currency:'AOA':'code' }}</dd></div>
-                  <div class="rounded-lg border border-gray-200 p-3 dark:border-gray-800"><dt class="sim-muted">Net pay</dt><dd class="sim-label">{{ totals.net | currency:'AOA':'code' }}</dd></div>
-                  <div class="rounded-lg border border-gray-200 p-3 dark:border-gray-800"><dt class="sim-muted">Employer charges</dt><dd class="sim-label">{{ totals.employerCosts | currency:'AOA':'code' }}</dd></div>
+                  <div class="rounded-lg border border-gray-200 p-3 dark:border-gray-800"><dt class="sim-muted"><ng-container i18n="@@simulations-gross-pay">Gross pay</ng-container></dt><dd class="sim-label">{{ totals.gross | currency:'AOA':'code' }}</dd></div>
+                  <div class="rounded-lg border border-gray-200 p-3 dark:border-gray-800"><dt class="sim-muted"><ng-container i18n="@@simulations-deductions">Deductions</ng-container></dt><dd class="sim-label">{{ totals.deductions | currency:'AOA':'code' }}</dd></div>
+                  <div class="rounded-lg border border-gray-200 p-3 dark:border-gray-800"><dt class="sim-muted"><ng-container i18n="@@simulations-net-pay">Net pay</ng-container></dt><dd class="sim-label">{{ totals.net | currency:'AOA':'code' }}</dd></div>
+                  <div class="rounded-lg border border-gray-200 p-3 dark:border-gray-800"><dt class="sim-muted"><ng-container i18n="@@simulations-employer-charges">Employer charges</ng-container></dt><dd class="sim-label">{{ totals.employerCosts | currency:'AOA':'code' }}</dd></div>
                 </dl>
               }
               <div class="overflow-x-auto">
                 <table class="sim-table">
-                  <thead><tr><th>Worker ID</th><th>Status</th><th>Gross</th><th>Deductions</th><th>Net</th><th>Employer charges</th><th>Details</th></tr></thead>
+                  <thead><tr><th><ng-container i18n="@@simulations-worker-id">Worker ID</ng-container></th><th><ng-container i18n="@@simulations-status">Status</ng-container></th><th><ng-container i18n="@@simulations-gross">Gross</ng-container></th><th><ng-container i18n="@@simulations-deductions">Deductions</ng-container></th><th><ng-container i18n="@@simulations-net">Net</ng-container></th><th><ng-container i18n="@@simulations-employer-charges">Employer charges</ng-container></th><th><ng-container i18n="@@simulations-details">Details</ng-container></th></tr></thead>
                   <tbody>
                     @for (row of output.items; track row.employeeId) {
                       <tr>
-                        <td class="font-mono">{{ row.employeeId }}</td><td>{{ row.status }}</td>
+                        <td class="font-mono">{{ row.employeeId }}</td><td>{{ label(row.status) }}</td>
                         @if (row.result; as result) {
                           <td>{{ result.grossAmount | currency:result.currency:'code' }}</td>
                           <td>{{ result.deductionsAmount | currency:result.currency:'code' }}</td>
                           <td>{{ result.netAmount | currency:result.currency:'code' }}</td>
                           <td>{{ result.employerCostsAmount | currency:result.currency:'code' }}</td>
-                          <td><button type="button" class="sim-link" [disabled]="busy()" (click)="explain(output.run, row)">Explain</button></td>
+                          <td><button type="button" class="sim-link" [disabled]="busy()" (click)="explain(output.run, row)"><ng-container i18n="@@simulations-explain">Explain</ng-container></button></td>
                         } @else { <td colspan="5">{{ row.issue?.message || 'Result unavailable' }}</td> }
                       </tr>
-                    } @empty { <tr><td colspan="7">No results are available yet.</td></tr> }
+                    } @empty { <tr><td colspan="7"><ng-container i18n="@@simulations-no-results-are-available-yet">No results are available yet.</ng-container></td></tr> }
                   </tbody>
                 </table>
               </div>
               @if (explanation(); as trace) {
                 <section class="rounded-lg border border-gray-200 p-4 dark:border-gray-800">
                   <header class="mb-3 flex flex-wrap items-center justify-between gap-3">
-                    <h2 class="sim-label">Calculation details · {{ trace.employeeId }}</h2>
-                    <button class="sim-action" type="button" (click)="explanation.set(null)">Close</button>
+                    <h2 class="sim-label"><ng-container i18n="@@simulations-calculation-details">Calculation details · {{ trace.employeeId }}</ng-container></h2>
+                    <button class="sim-action" type="button" (click)="explanation.set(null)"><ng-container i18n="@@simulations-close">Close</ng-container></button>
                   </header>
-                  <p class="sim-muted">Engine {{ trace.engineVersion }} · Rules {{ trace.legalRuleSetVersion }}</p>
+                  <p class="sim-muted"><ng-container i18n="@@simulations-engine-rules">Engine {{ trace.engineVersion }} · Rules {{ trace.legalRuleSetVersion }}</ng-container></p>
                   <pre class="sim-muted overflow-x-auto">{{ trace.lines | json }}</pre>
                 </section>
               }
               @if (output.run.status === 'COMPLETED') {
                 <div class="flex flex-wrap items-end gap-3">
                   @if (allowed(p.export, p.sensitive)) {
-                    <label class="sim-label">File format
-                      <select class="sim-input" [(ngModel)]="format" [disabled]="busy()">
-                        <option value="CSV">CSV</option><option value="XLSX">Excel</option><option value="PDF">PDF</option>
+                    <label class="sim-label"><ng-container i18n="@@simulations-file-format">File format
+                      </ng-container><select class="sim-input" [(ngModel)]="format" [disabled]="busy()">
+                        <option value="CSV"><ng-container i18n="@@simulations-csv">CSV</ng-container></option><option value="XLSX"><ng-container i18n="@@simulations-excel">Excel</ng-container></option><option value="PDF"><ng-container i18n="@@simulations-pdf">PDF</ng-container></option>
                       </select>
                     </label>
-                    <button type="button" class="sim-action" (click)="createExport(output.run)" [disabled]="busy()">Create export</button>
+                    <button type="button" class="sim-action" (click)="createExport(output.run)" [disabled]="busy()"><ng-container i18n="@@simulations-create-export">Create export</ng-container></button>
                   }
                   @if (allowed(p.download, p.sensitive)) {
                     <a class="sim-action" [routerLink]="['/simulations', workspace.company.id, 'exports']"
-                      [queryParams]="{ run: output.run.id }">View run exports</a>
+                      [queryParams]="{ run: output.run.id }"><ng-container i18n="@@simulations-view-run-exports">View run exports</ng-container></a>
                   }
                 </div>
                 @if (allowed(p.propose, p.sensitive)) {
                   <form class="flex flex-wrap items-end gap-3" (ngSubmit)="submitProposal(output.run)">
-                    <label class="sim-label grow">Proposal reason
-                      <textarea class="sim-input" rows="2" name="reason" maxlength="2000" [(ngModel)]="reason" [disabled]="busy()"></textarea>
+                    <label class="sim-label grow"><ng-container i18n="@@simulations-proposal-reason">Proposal reason
+                      </ng-container><textarea class="sim-input" rows="2" name="reason" maxlength="2000" [(ngModel)]="reason" [disabled]="busy()"></textarea>
                     </label>
-                    <button type="submit" class="sim-primary" [disabled]="busy() || reason.trim().length < 5">Submit proposal</button>
+                    <button type="submit" class="sim-primary" [disabled]="busy() || reason.trim().length < 5"><ng-container i18n="@@simulations-submit-proposal">Submit proposal</ng-container></button>
                   </form>
                 }
               }
@@ -207,43 +207,43 @@
         }
       }
       @case ('compare') {
-        <app-component-card title="Compare completed results">
+        <app-component-card title="Compare completed results" i18n-title="@@simulations-compare-completed-results">
           <form class="grid items-end gap-3 lg:grid-cols-4" (ngSubmit)="compare()">
-            <label class="sim-label">Baseline type
-              <select class="sim-input" name="mode" [(ngModel)]="compareMode" (ngModelChange)="baseline = ''; comparisons.set(null)" [disabled]="busy()">
-                <option value="scenario">Another simulation</option><option value="official">Closed payroll</option>
+            <label class="sim-label"><ng-container i18n="@@simulations-baseline-type">Baseline type
+              </ng-container><select class="sim-input" name="mode" [(ngModel)]="compareMode" (ngModelChange)="baseline = ''; comparisons.set(null)" [disabled]="busy()">
+                <option value="scenario"><ng-container i18n="@@simulations-another-simulation">Another simulation</ng-container></option><option value="official"><ng-container i18n="@@simulations-closed-payroll">Closed payroll</ng-container></option>
               </select>
             </label>
             @if (compareMode === 'scenario') {
-              <label class="sim-label">Baseline run
-                <select class="sim-input" name="baseline" [(ngModel)]="baseline" [disabled]="busy()">
-                  <option value="">Select a completed run</option>
+              <label class="sim-label"><ng-container i18n="@@simulations-baseline-run">Baseline run
+                </ng-container><select class="sim-input" name="baseline" [(ngModel)]="baseline" [disabled]="busy()">
+                  <option value=""><ng-container i18n="@@simulations-select-a-completed-run">Select a completed run</ng-container></option>
                   @for (row of runs(); track row.id) { <option [value]="row.id">{{ types[row.type] }} · {{ row.id.slice(0, 8) }}</option> }
                 </select>
               </label>
             } @else {
-              <label class="sim-label">Closed payroll run ID
-                <input class="sim-input" name="baseline" [(ngModel)]="baseline" [disabled]="busy()">
+              <label class="sim-label"><ng-container i18n="@@simulations-closed-payroll-run-id">Closed payroll run ID
+                </ng-container><input class="sim-input" name="baseline" [(ngModel)]="baseline" [disabled]="busy()">
               </label>
             }
-            <label class="sim-label">Comparison run
-              <select class="sim-input" name="run" [(ngModel)]="runId" [disabled]="busy()">
-                <option value="">Select a completed run</option>
+            <label class="sim-label"><ng-container i18n="@@simulations-comparison-run">Comparison run
+              </ng-container><select class="sim-input" name="run" [(ngModel)]="runId" [disabled]="busy()">
+                <option value=""><ng-container i18n="@@simulations-select-a-completed-run">Select a completed run</ng-container></option>
                 @for (row of runs(); track row.id) { <option [value]="row.id">{{ types[row.type] }} · {{ row.id.slice(0, 8) }}</option> }
               </select>
             </label>
-            <button type="submit" class="sim-primary" [disabled]="busy() || !runId || !baseline">Compare</button>
+            <button type="submit" class="sim-primary" [disabled]="busy() || !runId || !baseline"><ng-container i18n="@@simulations-compare">Compare</ng-container></button>
           </form>
         </app-component-card>
         @if (comparisons(); as comparison) {
-          <app-component-card title="Comparison by worker">
+          <app-component-card title="Comparison by worker" i18n-title="@@simulations-comparison-by-worker">
             <div class="space-y-2">
               @for (row of comparison.comparison; track row.employeeId) {
                 <details class="sim-muted rounded-lg border border-gray-200 p-3 dark:border-gray-800">
                   <summary class="cursor-pointer">{{ row.employeeId }} · {{ row.affected ? 'Changed' : 'Unchanged' }}</summary>
                   <div class="mt-2 overflow-x-auto">
                     <table class="sim-table">
-                      <thead><tr><th>Metric</th><th>Baseline</th><th>Simulated</th><th>Difference</th><th>%</th></tr></thead>
+                      <thead><tr><th><ng-container i18n="@@simulations-metric">Metric</ng-container></th><th><ng-container i18n="@@simulations-baseline">Baseline</ng-container></th><th><ng-container i18n="@@simulations-simulated">Simulated</ng-container></th><th><ng-container i18n="@@simulations-difference">Difference</ng-container></th><th>%</th></tr></thead>
                       <tbody>
                         @for (metric of ['grossAmount', 'deductionsAmount', 'netAmount', 'employerCostsAmount']; track metric; let i = $index) {
                           @if (row.differences[metric]; as value) {
@@ -258,46 +258,46 @@
                     </table>
                   </div>
                 </details>
-              } @empty { <p class="sim-muted">No workers in this comparison.</p> }
+              } @empty { <p class="sim-muted"><ng-container i18n="@@simulations-no-workers-in-this-comparison">No workers in this comparison.</ng-container></p> }
             </div>
           </app-component-card>
         }
       }
       @case ('projections') {
-        <app-component-card title="Project personnel costs">
+        <app-component-card title="Project personnel costs" i18n-title="@@simulations-project-personnel-costs">
           <form class="grid gap-4" (ngSubmit)="project()">
             <div class="flex flex-wrap items-end gap-3">
-              <label class="sim-label">Completed run
-                <select class="sim-input" name="run" [(ngModel)]="runId" (ngModelChange)="projections.set([])" [disabled]="busy()">
-                  <option value="">Select a completed run</option>
+              <label class="sim-label"><ng-container i18n="@@simulations-completed-run">Completed run
+                </ng-container><select class="sim-input" name="run" [(ngModel)]="runId" (ngModelChange)="projections.set([])" [disabled]="busy()">
+                  <option value=""><ng-container i18n="@@simulations-select-a-completed-run">Select a completed run</ng-container></option>
                   @for (row of runs(); track row.id) { <option [value]="row.id">{{ types[row.type] }} · {{ row.id.slice(0, 8) }}</option> }
                 </select>
               </label>
-              <label class="sim-label">Months
-                <input type="number" class="sim-input" name="months" min="1" max="36" [(ngModel)]="projectionMonths" [disabled]="busy()">
+              <label class="sim-label"><ng-container i18n="@@simulations-months">Months
+                </ng-container><input type="number" class="sim-input" name="months" min="1" max="36" [(ngModel)]="projectionMonths" [disabled]="busy()">
               </label>
-              <button type="button" class="sim-action" (click)="loadProjections()" [disabled]="busy() || !runId">Load saved projections</button>
+              <button type="button" class="sim-action" (click)="loadProjections()" [disabled]="busy() || !runId"><ng-container i18n="@@simulations-load-saved-projections">Load saved projections</ng-container></button>
             </div>
             @for (change of changes; track change; let i = $index) {
               <div class="flex flex-wrap items-end gap-3">
-                <label class="sim-label">Month<input class="sim-input" type="number" min="1" [max]="projectionMonths" [name]="'month' + i" [(ngModel)]="change.month" [disabled]="busy()"></label>
-                <label class="sim-label">Salary increase (%)<input class="sim-input" inputmode="decimal" [name]="'increase' + i" [(ngModel)]="change.salary" [disabled]="busy()"></label>
-                <label class="sim-label">Headcount change<input class="sim-input" type="number" min="-500" max="500" [name]="'headcount' + i" [(ngModel)]="change.headcount" [disabled]="busy()"></label>
-                <button type="button" class="sim-action" (click)="changes.splice(i, 1)" [disabled]="busy()">Remove change</button>
+                <label class="sim-label"><ng-container i18n="@@simulations-month">Month</ng-container><input class="sim-input" type="number" min="1" [max]="projectionMonths" [name]="'month' + i" [(ngModel)]="change.month" [disabled]="busy()"></label>
+                <label class="sim-label"><ng-container i18n="@@simulations-salary-increase">Salary increase (%)</ng-container><input class="sim-input" inputmode="decimal" [name]="'increase' + i" [(ngModel)]="change.salary" [disabled]="busy()"></label>
+                <label class="sim-label"><ng-container i18n="@@simulations-headcount-change">Headcount change</ng-container><input class="sim-input" type="number" min="-500" max="500" [name]="'headcount' + i" [(ngModel)]="change.headcount" [disabled]="busy()"></label>
+                <button type="button" class="sim-action" (click)="changes.splice(i, 1)" [disabled]="busy()"><ng-container i18n="@@simulations-remove-change">Remove change</ng-container></button>
               </div>
             }
             <div class="flex flex-wrap gap-2">
-              <button type="button" class="sim-action" (click)="addProjectionChange()" [disabled]="busy() || changes.length >= 36">Add monthly change</button>
-              <button type="submit" class="sim-primary" [disabled]="busy() || !runId">Create projection</button>
+              <button type="button" class="sim-action" (click)="addProjectionChange()" [disabled]="busy() || changes.length >= 36"><ng-container i18n="@@simulations-add-monthly-change">Add monthly change</ng-container></button>
+              <button type="submit" class="sim-primary" [disabled]="busy() || !runId"><ng-container i18n="@@simulations-create-projection">Create projection</ng-container></button>
             </div>
           </form>
         </app-component-card>
         @for (projection of projections(); track projection.id) {
-          <app-component-card title="Saved projection">
+          <app-component-card title="Saved projection" i18n-title="@@simulations-saved-projection">
             <p class="sim-label mb-3">{{ projection.periods.length }} months · Total cost {{ projection.total.cost | currency:'AOA':'code' }}</p>
             <div class="overflow-x-auto">
               <table class="sim-table">
-                <thead><tr><th>Month</th><th>Workers</th><th>Gross</th><th>Net</th><th>Employer charges</th><th>Total cost</th></tr></thead>
+                <thead><tr><th><ng-container i18n="@@simulations-month">Month</ng-container></th><th><ng-container i18n="@@simulations-workers">Workers</ng-container></th><th><ng-container i18n="@@simulations-gross">Gross</ng-container></th><th><ng-container i18n="@@simulations-net">Net</ng-container></th><th><ng-container i18n="@@simulations-employer-charges">Employer charges</ng-container></th><th><ng-container i18n="@@simulations-total-cost">Total cost</ng-container></th></tr></thead>
                 <tbody>
                   @for (row of projection.periods; track row.month) {
                     <tr><td>{{ row.month }}</td><td>{{ row.workforce }}</td><td>{{ row.grossAmount | currency:row.currency:'code' }}</td>
@@ -311,43 +311,43 @@
         }
       }
       @case ('proposals') {
-        <app-component-card title="Submitted proposals">
-          <button type="button" class="sim-action mb-3" (click)="reload()" [disabled]="busy()">Refresh</button>
+        <app-component-card title="Submitted proposals" i18n-title="@@simulations-submitted-proposals">
+          <button type="button" class="sim-action mb-3" (click)="reload()" [disabled]="busy()"><ng-container i18n="@@simulations-refresh">Refresh</ng-container></button>
           <div class="overflow-x-auto">
             <table class="sim-table">
-              <thead><tr><th>Proposal</th><th>Run</th><th>Status</th><th>Submitted</th></tr></thead>
+              <thead><tr><th><ng-container i18n="@@simulations-proposal">Proposal</ng-container></th><th><ng-container i18n="@@simulations-run">Run</ng-container></th><th><ng-container i18n="@@simulations-status">Status</ng-container></th><th><ng-container i18n="@@simulations-submitted">Submitted</ng-container></th></tr></thead>
               <tbody>
                 @for (row of proposals(); track row.id) {
                   <tr><td><button type="button" class="sim-link" (click)="openProposal(row)" [disabled]="busy()">{{ row.id.slice(0, 8) }}</button></td>
-                    <td>{{ row.runId.slice(0, 8) }}</td><td><span class="sim-chip">{{ row.status.replaceAll('_', ' ') }}</span></td>
+                    <td>{{ row.runId.slice(0, 8) }}</td><td><span class="sim-chip">{{ label(row.status) }}</span></td>
                     <td>{{ row.submittedAt | date:'medium' }}</td></tr>
-                } @empty { <tr><td colspan="4">{{ busy() ? 'Loading…' : 'No proposals.' }}</td></tr> }
+                } @empty { <tr><td colspan="4">@if (busy()) { <ng-container i18n="@@simulations-loading">Loading…</ng-container> } @else { <ng-container i18n="@@simulations-no-proposals">No proposals.</ng-container> }</td></tr> }
               </tbody>
             </table>
           </div>
         </app-component-card>
         @if (detail(); as row) {
-          <app-component-card title="Proposal details">
+          <app-component-card title="Proposal details" i18n-title="@@simulations-proposal-details">
             <div class="space-y-3">
               <p class="sim-muted whitespace-pre-wrap">{{ row.reason }}</p>
               @if (allowed(p.runs, p.sensitive)) {
                 <a class="sim-link" [routerLink]="['/simulations', workspace.company.id, 'overview']"
-                  [queryParams]="{ run: row.runId, scenario: row.scenarioId }">View simulated results</a>
+                  [queryParams]="{ run: row.runId, scenario: row.scenarioId }"><ng-container i18n="@@simulations-view-simulated-results">View simulated results</ng-container></a>
               }
               @for (decision of row.decisions ?? []; track $index) {
-                <p class="sim-muted"><strong>{{ decision.decision.replaceAll('_', ' ') }}</strong> · {{ decision.decidedAt | date:'medium' }}<br>{{ decision.reason }}</p>
+                <p class="sim-muted"><strong>{{ label(decision.decision) }}</strong> · {{ decision.decidedAt | date:'medium' }}<br>{{ decision.reason }}</p>
               }
               @if (['SUBMITTED', 'UNDER_REVIEW'].includes(row.status) && (allowed(p.approve, p.sensitive) || allowed(p.reject, p.sensitive))) {
-                <label class="sim-label">Decision reason
-                  <textarea rows="2" class="sim-input" maxlength="2000" [(ngModel)]="reason" [disabled]="busy()"></textarea>
+                <label class="sim-label"><ng-container i18n="@@simulations-decision-reason">Decision reason
+                  </ng-container><textarea rows="2" class="sim-input" maxlength="2000" [(ngModel)]="reason" [disabled]="busy()"></textarea>
                 </label>
                 <div class="flex flex-wrap gap-2">
                   @if (allowed(p.approve, p.sensitive)) {
-                    <button type="button" class="sim-primary" (click)="decide(row, 'approve')" [disabled]="busy() || reason.trim().length < 5">Approve</button>
-                    <button type="button" class="sim-action" (click)="decide(row, 'request-revision')" [disabled]="busy() || reason.trim().length < 5">Request revision</button>
+                    <button type="button" class="sim-primary" (click)="decide(row, 'approve')" [disabled]="busy() || reason.trim().length < 5"><ng-container i18n="@@simulations-approve">Approve</ng-container></button>
+                    <button type="button" class="sim-action" (click)="decide(row, 'request-revision')" [disabled]="busy() || reason.trim().length < 5"><ng-container i18n="@@simulations-request-revision">Request revision</ng-container></button>
                   }
                   @if (allowed(p.reject, p.sensitive)) {
-                    <button type="button" class="sim-action" (click)="decide(row, 'reject')" [disabled]="busy() || reason.trim().length < 5">Reject</button>
+                    <button type="button" class="sim-action" (click)="decide(row, 'reject')" [disabled]="busy() || reason.trim().length < 5"><ng-container i18n="@@simulations-reject">Reject</ng-container></button>
                   }
                 </div>
               }
@@ -356,16 +356,16 @@
         }
       }
       @case ('exports') {
-        <app-component-card title="Generated files">
-          <button type="button" class="sim-action mb-3" (click)="reload()" [disabled]="busy()">Refresh</button>
+        <app-component-card title="Generated files" i18n-title="@@simulations-generated-files">
+          <button type="button" class="sim-action mb-3" (click)="reload()" [disabled]="busy()"><ng-container i18n="@@simulations-refresh">Refresh</ng-container></button>
           <div class="overflow-x-auto">
             <table class="sim-table">
-              <thead><tr><th>File</th><th>Format</th><th>Rows</th><th>Created</th><th>Action</th></tr></thead>
+              <thead><tr><th><ng-container i18n="@@simulations-file">File</ng-container></th><th><ng-container i18n="@@simulations-format">Format</ng-container></th><th><ng-container i18n="@@simulations-rows">Rows</ng-container></th><th><ng-container i18n="@@simulations-created">Created</ng-container></th><th><ng-container i18n="@@simulations-action">Action</ng-container></th></tr></thead>
               <tbody>
                 @for (row of exports(); track row.id) {
                   <tr><td>{{ row.filename }}</td><td>{{ row.format }}</td><td>{{ row.rowCount }}</td><td>{{ row.createdAt | date:'medium' }}</td>
-                    <td><button type="button" class="sim-action" [disabled]="busy() || row.status !== 'READY'" (click)="download(row)">Download</button></td></tr>
-                } @empty { <tr><td colspan="5">{{ busy() ? 'Loading…' : 'No generated files.' }}</td></tr> }
+                    <td><button type="button" class="sim-action" [disabled]="busy() || row.status !== 'READY'" (click)="download(row)"><ng-container i18n="@@simulations-download">Download</ng-container></button></td></tr>
+                } @empty { <tr><td colspan="5">@if (busy()) { <ng-container i18n="@@simulations-loading">Loading…</ng-container> } @else { <ng-container i18n="@@simulations-no-generated-files">No generated files.</ng-container> }</td></tr> }
               </tbody>
             </table>
           </div>

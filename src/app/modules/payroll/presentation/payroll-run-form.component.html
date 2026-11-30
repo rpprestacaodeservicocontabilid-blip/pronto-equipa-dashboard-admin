@@ -1,46 +1,46 @@
-<a class="action" [routerLink]="root()">Back to payroll runs</a>
+<a class="action" [routerLink]="root()" i18n="@@payroll-back-runs">Back to payroll runs</a>
 @if (!choices().length) {
-  <p class="feedback" role="alert">Your company role cannot create this type of payroll run.</p>
+  <p class="feedback" role="alert" i18n="@@payroll-create-run-denied">Your company role cannot create this type of payroll run.</p>
 } @else {
-  <app-component-card title="New payroll run">
+  <app-component-card title="New payroll run" i18n-title="@@payroll-new-run">
     @let response = references();
     @if (!response) {
-      <p role="status" class="text-sm text-gray-600 dark:text-gray-400">Loading payroll periods…</p>
+      <p role="status" class="text-sm text-gray-600 dark:text-gray-400" i18n="@@payroll-loading-periods">Loading payroll periods…</p>
     } @else if ('error' in response) {
       <p class="feedback" role="alert">{{ response.error }}</p>
-      <button type="button" class="action" (click)="refresh()">Try again</button>
+      <button type="button" class="action" (click)="refresh()" i18n="@@payroll-retry">Try again</button>
     } @else {
       <form class="space-y-5" (ngSubmit)="save()">
         <fieldset [disabled]="busy() || selecting()" class="space-y-5">
           <div class="grid gap-3 md:grid-cols-3">
-            <label class="field">Open payroll period
+            <label class="field"><ng-container i18n="@@payroll-open-period-label">Open payroll period</ng-container>
               <select class="control" name="period" required [ngModel]="periodId()" (ngModelChange)="periodId.set($event)">
-                <option value="">Select a period</option>
+                <option value="" i18n="@@payroll-select-period">Select a period</option>
                 @for (period of response.data.periods; track period.id) {
                   @if (period.status === 'OPEN') { <option [value]="period.id">{{ date(period.startDate) }} – {{ date(period.endDate) }}</option> }
                 }
               </select>
             </label>
-            <label class="field">Run type
+            <label class="field"><ng-container i18n="@@payroll-run-type">Run type</ng-container>
               <select class="control" name="type" [ngModel]="type()" (ngModelChange)="changeType($event)">
                 @for (option of choices(); track option) { <option [value]="option">{{ titles[option] }}</option> }
               </select>
             </label>
-            <label class="field">Execution scope
+            <label class="field"><ng-container i18n="@@payroll-execution-scope">Execution scope</ng-container>
               <select class="control" name="scope" [disabled]="!!section().scope" [ngModel]="scope()" (ngModelChange)="changeScope($event)">
-                <option value="INDIVIDUAL">Individual</option><option value="COLLECTIVE">Collective</option>
+                <option value="INDIVIDUAL" i18n="@@payroll-scope-individual">Individual</option><option value="COLLECTIVE" i18n="@@payroll-scope-collective">Collective</option>
               </select>
             </label>
           </div>
           @if (isAdjustment()) {
             <div class="grid gap-3 md:grid-cols-2">
-              <label class="field">Closed original run
+              <label class="field"><ng-container i18n="@@payroll-closed-original-run">Closed original run</ng-container>
                 <select class="control" name="original" required [ngModel]="originalId()" (ngModelChange)="changeOriginal($event)">
-                  <option value="">Select the original run</option>
+                  <option value="" i18n="@@payroll-select-original-run">Select the original run</option>
                   @for (run of originals(); track run.id) { <option [value]="run.id">{{ titles[run.runType] }} · {{ date(run.createdAt) }} · {{ run.id.slice(0, 8) }}</option> }
                 </select>
               </label>
-              <label class="field">Reason
+              <label class="field"><ng-container i18n="@@payroll-reason">Reason</ng-container>
                 <textarea class="control" name="reason" [(ngModel)]="reason" required rows="2" maxlength="1000"></textarea>
               </label>
             </div>
@@ -48,13 +48,13 @@
           <div class="space-y-3 rounded-xl border border-gray-200 p-4 dark:border-gray-800">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 class="font-medium text-gray-900 dark:text-gray-100"><ng-container i18n="@@ui-f4bo3a">Employees</ng-container></h3>
-                <p class="text-sm text-gray-600 dark:text-gray-400">{{ selected().size }} selected. Eligibility is checked during pre-processing.</p>
+                <h3 class="font-medium text-gray-900 dark:text-gray-100"><ng-container i18n="@@payroll-employees">Employees</ng-container></h3>
+                <p class="text-sm text-gray-600 dark:text-gray-400" i18n="@@payroll-selection-eligibility">{{ selected().size }} selected. Eligibility is checked during pre-processing.</p>
               </div>
-              @if (selected().size) { <button type="button" class="action" (click)="clearSelection()">Clear selection</button> }
+              @if (selected().size) { <button type="button" class="action" (click)="clearSelection()" i18n="@@payroll-clear-selection">Clear selection</button> }
             </div>
             @if (original(); as reference) {
-              @if (scope() === 'COLLECTIVE') { <button class="action" type="button" (click)="selectOriginalEmployees()">Select all original employees</button> }
+              @if (scope() === 'COLLECTIVE') { <button class="action" type="button" (click)="selectOriginalEmployees()" i18n="@@payroll-select-original-employees">Select all original employees</button> }
               <div class="max-h-56 overflow-auto">
                 @for (id of reference.employeeIds; track id) {
                   <label class="flex items-center gap-2 px-2 py-2 text-sm text-gray-700 dark:text-gray-300">
@@ -65,17 +65,17 @@
               </div>
             } @else if (canBrowse()) {
               <div class="flex flex-wrap items-end gap-2">
-                <label class="field grow">Search employees
-                  <input class="control" type="search" name="search" maxlength="100" [(ngModel)]="search" (keydown.enter)="$event.preventDefault(); searchEmployees()" placeholder="Name or employee number" />
+                <label class="field grow"><ng-container i18n="@@payroll-search-employees">Search employees</ng-container>
+                  <input class="control" type="search" name="search" maxlength="100" [(ngModel)]="search" (keydown.enter)="$event.preventDefault(); searchEmployees()" placeholder="Name or employee number" i18n-placeholder="@@payroll-name-or-employee-number" />
                 </label>
-                <button type="button" class="action" (click)="searchEmployees()"><ng-container i18n="@@ui-1j0itop">Search</ng-container></button>
+                <button type="button" class="action" (click)="searchEmployees()"><ng-container i18n="@@payroll-search">Search</ng-container></button>
                 @if (scope() === 'COLLECTIVE') {
-                  <button type="button" class="action" (click)="selectActiveEmployees()">Select all active employees</button>
+                  <button type="button" class="action" (click)="selectActiveEmployees()" i18n="@@payroll-select-active-employees">Select all active employees</button>
                 }
               </div>
               @let page = employees();
               @if (!page) {
-                <p role="status" class="text-sm text-gray-600 dark:text-gray-400">Loading employees…</p>
+                <p role="status" class="text-sm text-gray-600 dark:text-gray-400" i18n="@@payroll-loading-employees">Loading employees…</p>
               } @else if ('error' in page) {
                 <p class="feedback" role="alert">{{ page.error }}</p>
               } @else if (page && 'data' in page && page.data; as result) {
@@ -85,21 +85,21 @@
                       <input [type]="scope() === 'INDIVIDUAL' ? 'radio' : 'checkbox'" name="payrollEmployee" [checked]="selected().has(employee.id)" (change)="toggle(employee.id, employeeName(employee))" />
                       <span>{{ employeeName(employee) }}</span>
                     </label>
-                  } @empty { <p class="text-sm text-gray-600 dark:text-gray-400">No employees found.</p> }
+                  } @empty { <p class="text-sm text-gray-600 dark:text-gray-400" i18n="@@payroll-no-employees-found">No employees found.</p> }
                 </div>
                 @if (result.pagination.totalPages > 1) {
                   <div class="flex flex-wrap items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
-                    <button type="button" class="action" [disabled]="employeePage() <= 1" (click)="changePage(-1)"><ng-container i18n="@@ui-1t5jxvs">Previous</ng-container></button>
-                    <button type="button" class="action" [disabled]="employeePage() >= result.pagination.totalPages" (click)="changePage(1)"><ng-container i18n="@@ui-1padbm0">Next</ng-container></button>
-                    <span>Page {{ employeePage() }} of {{ result.pagination.totalPages }}</span>
+                    <button type="button" class="action" [disabled]="employeePage() <= 1" (click)="changePage(-1)"><ng-container i18n="@@payroll-previous">Previous</ng-container></button>
+                    <button type="button" class="action" [disabled]="employeePage() >= result.pagination.totalPages" (click)="changePage(1)"><ng-container i18n="@@payroll-next">Next</ng-container></button>
+                    <span i18n="@@payroll-page-of">Page {{ employeePage() }} of {{ result.pagination.totalPages }}</span>
                   </div>
                 }
               }
             }
             @if (!isAdjustment()) {
               <div class="flex flex-wrap items-end gap-2">
-                <label class="field grow">Employee IDs <textarea class="control" name="employeeIds" [(ngModel)]="ids" rows="2" placeholder="Paste employee UUIDs separated by spaces or commas"></textarea></label>
-                <button type="button" class="action" [disabled]="!ids.trim()" (click)="addIds()">Add IDs</button>
+                <label class="field grow"><ng-container i18n="@@payroll-employee-ids">Employee IDs</ng-container> <textarea class="control" name="employeeIds" [(ngModel)]="ids" rows="2" placeholder="Paste employee UUIDs separated by spaces or commas" i18n-placeholder="@@payroll-paste-employee-ids"></textarea></label>
+                <button type="button" class="action" [disabled]="!ids.trim()" (click)="addIds()" i18n="@@payroll-add-ids">Add IDs</button>
               </div>
             }
             @if (selectionPreview().length) {
@@ -112,8 +112,8 @@
           </div>
         </fieldset>
         @if (failure()) { <p class="feedback" role="alert">{{ failure() }}</p> }
-        @if (selecting()) { <p role="status" class="text-sm text-gray-600 dark:text-gray-400">Selecting active employees…</p> }
-        <button class="action action-primary" type="submit" [disabled]="busy() || selecting() || !selected().size">{{ busy() ? 'Creating…' : 'Create payroll run' }}</button>
+        @if (selecting()) { <p role="status" class="text-sm text-gray-600 dark:text-gray-400" i18n="@@payroll-selecting-active-employees">Selecting active employees…</p> }
+        <button class="action action-primary" type="submit" [disabled]="busy() || selecting() || !selected().size">{{ busy() ? creatingLabel : createRunLabel }}</button>
       </form>
     }
   </app-component-card>

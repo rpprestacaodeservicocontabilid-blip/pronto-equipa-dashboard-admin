@@ -63,6 +63,7 @@ export class LoanRegisterComponent implements OnInit {
   protected get company() { return this.context.company.id; }
   protected get isApplication() { return ['applications', 'approvals', 'advances'].includes(this.mode); }
   protected get canRead() { return this.can(this.isApplication ? 'applications.read' : 'loans.read'); }
+  protected get loanReviewDescription() { return $localize`:@@loans-select-loan-to-review-records:Select a loan to review its records and available actions.`; }
   protected get canSearch() { return this.context.permissions.includes('employees.read'); }
   protected get lockedStatus() { return this.mode === 'approvals' || this.mode === 'settlements'; }
   protected get statuses() { return this.isApplication ? APPLICATION_STATES : ['PENDING_DISBURSEMENT', 'ACTIVE', 'SUSPENDED', 'SETTLED']; }
@@ -91,16 +92,21 @@ export class LoanRegisterComponent implements OnInit {
 
   protected can(grant: string) { return hasGrant(this.context.permissions, grant); }
   protected application(row: Row): row is Application { return 'loanType' in row; }
+  protected recordAriaLabel(row: Row) {
+    return this.application(row)
+      ? $localize`:@@loans-view-application-aria:View application ${row.id}:ID:`
+      : $localize`:@@loans-view-loan-aria:View loan ${row.loanNumber}:LOAN_NUMBER:`;
+  }
   protected retry() { this.reload.next(); }
 
   protected apply() {
     const { employee, from, to, min, max } = this.filters;
     const low = cents(min);
     const high = cents(max);
-    const message = employee && !UUID.test(employee) ? 'Enter a valid employee ID.'
-      : from && to && from > to ? 'The start date must be on or before the end date.'
+    const message = employee && !UUID.test(employee) ? $localize`:@@loans-enter-a-valid-employee-id:Enter a valid employee ID.`
+      : from && to && from > to ? $localize`:@@loans-start-date-must-be-on-or-before-end-date:The start date must be on or before the end date.`
       : (min && low === null) || (max && high === null) || (low !== null && high !== null && low > high)
-        ? 'Enter a valid amount range.' : '';
+        ? $localize`:@@loans-enter-a-valid-amount-range:Enter a valid amount range.` : '';
     this.filterError.set(message);
     if (message) return;
     this.applied = { ...this.filters };
@@ -123,7 +129,7 @@ export class LoanRegisterComponent implements OnInit {
   protected saved(record: Application) {
     this.editing.set(false);
     if (this.canRead) void this.router.navigate(['/loans', this.company, 'applications', record.id]);
-    else this.notice.set('Draft saved. Application ID ' + record.id);
+    else this.notice.set($localize`:@@loans-draft-saved-application-id:Draft saved. Application ID ${record.id}:ID:`);
   }
 
   protected decided(result: LoanActionResult) {

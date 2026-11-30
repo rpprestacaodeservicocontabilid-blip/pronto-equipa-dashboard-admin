@@ -89,7 +89,7 @@ export class AttendanceApi {
   audit(companyId: number, purpose: string, filter: { action?: string; resourceId?: string }, cursor?: number, throughSequence?: number) {
     return this.http.get<{ data: { data: AuditEvent[]; nextCursor: number | null; throughSequence: number } }>(
       this.base + '/audit/records', {
-        headers: { ...companyScope(companyId).headers, 'X-Audit-Purpose': purpose },
+        headers: { ...companyScope(companyId).headers, 'X-Audit-Purpose': 'utf8:' + encodeURIComponent(purpose) },
         params: { module: 'attendance', limit: 30, ...filter, ...(cursor == null ? {} : { cursor }),
           ...(throughSequence == null ? {} : { throughSequence }) },
       },

@@ -13,7 +13,7 @@ const adminAccess = (permission: string): CanActivateFn => (_route, state) => {
 export const NOTIFICATIONS_ROUTES: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'inbox' },
   ...['inbox', 'preferences'].map(path => ({
-    path, title: (path === 'inbox' ? 'My notifications' : 'Notification preferences') + ' | PRONTOEQUIPAS',
+    path, title: (path === 'inbox' ? $localize`:@@notifications-my-notifications:My notifications` : $localize`:@@notifications-notification-preferences:Notification preferences`) + ' | PRONTOEQUIPAS',
     data: { preferences: path === 'preferences' },
     loadComponent: () => import('./presentation/notification-inbox.component').then(module => module.NotificationInboxComponent),
   })),

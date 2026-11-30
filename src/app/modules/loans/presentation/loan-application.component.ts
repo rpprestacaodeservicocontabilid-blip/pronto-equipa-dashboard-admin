@@ -48,8 +48,8 @@ export class LoanApplicationComponent implements OnInit {
     this.record.set(null);
     this.preview.set(null);
     this.simulationError.set('');
-    if (!this.can('applications.read')) { this.error.set('Your role does not include access to loan applications.'); return; }
-    if (!UUID.test(this.id)) { this.error.set('Invalid loan application reference.'); return; }
+    if (!this.can('applications.read')) { this.error.set($localize`:@@loans-your-role-does-not-include-access-to-loan-applications:Your role does not include access to loan applications.`); return; }
+    if (!UUID.test(this.id)) { this.error.set($localize`:@@loans-invalid-loan-application-reference:Invalid loan application reference.`); return; }
     this.busy.set(true);
     this.error.set('');
     this.api.application(this.company, this.id).pipe(takeUntilDestroyed(this.destroy)).subscribe({
@@ -60,12 +60,12 @@ export class LoanApplicationComponent implements OnInit {
 
   protected actions(record: Application): { action: 'approve' | 'reject' | 'submit' | 'cancel'; title: string }[] {
     const actions: ReturnType<LoanApplicationComponent['actions']> = [];
-    if (record.status === 'DRAFT' && this.can('applications.submit')) actions.push({ action: 'submit', title: 'Submit for approval' });
+    if (record.status === 'DRAFT' && this.can('applications.submit')) actions.push({ action: 'submit', title: $localize`:@@loans-submit-for-approval:Submit for approval` });
     if ((record.status === 'DRAFT' || record.status === 'PENDING_APPROVAL') && this.own(record) && this.can('applications.cancel')) {
-      actions.push({ action: 'cancel', title: 'Cancel application' });
+      actions.push({ action: 'cancel', title: $localize`:@@loans-cancel-application:Cancel application` });
     }
     if (record.status === 'PENDING_APPROVAL' && !this.own(record) && this.can('applications.decide')) {
-      actions.push({ action: 'approve', title: 'Approve' }, { action: 'reject', title: 'Reject' });
+      actions.push({ action: 'approve', title: $localize`:@@loans-approve:Approve` }, { action: 'reject', title: $localize`:@@loans-reject:Reject` });
     }
     return actions;
   }

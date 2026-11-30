@@ -45,9 +45,29 @@ export class SalaryReportsComponent implements OnInit {
   protected page = 1;
   private applied: Query = {};
   protected get company() { return this.context.company.id; }
-  protected get options() { return REPORTS.filter(report => !report.grant || this.can(report.grant)); }
+  protected get options() { return REPORTS.filter(report => !report.grant || this.can(report.grant)).map(report => ({ ...report, title: this.reportLabel(report.key) })); }
   protected get employeeReport() { return this.report === 'revisions' || this.report === 'assignments'; }
-  protected get title() { return REPORTS.find(option => option.key === this.report)!.title; }
+  protected get title() { return this.reportLabel(this.report); }
+  protected get effectiveFromLabel() { return $localize`:@@salary-structure-effective-from:Effective from`; }
+  protected get createdFromLabel() { return $localize`:@@salary-structure-created-from:Created from`; }
+  protected get loadingReportLabel() { return $localize`:@@salary-structure-loading-report:Loading report…`; }
+  protected get preparingExportLabel() { return $localize`:@@salary-structure-preparing-export:Preparing export…`; }
+  protected get employeeIdLabel() { return $localize`:@@salary-structure-employee-id:Employee ID`; }
+  protected get nameLabel() { return $localize`:@@salary-structure-name:Name`; }
+  protected get validityLabel() { return $localize`:@@salary-structure-validity:Validity`; }
+  protected get statusLabel() { return $localize`:@@salary-structure-status:Status`; }
+  protected get proposedBaseSalaryLabel() { return $localize`:@@salary-structure-proposed-base-salary:Proposed base salary`; }
+  protected get baseSalaryLabel() { return $localize`:@@salary-structure-base-salary:Base salary`; }
+  protected get versionLabel() { return $localize`:@@salary-structure-version:Version`; }
+  private reportLabel(key: ReportView) {
+    switch (key) {
+      case 'components': return $localize`:@@salary-structure-component-catalog:Component catalog`;
+      case 'structures': return $localize`:@@salary-structure-structure-catalog:Structure catalog`;
+      case 'assignments': return $localize`:@@salary-structure-assignments:Salary assignments`;
+      case 'revisions': return $localize`:@@salary-structure-revisions:Salary revisions`;
+      default: return '';
+    }
+  }
   protected can(grant: string) { return can(this.context.permissions, grant); }
   protected isRevision(row: Row): row is Revision { return 'proposedData' in row; }
   protected isAssignment(row: Row): row is Assignment { return 'contractId' in row; }

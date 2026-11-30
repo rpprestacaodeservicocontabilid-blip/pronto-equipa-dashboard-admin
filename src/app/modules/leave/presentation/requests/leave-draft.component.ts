@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, forkJoin, map, of } from 'rxjs';
 import { CompanyWorkspace } from '../../../../core/api/company-workspace-api';
-import { apiErrorMessage } from '../../../../core/api/api-error';
+import { leaveErrorMessage } from '../../application/leave-error';
 import { ComponentCardComponent } from '../../../../shared/components/common/component-card/component-card.component';
 import { LeaveDirectory } from '../../application/leave-directory';
 import { LEAVE_TYPES, LeaveConflict, LeaveRequest, LeaveType, Segment } from '../../domain/leave.models';
@@ -19,6 +19,18 @@ import { LeavePeriodsComponent } from './leave-periods.component';
   templateUrl: './leave-draft.component.html',
 })
 export class LeaveDraftComponent implements OnInit {
+  protected readonly copy = {
+    editDraft: $localize`:@@leave-edit-draft:Edit draft`,
+    newLeaveRequest: $localize`:@@leave-new-leave-request:New leave request`,
+    working: $localize`:@@leave-working:Working…`,
+    saveDraft: $localize`:@@leave-save-draft:Save draft`,
+    calendarEstimate: $localize`:@@leave-calendar-estimate:Company calendar estimate`,
+    blockingOverlaps: $localize`:@@leave-blocking-overlaps:Blocking overlaps`,
+    unavailable: $localize`:@@leave-unavailable:Unavailable`,
+    checkUnavailable: $localize`:@@leave-check-unavailable:Check unavailable`,
+  };
+  protected annualPlanTitle() { return $localize`:@@leave-add-annual-plan-period:Add annual plan period · ${this.planYear}:YEAR:`; }
+  protected workingDays(days: number) { return $localize`:@@leave-working-days-count:Working days: ${days}:DAYS:`; }
   @Input({ required: true }) context!: CompanyWorkspace;
   @Input() request: LeaveRequest | null = null;
   @Output() changed = new EventEmitter<void>();
@@ -62,10 +74,10 @@ export class LeaveDraftComponent implements OnInit {
   protected has(permission: string) { return this.context.permissions.includes(permission); }
 
   private segments() {
-    if (!this.employeeId) throw new Error('Select an employee.');
+    if (!this.employeeId) throw new Error($localize`:@@leave-select-an-employee:Select an employee.`);
     const periods = checkedSegments(this.periods);
     if (this.planYear && periods.some(period => !period.startDate.startsWith(this.planYear) || !period.endDate.startsWith(this.planYear))) {
-      throw new Error('Planned periods must fall within the selected year.');
+      throw new Error($localize`:@@leave-planned-periods-must-fall-within-the-selected-year:Planned periods must fall within the selected year.`);
     }
     return periods;
   }
@@ -84,7 +96,7 @@ export class LeaveDraftComponent implements OnInit {
         conflicts: forkJoin(periods.map(period => this.api.conflicts(company, this.employeeId, period, this.request?.id))).pipe(
           map(results => results.flat()), catchError(() => of(null))),
       }).pipe(takeUntilDestroyed(this.destroy)).subscribe(result => { this.preview.set(result); this.busy.set(false); });
-    } catch (error) { this.error.set(apiErrorMessage(error)); }
+    } catch (error) { this.error.set(leaveErrorMessage(error)); }
   }
 
   protected save() {
@@ -103,8 +115,8 @@ export class LeaveDraftComponent implements OnInit {
           if (this.request) this.changed.emit();
           else void this.router.navigate(['/leave', company, 'requests', record.id]);
         },
-        error: error => { this.error.set(apiErrorMessage(error)); this.busy.set(false); },
+        error: error => { this.error.set(leaveErrorMessage(error)); this.busy.set(false); },
       });
-    } catch (error) { this.error.set(apiErrorMessage(error)); }
+    } catch (error) { this.error.set(leaveErrorMessage(error)); }
   }
 }

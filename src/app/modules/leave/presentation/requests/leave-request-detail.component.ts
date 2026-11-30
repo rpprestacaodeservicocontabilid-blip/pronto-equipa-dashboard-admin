@@ -1,12 +1,11 @@
 import { DatePipe } from '@angular/common';
-import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, Input, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { catchError, forkJoin, map, of } from 'rxjs';
 import { CompanyWorkspace } from '../../../../core/api/company-workspace-api';
-import { apiErrorMessage } from '../../../../core/api/api-error';
+import { leaveErrorMessage, isLeaveVersionConflict } from '../../application/leave-error';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { ComponentCardComponent } from '../../../../shared/components/common/component-card/component-card.component';
 import { LeaveDirectory } from '../../application/leave-directory';
@@ -25,6 +24,12 @@ import { LeavePeriodsComponent } from './leave-periods.component';
   templateUrl: './leave-request-detail.component.html',
 })
 export class LeaveRequestDetailComponent implements OnInit {
+  protected readonly copy = {
+    rejectionReason: $localize`:@@leave-rejection-reason:Rejection reason`,
+    comments: $localize`:@@leave-comments:Comments`,
+    saving: $localize`:@@leave-saving:Saving…`,
+    confirm: $localize`:@@leave-confirm:Confirm`,
+  };
   @Input({ required: true }) context!: CompanyWorkspace;
   @Input({ required: true }) id!: string;
   protected readonly directory = inject(LeaveDirectory);
@@ -81,7 +86,7 @@ export class LeaveRequestDetailComponent implements OnInit {
         this.loading.set(false);
         this.fillDetails(company, record);
       },
-      error: error => { this.request.set(null); this.loading.set(false); this.error.set(apiErrorMessage(error)); },
+      error: error => { this.request.set(null); this.loading.set(false); this.error.set(leaveErrorMessage(error)); },
     });
   }
 
@@ -135,21 +140,25 @@ export class LeaveRequestDetailComponent implements OnInit {
       this.busy.set(true);
       this.api.act(this.context.company.id, request, action, body, usesKey ? this.attempt?.key : undefined)
         .pipe(takeUntilDestroyed(this.destroy)).subscribe({
-          next: () => { this.busy.set(false); this.notice.set('Leave request updated.'); this.load(); },
+          next: () => { this.busy.set(false); this.notice.set($localize`:@@leave-leave-request-updated:Leave request updated.`); this.load(); },
           error: error => {
             this.busy.set(false);
-            const message = apiErrorMessage(error);
-            this.stale.set(error instanceof HttpErrorResponse && error.status === 409 && /version|concurrent/i.test(message));
-            this.error.set(message);
+            this.stale.set(isLeaveVersionConflict(error));
+            this.error.set(leaveErrorMessage(error));
           },
         });
-    } catch (error) { this.error.set(apiErrorMessage(error)); }
+    } catch (error) { this.error.set(leaveErrorMessage(error)); }
+  }
+
+  protected draftSaved() {
+    this.notice.set($localize`:@@leave-draft-saved:Draft saved.`);
+    this.load();
   }
 
   private payload(action: LeaveAction, request: LeaveRequest): object {
     switch (action) {
       case 'reject':
-        if (!this.comments.trim()) throw new Error('Enter a rejection reason.');
+        if (!this.comments.trim()) throw new Error($localize`:@@leave-enter-a-rejection-reason:Enter a rejection reason.`);
         return { comments: this.comments.trim() };
       case 'approve':
       case 'return':
@@ -159,11 +168,11 @@ export class LeaveRequestDetailComponent implements OnInit {
       case 'interrupt':
         if (!validRange(this.from, this.to) ||
             !request.periods.some(period => this.from >= period.startDate && this.to <= period.endDate)
-            || !this.reason.trim()) throw new Error('Enter a reason and dates within one of the approved periods.');
+            || !this.reason.trim()) throw new Error($localize`:@@leave-enter-a-reason-and-dates-within-one-of-the:Enter a reason and dates within one of the approved periods.`);
         return { startDate: this.from, endDate: this.to, reason: this.reason.trim() };
       case 'complete':
         if (!Number.isInteger(this.usedDays) || !this.usedDays || this.usedDays < 1 || this.usedDays > Math.min(request.requestedDays, 366)) {
-          throw new Error('Enter the actual number of days taken, up to the requested days.');
+          throw new Error($localize`:@@leave-enter-the-actual-number-of-days-taken-up-to:Enter the actual number of days taken, up to the requested days.`);
         }
         return { usedDays: this.usedDays };
       default: return {};

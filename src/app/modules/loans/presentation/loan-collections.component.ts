@@ -22,12 +22,12 @@ type View = { rows: Row[]; total: number; summary?: LoanSummary; complete?: bool
 interface Filters { from: string; to: string; employee: string; loanId: string; status: string; min: string; max: string }
 
 const OPTIONS: { report: Report; title: string; grant?: string }[] = [
-  { report: 'summary', title: 'Company loan summary' },
-  { report: 'outstanding', title: 'Outstanding balances by employee' },
-  { report: 'overdue', title: 'Overdue installments' },
-  { report: 'deductions', title: 'Payroll deductions', grant: 'deductions.read' },
-  { report: 'granted', title: 'Loans disbursed', grant: 'loans.read' },
-  { report: 'settled', title: 'Settled loans', grant: 'loans.read' },
+  { report: 'summary', title: $localize`:@@loans-company-loan-summary:Company loan summary` },
+  { report: 'outstanding', title: $localize`:@@loans-outstanding-balances-by-employee:Outstanding balances by employee` },
+  { report: 'overdue', title: $localize`:@@loans-overdue-installments:Overdue installments` },
+  { report: 'deductions', title: $localize`:@@loans-payroll-deductions:Payroll deductions`, grant: 'deductions.read' },
+  { report: 'granted', title: $localize`:@@loans-loans-disbursed:Loans disbursed`, grant: 'loans.read' },
+  { report: 'settled', title: $localize`:@@loans-settled-loans:Settled loans`, grant: 'loans.read' },
 ];
 
 @Component({

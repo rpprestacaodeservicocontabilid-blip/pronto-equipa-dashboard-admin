@@ -35,6 +35,8 @@ export class SalaryBatchComponent implements OnInit {
   protected readonly notice = signal('');
   protected readonly money = money;
   protected readonly human = human;
+  protected readonly resumeApplicationLabel = $localize`:@@salary-structure-resume-application:Resume application`;
+  protected readonly applyApprovedBatchLabel = $localize`:@@salary-structure-apply-approved-batch:Apply approved batch`;
   protected reference = '';
   protected get company() { return this.context.company.id; }
   protected can(grant: string) { return can(this.context.permissions, grant); }

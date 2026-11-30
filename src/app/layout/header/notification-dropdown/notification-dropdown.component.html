@@ -1,24 +1,24 @@
 <div class="relative">
   <button type="button" (click)="toggle()" [attr.aria-expanded]="open()" aria-controls="notification-popover"
-    [attr.aria-label]="inbox.count() ? 'Notifications, ' + inbox.count() + ' unread' : 'Notifications'"
+    [attr.aria-label]="buttonLabel()"
     class="relative flex size-10 items-center justify-center rounded-full border border-gray-200 text-gray-600 hover:bg-gray-100 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800">
     <svg aria-hidden="true" class="size-5 stroke-current" viewBox="0 0 24 24" fill="none" stroke-width="1.5">
       <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-9 12a3 3 0 0 0 6 0"/>
     </svg>
     @if (inbox.count()) {
       <span aria-hidden="true" class="absolute -end-1 -top-1 min-w-4 rounded-full bg-brand-600 px-1 text-center text-[10px] font-semibold text-white">
-        {{ inbox.count() > 99 ? '99+' : inbox.count() }}
+        {{ inbox.count() > 99 ? '99+' : (inbox.count() | number) }}
       </span>
     }
   </button>
   @if (open()) {
-    <section id="notification-popover" aria-label="Recent notifications"
+    <section id="notification-popover" aria-label="Recent notifications" i18n-aria-label="@@notifications-recent-notifications"
       class="absolute start-0 z-50 mt-3 w-64 rounded-xl border border-gray-200 bg-white shadow-theme-lg sm:w-80 xl:start-auto xl:end-0 dark:border-gray-700 dark:bg-gray-900">
-      <h2 class="border-b border-gray-200 px-4 py-3 font-semibold text-gray-900 dark:border-gray-800 dark:text-white"><ng-container i18n="@@ui-fki4un">Notifications</ng-container></h2>
+      <h2 class="border-b border-gray-200 px-4 py-3 font-semibold text-gray-900 dark:border-gray-800 dark:text-white"><ng-container i18n="@@notifications-notifications">Notifications</ng-container></h2>
       @if (loading()) {
-        <p role="status" class="px-4 py-4 text-sm text-gray-500 dark:text-gray-400">Loading notifications…</p>
+        <p role="status" class="px-4 py-4 text-sm text-gray-500 dark:text-gray-400"><ng-container i18n="@@notifications-loading-notifications">Loading notifications…</ng-container></p>
       } @else if (failed()) {
-        <p role="alert" class="px-4 py-4 text-sm text-error-700 dark:text-error-300">Notifications are unavailable.</p>
+        <p role="alert" class="px-4 py-4 text-sm text-error-700 dark:text-error-300"><ng-container i18n="@@notifications-notifications-are-unavailable">Notifications are unavailable.</ng-container></p>
       } @else {
         <ul class="max-h-72 overflow-y-auto">
           @for (item of items(); track item.id) {
@@ -27,17 +27,17 @@
                 class="block px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-800">
                 <span class="block break-words text-sm font-medium text-gray-900 dark:text-white">{{ item.data.subject }}</span>
                 <span class="mt-1 block text-xs text-gray-500 dark:text-gray-400">
-                  {{ item.createdAt | date:'medium' }} @if (item.data.readState === 'UNREAD') { · Unread }
+                  {{ item.createdAt | date:'medium' }} @if (item.data.readState === 'UNREAD') { <ng-container i18n="@@notifications-unread">· Unread</ng-container> }
                 </span>
               </a>
             </li>
           } @empty {
-            <li class="px-4 py-4 text-sm text-gray-500 dark:text-gray-400">Your inbox is empty.</li>
+            <li class="px-4 py-4 text-sm text-gray-500 dark:text-gray-400"><ng-container i18n="@@notifications-your-inbox-is-empty">Your inbox is empty.</ng-container></li>
           }
         </ul>
       }
       <a routerLink="/notifications/inbox" [queryParams]="{companyId: inbox.company()}" (click)="close()"
-        class="block px-4 py-3 text-sm font-medium text-brand-700 hover:underline dark:text-brand-400">Open notification centre</a>
+        class="block px-4 py-3 text-sm font-medium text-brand-700 hover:underline dark:text-brand-400"><ng-container i18n="@@notifications-open-notification-centre">Open notification centre</ng-container></a>
     </section>
   }
 </div>

@@ -45,8 +45,8 @@
   <app-component-card [title]="view === 'dashboard' ? recentTitle : names[view]">
     @if (view !== 'dashboard') {
       <div class="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <label class="field"><ng-container i18n="@@ui-1j0itop">Search</ng-container><input i18n-placeholder="@@contracts-contract-number-or-employee" class="control" type="search" maxlength="100" placeholder="Contract number or employee" [ngModel]="search()" (ngModelChange)="search.set($event); page.set(1)" /></label>
-        <label class="field"><ng-container i18n="@@ui-3pd73">Status</ng-container>
+        <label class="field"><ng-container i18n="@@contracts-search">Search</ng-container><input i18n-placeholder="@@contracts-contract-number-or-employee" class="control" type="search" maxlength="100" placeholder="Contract number or employee" [ngModel]="search()" (ngModelChange)="search.set($event); page.set(1)" /></label>
+        <label class="field"><ng-container i18n="@@contracts-status">Status</ng-container>
           <select class="control" [ngModel]="status()" (ngModelChange)="status.set($event); page.set(1)">
             <option value=""><ng-container i18n="@@contracts-all-available-statuses">All available statuses</ng-container></option>
             @for (state of availableStates(); track state) { <option [value]="state">{{ statuses[state] }}</option> }
@@ -59,7 +59,7 @@
           </select>
         </label>
         @if (departments().length) {
-          <label class="field"><ng-container i18n="@@ui-1430r53">Department</ng-container>
+          <label class="field"><ng-container i18n="@@contracts-department">Department</ng-container>
             <select class="control" [ngModel]="department()" (ngModelChange)="department.set($event); page.set(1)">
               <option value=""><ng-container i18n="@@contracts-all-departments">All departments</ng-container></option>
               @for (entry of departments(); track entry.id) { <option [value]="entry.id">{{ entry.name }}</option> }
@@ -86,7 +86,7 @@
     <div class="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-800">
       <table class="w-full min-w-[760px] text-start text-sm text-gray-700 dark:text-gray-300">
         <thead class="table-heading">
-          <tr><th scope="col"><ng-container i18n="@@contracts-contract">Contract</ng-container></th><th scope="col"><ng-container i18n="@@ui-1fak8xt">Employee</ng-container></th><th scope="col"><ng-container i18n="@@contracts-type">Type</ng-container></th><th scope="col"><ng-container i18n="@@contracts-start">Start</ng-container></th><th scope="col"><ng-container i18n="@@contracts-end">End</ng-container></th><th scope="col"><ng-container i18n="@@contracts-compensation">Compensation</ng-container></th><th scope="col"><ng-container i18n="@@ui-3pd73">Status</ng-container></th></tr>
+          <tr><th scope="col"><ng-container i18n="@@contracts-contract">Contract</ng-container></th><th scope="col"><ng-container i18n="@@contracts-employee">Employee</ng-container></th><th scope="col"><ng-container i18n="@@contracts-type">Type</ng-container></th><th scope="col"><ng-container i18n="@@contracts-start">Start</ng-container></th><th scope="col"><ng-container i18n="@@contracts-end">End</ng-container></th><th scope="col"><ng-container i18n="@@contracts-compensation">Compensation</ng-container></th><th scope="col"><ng-container i18n="@@contracts-status">Status</ng-container></th></tr>
         </thead>
         <tbody class="divide-y divide-gray-200 dark:divide-gray-800">
           @for (contract of view === 'dashboard' ? displayRows().slice(0, 6) : pageRows(); track contract.id) {
@@ -123,8 +123,8 @@
           @if (context.permissions.includes('contracts.export')) {
             <button class="action" type="button" [disabled]="exporting() || !displayRows().length" (click)="exportCsv()">@if (exporting()) { <ng-container i18n="@@contracts-exporting">Exporting…</ng-container> } @else { <ng-container i18n="@@contracts-export-csv">Export CSV</ng-container> }</button>
           }
-          <button class="action" type="button" [disabled]="page() <= 1" (click)="page.set(page() - 1)"><ng-container i18n="@@ui-1t5jxvs">Previous</ng-container></button>
-          <button class="action" type="button" [disabled]="page() >= totalPages()" (click)="page.set(page() + 1)"><ng-container i18n="@@ui-1padbm0">Next</ng-container></button>
+          <button class="action" type="button" [disabled]="page() <= 1" (click)="page.set(page() - 1)"><ng-container i18n="@@contracts-previous">Previous</ng-container></button>
+          <button class="action" type="button" [disabled]="page() >= totalPages()" (click)="page.set(page() + 1)"><ng-container i18n="@@contracts-next">Next</ng-container></button>
         </div>
       </div>
       @if (exportError()) { <p role="alert" class="feedback mt-4">{{ exportError() }}</p> }

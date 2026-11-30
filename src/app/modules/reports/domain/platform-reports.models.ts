@@ -31,13 +31,24 @@ export interface AuditEntry { id: number; action: string; reference: string | nu
 export interface Company { id: number; name: string }
 
 const labels: Record<string, string> = {
-  HR: 'Human resources', CUSTOM_REPORT: 'Custom report', XLSX: 'Excel', CSV: 'CSV', PDF: 'PDF',
-  REPORT_SOURCE_UNAVAILABLE: 'The source could not be reached',
-  REPORT_LIMIT_EXCEEDED: 'The report exceeded the result limit',
+  HR: $localize`:@@reports-domain-hr:Human resources`, CUSTOM_REPORT: $localize`:@@reports-custom-reports:Custom report`,
+  XLSX: $localize`:@@reports-excel:Excel`, CSV: 'CSV', PDF: 'PDF',
+  REPORT_SOURCE_UNAVAILABLE: $localize`:@@reports-source-unavailable:The source could not be reached`,
+  REPORT_LIMIT_EXCEEDED: $localize`:@@reports-limit-exceeded:The report exceeded the result limit`,
+  ACTIVE: $localize`:@@reports-active:Active`, PAUSED: $localize`:@@reports-paused:Paused`, READY: $localize`:@@reports-ready:Ready`,
+  FAILED: $localize`:@@reports-failed-status:Failed`, QUEUED: $localize`:@@reports-queued:Queued`, RUNNING: $localize`:@@reports-running:Running`,
+  COMPLETED: $localize`:@@reports-completed-status:Completed`, DRAFT: $localize`:@@reports-draft:Draft`,
+  DAILY: $localize`:@@reports-daily:Daily`, WEEKLY: $localize`:@@reports-weekly:Weekly`, MONTHLY: $localize`:@@reports-monthly:Monthly`,
+  EXECUTION: $localize`:@@reports-category-execution:Execution`, EXPORT: $localize`:@@reports-category-export:Export`, SCHEDULE: $localize`:@@reports-category-schedule:Schedule`,
+  REPORT_ACTIVITY: $localize`:@@reports-activity:Report activity`, DOMAIN_USAGE: $localize`:@@reports-domain-usage:Usage by domain`,
+  PAYSLIP_ACTIVITY: $localize`:@@reports-payslip-operations:Payslip operations`, ONBOARDING_ACTIVITY: $localize`:@@reports-onboarding:Company onboarding`,
+  PAYROLL_ACTIVITY: $localize`:@@reports-payroll-operations:Payroll operations`, PAYMENT_ACTIVITY: $localize`:@@reports-payment-operations:Payment operations`,
+  SIMULATION_ACTIVITY: $localize`:@@reports-simulation-operations:Simulation operations`,
 };
 export function label(value: string) {
-  const words = value.replace(/^platform\.reports\./, '').replace(/[_.-]/g, ' ').toLowerCase();
-  return labels[value] ?? words.charAt(0).toUpperCase() + words.slice(1);
+  const code = value.replace(/^platform\.reports\./, '');
+  const words = code.replace(/[_.-]/g, ' ').toLowerCase();
+  return labels[code] ?? words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 export function currentScope(): Scope {

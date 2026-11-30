@@ -7,37 +7,37 @@
   <div class="mb-4 flex flex-wrap items-end gap-2">
     @if (section.endpoint === 'knowledge/articles') {
       <form class="flex flex-wrap items-end gap-2" (ngSubmit)="apply()">
-        <label class="sup-label">Search articles<input class="sup-input" name="query" maxlength="200" [(ngModel)]="search"></label>
-        <button class="sup-secondary" type="submit" [disabled]="busy()"><ng-container i18n="@@ui-1j0itop">Search</ng-container></button>
+        <label class="sup-label"><ng-container i18n="@@support-search-articles">Search articles</ng-container><input class="sup-input" name="query" maxlength="200" [(ngModel)]="search"></label>
+        <button class="sup-secondary" type="submit" [disabled]="busy()"><ng-container i18n="@@support-search">Search</ng-container></button>
       </form>
     }
     @if (newAction && can(newAction.grant)) {
       <button class="sup-button" type="button" [disabled]="writing()" (click)="open(newAction)">{{ newAction.title }}</button>
     }
     @if (section.path === 'reports' && can('reports:export')) {
-      <button class="sup-secondary" type="button" [disabled]="busy() || writing()" (click)="exportReport()">Export report</button>
+      <button class="sup-secondary" type="button" [disabled]="busy() || writing()" (click)="exportReport()"><ng-container i18n="@@support-export-report">Export report</ng-container></button>
     }
-    <button class="sup-secondary ms-auto" type="button" [disabled]="busy() || writing()" (click)="load()"><ng-container i18n="@@ui-28r6qc">Refresh</ng-container></button>
+    <button class="sup-secondary ms-auto" type="button" [disabled]="busy() || writing()" (click)="load()"><ng-container i18n="@@support-refresh">Refresh</ng-container></button>
   </div>
 }
 
 @if (section.endpoint === 'tickets' && company()) {
-  <app-component-card title="Ticket filters" class="mb-5">
+  <app-component-card title="Ticket filters" i18n-title="@@support-ticket-filters" class="mb-5">
     <form class="flex flex-wrap items-end gap-3" (ngSubmit)="apply()">
       @if (!section.preset?.status) {
-        <label class="sup-label"><ng-container i18n="@@ui-3pd73">Status</ng-container><select class="sup-input" name="status" [(ngModel)]="filters.status"><option value="">All statuses</option>
+        <label class="sup-label"><ng-container i18n="@@support-status">Status</ng-container><select class="sup-input" name="status" [(ngModel)]="filters.status"><option value=""><ng-container i18n="@@support-all-statuses">All statuses</ng-container></option>
           @for (state of states; track state) { <option [value]="state">{{ label(state) }}</option> }
         </select></label>
       }
-      <label class="sup-label">Priority<select class="sup-input" name="priority" [(ngModel)]="filters.priority"><option value="">All priorities</option>
+      <label class="sup-label"><ng-container i18n="@@support-priority">Priority</ng-container><select class="sup-input" name="priority" [(ngModel)]="filters.priority"><option value=""><ng-container i18n="@@support-all-priorities">All priorities</ng-container></option>
         @for (priority of priorities; track priority) { <option [value]="priority">{{ label(priority) }}</option> }
       </select></label>
       @if (!section.preset?.type) {
-        <label class="sup-label">Type<select class="sup-input" name="type" [(ngModel)]="filters.type"><option value="">All types</option>
+        <label class="sup-label"><ng-container i18n="@@support-type">Type</ng-container><select class="sup-input" name="type" [(ngModel)]="filters.type"><option value=""><ng-container i18n="@@support-all-types">All types</ng-container></option>
           @for (type of types; track type) { <option [value]="type">{{ label(type) }}</option> }
         </select></label>
       }
-      <button class="sup-button" type="submit" [disabled]="busy()"><ng-container i18n="@@ui-1ml4h1c">Apply filters</ng-container></button>
+      <button class="sup-button" type="submit" [disabled]="busy()"><ng-container i18n="@@support-apply-filters">Apply filters</ng-container></button>
     </form>
   </app-component-card>
 }
@@ -54,7 +54,7 @@
     <div class="mb-3 flex flex-wrap items-center gap-2">
       <span class="sup-badge" [attr.data-state]="row.status">{{ label(row.status) }}</span>
       <span class="sup-muted">{{ row.id }}</span>
-      <button type="button" class="sup-secondary ms-auto" (click)="selected.set(null)">Close details</button>
+      <button type="button" class="sup-secondary ms-auto" (click)="selected.set(null)"><ng-container i18n="@@support-close-details">Close details</ng-container></button>
     </div>
     @for (key of details; track key) {
       @if (row[key]) {
@@ -64,16 +64,16 @@
     <div class="flex flex-wrap gap-2">
       @for (operation of actions(); track operation.title) { <button class="sup-secondary" type="button" [disabled]="writing()" (click)="open(operation)">{{ operation.title }}</button> }
       @if (row['ticketId'] && company() && can('tickets:read-team')) {
-        <a class="sup-secondary" [routerLink]="['/support/tickets', row['ticketId']]" [queryParams]="{ companyId: company()?.id }">Open ticket</a>
+        <a class="sup-secondary" [routerLink]="['/support/tickets', row['ticketId']]" [queryParams]="{ companyId: company()?.id }"><ng-container i18n="@@support-open-ticket">Open ticket</ng-container></a>
       }
     </div>
   </app-component-card>
 }
 
 @if (busy()) {
-  <p class="sup-muted py-5" role="status">Loading support data…</p>
+  <p class="sup-muted py-5" role="status"><ng-container i18n="@@support-loading-support-data">Loading support data…</ng-container></p>
 } @else if (dashboard(); as data) {
-  @if (data.sampled) { <p class="sup-muted mb-4">Metrics cover the most recent 2,000 shared tickets.</p> }
+  @if (data.sampled) { <p class="sup-muted mb-4"><ng-container i18n="@@support-metrics-cover-the-most-recent-2-000-shared-tickets">Metrics cover the most recent 2,000 shared tickets.</ng-container></p> }
   <div class="mb-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
     @for (metric of metrics(data); track metric[0]) {
       <article class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
@@ -82,23 +82,23 @@
     }
   </div>
   <div class="grid gap-5 lg:grid-cols-2">
-    <app-component-card title="Tickets by status">
+    <app-component-card title="Tickets by status" i18n-title="@@support-tickets-by-status">
       <dl class="divide-y divide-gray-100 text-sm text-gray-800 dark:divide-gray-800 dark:text-gray-200">
         @for (item of entries(data.byStatus); track item[0]) { <div class="flex justify-between py-2"><dt>{{ label(item[0]) }}</dt><dd>{{ item[1] | number }}</dd></div> }
-        @empty { <div class="sup-muted">No shared tickets for this company.</div> }
+        @empty { <div class="sup-muted"><ng-container i18n="@@support-no-shared-tickets-for-this-company">No shared tickets for this company.</ng-container></div> }
       </dl>
     </app-component-card>
-    <app-component-card title="Priority and satisfaction">
+    <app-component-card title="Priority and satisfaction" i18n-title="@@support-priority-and-satisfaction">
       <dl class="divide-y divide-gray-100 text-sm text-gray-800 dark:divide-gray-800 dark:text-gray-200">
         @for (item of entries(data.byPriority); track item[0]) { <div class="flex justify-between py-2"><dt>{{ label(item[0]) }}</dt><dd>{{ item[1] | number }}</dd></div> }
-        <div class="flex justify-between py-2"><dt>Average rating</dt><dd>{{ data.satisfaction.responses ? (data.satisfaction.average | number:'1.0-2') + ' / 5' : '—' }}</dd></div>
+        <div class="flex justify-between py-2"><dt><ng-container i18n="@@support-average-rating">Average rating</ng-container></dt><dd>{{ data.satisfaction.responses ? (data.satisfaction.average | number:'1.0-2') + ' / 5' : '—' }}</dd></div>
       </dl>
     </app-component-card>
   </div>
 } @else if (page(); as data) {
-  <app-component-card title="Tickets">
+  <app-component-card title="Tickets" i18n-title="@@support-tickets">
     <div class="overflow-x-auto">
-      <table class="sup-table"><thead><tr><th scope="col">Ticket</th><th scope="col"><ng-container i18n="@@ui-3pd73">Status</ng-container></th><th scope="col">Priority</th><th scope="col">Agent</th><th scope="col">Created</th></tr></thead>
+      <table class="sup-table"><thead><tr><th scope="col"><ng-container i18n="@@support-ticket">Ticket</ng-container></th><th scope="col"><ng-container i18n="@@support-status">Status</ng-container></th><th scope="col"><ng-container i18n="@@support-priority">Priority</ng-container></th><th scope="col"><ng-container i18n="@@support-agent">Agent</ng-container></th><th scope="col"><ng-container i18n="@@support-created">Created</ng-container></th></tr></thead>
         <tbody>
           @for (row of data.data; track row.id) {
             <tr><td>
@@ -108,17 +108,17 @@
               <p class="sup-muted mt-1">{{ label(row.type) }}</p>
             </td><td><span class="sup-badge" [attr.data-state]="row.status">{{ label(row.status) }}</span></td>
               <td><span class="sup-badge" [attr.data-state]="row.priority">{{ label(row.priority) }}</span></td>
-              <td>{{ row.agentId ?? 'Unassigned' }}</td><td class="whitespace-nowrap">{{ row.createdAt | date:'medium':'+0100' }}</td></tr>
-          } @empty { <tr><td colspan="5">No shared tickets match this view.</td></tr> }
+              <td>{{ row.agentId ?? localized['support-unassigned'] }}</td><td class="whitespace-nowrap">{{ row.createdAt | date:'medium':'+0100' }}</td></tr>
+          } @empty { <tr><td colspan="5"><ng-container i18n="@@support-no-shared-tickets-match-this-view">No shared tickets match this view.</ng-container></td></tr> }
         </tbody>
       </table>
     </div>
     @if (data.total > data.limit) {
       <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
-        <p class="sup-muted">Page {{ data.page }} · {{ data.total | number }} tickets</p>
+        <p class="sup-muted"><ng-container i18n="@@support-page-interpolation-interpolation-1-tickets">Page {{ data.page }} · {{ data.total | number }} tickets</ng-container></p>
         <div class="flex gap-2">
-          <button class="sup-secondary" type="button" [disabled]="data.page === 1" (click)="load(data.page - 1)"><ng-container i18n="@@ui-1t5jxvs">Previous</ng-container></button>
-          <button class="sup-secondary" type="button" [disabled]="data.page * data.limit >= data.total" (click)="load(data.page + 1)"><ng-container i18n="@@ui-1padbm0">Next</ng-container></button>
+          <button class="sup-secondary" type="button" [disabled]="data.page === 1" (click)="load(data.page - 1)"><ng-container i18n="@@support-previous">Previous</ng-container></button>
+          <button class="sup-secondary" type="button" [disabled]="data.page * data.limit >= data.total" (click)="load(data.page + 1)"><ng-container i18n="@@support-next">Next</ng-container></button>
         </div>
       </div>
     }
@@ -126,16 +126,16 @@
 } @else if (rows(); as list) {
   <app-component-card [title]="section.title">
     <div class="overflow-x-auto"><table class="sup-table">
-      <thead><tr><th scope="col"><ng-container i18n="@@ui-3pd73">Status</ng-container></th>
+      <thead><tr><th scope="col"><ng-container i18n="@@support-status">Status</ng-container></th>
         @for (column of section.columns; track column.key) { <th scope="col">{{ column.label }}</th> }
-        <th scope="col">Updated</th><th scope="col">Details</th></tr></thead>
+        <th scope="col"><ng-container i18n="@@support-updated">Updated</ng-container></th><th scope="col"><ng-container i18n="@@support-details">Details</ng-container></th></tr></thead>
       <tbody>
         @for (row of list; track row.id) {
           <tr><td><span class="sup-badge" [attr.data-state]="row.status">{{ label(row.status) }}</span></td>
             @for (column of section.columns; track column.key) { <td class="max-w-sm break-words">{{ text(row[column.key]) }}</td> }
             <td class="whitespace-nowrap">{{ row.updatedAt | date:'medium':'+0100' }}</td>
-            <td><button type="button" class="sup-secondary" [disabled]="writing()" (click)="selected.set(row); action.set(null)">View</button></td></tr>
-        } @empty { <tr><td [attr.colspan]="(section.columns?.length ?? 0) + 3">No records found.</td></tr> }
+            <td><button type="button" class="sup-secondary" [disabled]="writing()" (click)="selected.set(row); action.set(null)"><ng-container i18n="@@support-view">View</ng-container></button></td></tr>
+        } @empty { <tr><td [attr.colspan]="(section.columns?.length ?? 0) + 3"><ng-container i18n="@@support-no-records-found">No records found.</ng-container></td></tr> }
       </tbody>
     </table></div>
   </app-component-card>

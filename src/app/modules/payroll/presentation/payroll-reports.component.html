@@ -1,35 +1,35 @@
-<app-component-card title="Payroll reports" desc="Reports include closed runs for the selected period.">
+<app-component-card title="Payroll reports" i18n-title="@@payroll-reports-title" desc="Reports include closed runs for the selected period." i18n-desc="@@payroll-reports-period-note">
   @let options = periods();
   @if (!options) {
-    <p role="status" class="text-sm text-gray-600 dark:text-gray-400">Loading payroll periods…</p>
+    <p role="status" class="text-sm text-gray-600 dark:text-gray-400" i18n="@@payroll-loading-periods">Loading payroll periods…</p>
   } @else if ('error' in options) {
-    <p class="feedback" role="alert">{{ options.error }}</p><button type="button" class="action" (click)="refreshOptions()">Try again</button>
+    <p class="feedback" role="alert">{{ options.error }}</p><button type="button" class="action" (click)="refreshOptions()" i18n="@@payroll-retry">Try again</button>
   } @else if (!options.data.length) {
-    <p class="text-sm text-gray-600 dark:text-gray-400">No payroll periods are available.</p>
+    <p class="text-sm text-gray-600 dark:text-gray-400" i18n="@@payroll-no-periods-available">No payroll periods are available.</p>
   } @else {
     <div class="mb-5 grid max-w-xl gap-3 sm:grid-cols-2">
-      <label class="field">Period <select class="control" [ngModel]="period()" (ngModelChange)="period.set($event); page.set(1)">
+      <label class="field"><ng-container i18n="@@payroll-period-label">Period</ng-container> <select class="control" [ngModel]="period()" (ngModelChange)="period.set($event); page.set(1)">
         @for (item of options.data; track item.id) { <option [value]="item.id">{{ date(item.startDate) }} – {{ date(item.endDate) }}</option> }
       </select></label>
-      <label class="field">Report <select class="control" [ngModel]="type()" (ngModelChange)="type.set($event); page.set(1)">
-        <option value="summary">Payroll summary</option>
-        @if (sensitive()) { <option value="deductions">Deductions</option><option value="employer-costs">Employer costs</option> }
+      <label class="field"><ng-container i18n="@@payroll-report">Report</ng-container> <select class="control" [ngModel]="type()" (ngModelChange)="type.set($event); page.set(1)">
+        <option value="summary" i18n="@@payroll-summary">Payroll summary</option>
+        @if (sensitive()) { <option value="deductions" i18n="@@payroll-deductions">Deductions</option><option value="employer-costs" i18n="@@payroll-employer-costs">Employer costs</option> }
       </select></label>
     </div>
     @let response = report();
     @if (!response) {
-      <p role="status" class="text-sm text-gray-600 dark:text-gray-400">Loading report…</p>
+      <p role="status" class="text-sm text-gray-600 dark:text-gray-400" i18n="@@payroll-loading-report">Loading report…</p>
     } @else if ('error' in response) {
-      <p class="feedback" role="alert">{{ response.error }}</p><button class="action" type="button" (click)="refreshReport()">Try again</button>
+      <p class="feedback" role="alert">{{ response.error }}</p><button class="action" type="button" (click)="refreshReport()" i18n="@@payroll-retry">Try again</button>
     } @else {
       <div class="overflow-x-auto">
         <table class="w-full text-start text-sm text-gray-700 dark:text-gray-300">
           <thead class="table-heading"><tr>
-            <th scope="col">Run</th>
+            <th scope="col" i18n="@@payroll-run">Run</th>
             @if (type() === 'summary') {
-              <th scope="col"><ng-container i18n="@@ui-f4bo3a">Employees</ng-container></th><th scope="col">Gross</th><th scope="col">Deductions</th><th scope="col">Net</th><th scope="col">Employer costs</th>
+              <th scope="col"><ng-container i18n="@@payroll-employees">Employees</ng-container></th><th scope="col" i18n="@@payroll-gross">Gross</th><th scope="col" i18n="@@payroll-deductions">Deductions</th><th scope="col" i18n="@@payroll-net">Net</th><th scope="col" i18n="@@payroll-employer-costs">Employer costs</th>
             } @else {
-              <th scope="col"><ng-container i18n="@@ui-1fak8xt">Employee</ng-container></th><th scope="col">Pay item</th><th scope="col"><ng-container i18n="@@ui-a2ky21">Amount</ng-container></th><th scope="col">Source</th>
+              <th scope="col"><ng-container i18n="@@payroll-employee">Employee</ng-container></th><th scope="col" i18n="@@payroll-pay-item">Pay item</th><th scope="col"><ng-container i18n="@@payroll-amount">Amount</ng-container></th><th scope="col" i18n="@@payroll-source">Source</th>
             }
           </tr></thead>
           <tbody class="divide-y divide-gray-200 dark:divide-gray-800">
@@ -45,16 +45,16 @@
                   <td class="table-cell whitespace-nowrap">{{ money(row.amount, row.currency) }}</td><td class="table-cell">{{ row.sourceReference }}</td>
                 }
               </tr>
-            } @empty { <tr><td class="table-cell" [attr.colspan]="type() === 'summary' ? 6 : 5">There are no closed payroll entries for this report.</td></tr> }
+            } @empty { <tr><td class="table-cell" [attr.colspan]="type() === 'summary' ? 6 : 5" i18n="@@payroll-no-closed-report-entries">There are no closed payroll entries for this report.</td></tr> }
           </tbody>
         </table>
       </div>
       @if (response.data.length > pageSize) {
         <div class="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm text-gray-600 dark:text-gray-400">
-          <span>Page {{ page() }} · {{ response.data.length }} entries</span>
+          <span i18n="@@payroll-report-page">Page {{ page() }} · {{ response.data.length }} entries</span>
           <div class="flex gap-2">
-            <button type="button" class="action" [disabled]="page() === 1" (click)="changePage(-1)"><ng-container i18n="@@ui-1t5jxvs">Previous</ng-container></button>
-            <button type="button" class="action" [disabled]="page() * pageSize >= response.data.length" (click)="changePage(1)"><ng-container i18n="@@ui-1padbm0">Next</ng-container></button>
+            <button type="button" class="action" [disabled]="page() === 1" (click)="changePage(-1)"><ng-container i18n="@@payroll-previous">Previous</ng-container></button>
+            <button type="button" class="action" [disabled]="page() * pageSize >= response.data.length" (click)="changePage(1)"><ng-container i18n="@@payroll-next">Next</ng-container></button>
           </div>
         </div>
       }

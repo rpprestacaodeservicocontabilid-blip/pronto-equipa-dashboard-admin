@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, EventEmitter, Input, OnInit, Output, PendingTasks, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -10,7 +11,7 @@ import { CompanyPayslipsApi } from '../infrastructure/company-payslips-api';
 @Component({
   selector: 'app-payslip-issuance',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, DatePipe],
   templateUrl: './payslip-issuance.component.html',
   styleUrl: './payslip-supervision.css',
 })
@@ -24,7 +25,17 @@ export class PayslipIssuanceComponent implements OnInit {
   private readonly api = inject(CompanyPayslipsApi);
   private readonly destroy = inject(DestroyRef);
   private readonly pending = inject(PendingTasks);
-  protected readonly label = label;
+  protected payrollType(value: string) {
+    const types: Record<string, () => string> = {
+      REGULAR: () => $localize`:@@company-payslips-payroll-regular:Regular payroll`,
+      INDIVIDUAL: () => $localize`:@@company-payslips-payroll-individual:Individual payroll`,
+      BULK: () => $localize`:@@company-payslips-payroll-bulk:Bulk payroll`,
+      SIMULATION: () => $localize`:@@company-payslips-payroll-simulation:Payroll simulation`,
+    };
+    return Object.hasOwn(types, value) ? types[value]() : label(value);
+  }
+  protected readonly linkedCorrectionTitle = $localize`:@@payslips-linked-correction-payroll:Linked correction payroll`;
+  protected readonly closedRunTitle = $localize`:@@payslips-closed-payroll-run:Closed payroll run`;
   protected readonly errors = signal('');
   protected readonly busy = signal(false);
   protected readonly runs = signal<ChoicePage<ClosedRun>>({ items: [], more: false });
@@ -72,7 +83,7 @@ export class PayslipIssuanceComponent implements OnInit {
     if (!run) return;
     const worker = this.original?.employeeId ?? this.employeeId.trim();
     if (worker && !uuid.test(worker)) {
-      this.errors.set('Enter a valid worker ID.');
+      this.errors.set($localize`:@@payslips-error-worker-id:Enter a valid worker ID.`);
       return;
     }
     void this.perform(async () => {
@@ -102,6 +113,11 @@ export class PayslipIssuanceComponent implements OnInit {
       type: run.runType, results: this.selected(), reason: reason || undefined });
   }
 
+  protected submitLabel() {
+    return this.original ? $localize`:@@payslips-issue-correction:Issue correction`
+      : this.batch ? $localize`:@@payslips-create-batch:Create batch` : $localize`:@@payslips-issue-payslip:Issue payslip`;
+  }
+
   private setRuns(value: ChoicePage<ClosedRun>) {
     const original = this.original;
     this.runs.set({ more: value.more, items: value.items.filter(run =>
@@ -118,7 +134,7 @@ export class PayslipIssuanceComponent implements OnInit {
     this.errors.set('');
     const done = this.pending.add();
     try { await task(); }
-    catch (error) { if (!this.destroy.destroyed) this.errors.set(apiErrorMessage(error)); }
+    catch (error) { if (!this.destroy.destroyed) this.errors.set(apiErrorMessage(error, () => $localize`:@@company-payslips-request-failed:The payslip operation could not be completed. Refresh the records and check the current status.`)); }
     finally { if (!this.destroy.destroyed) this.busy.set(false); done(); }
   }
 }

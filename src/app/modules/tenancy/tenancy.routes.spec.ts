@@ -4,10 +4,12 @@ import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { clearTranslations, loadTranslations } from '@angular/localize';
 import { routes } from '../../app.routes';
 import { AuthSessionStore } from '../auth/application/auth-session.store';
 import { CompaniesComponent } from './companies.component';
 import { Company } from './companies.service';
+import portuguese from './i18n/messages.pt-AO.json';
 
 describe('Platform tenancy', () => {
   const endpoint = '/api/v1/platform/companies';
@@ -20,7 +22,10 @@ describe('Platform tenancy', () => {
     TestBed.configureTestingModule({ providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()] });
     http = TestBed.inject(HttpTestingController);
   });
-  afterEach(() => http.verify());
+  afterEach(() => {
+    clearTranslations();
+    http.verify();
+  });
 
   function signIn(role: string) {
     const claims = btoa(JSON.stringify({ sub: '9', sessionId: '4', roles: [role], permissions: [], exp: 4102444800, type: 'access' }));
@@ -36,6 +41,7 @@ describe('Platform tenancy', () => {
   });
 
   it('refreshes the server-side status filter after a suspension', async () => {
+    loadTranslations(portuguese);
     signIn('SUPER_ADMIN');
     const harness = await RouterTestingHarness.create('/companies/active');
     const page = (data: Company[]) => ({ success: true, data,
@@ -45,8 +51,11 @@ describe('Platform tenancy', () => {
     list.flush(page([company]));
     await harness.fixture.whenStable();
     harness.detectChanges();
+    expect(harness.routeNativeElement?.textContent).toContain('Empresas: 1 · Página 1 de 1');
     const component: CompaniesComponent = harness.routeDebugElement!.query(By.directive(CompaniesComponent)).componentInstance;
     component.selectStatusChange(company);
+    harness.detectChanges();
+    expect(harness.routeNativeElement?.textContent).toContain('Suspender Example Company?');
     component.reason = '  Account review  ';
     const pending = component.confirmStatus();
     const change = http.expectOne(endpoint + '/7/suspend');
@@ -58,6 +67,7 @@ describe('Platform tenancy', () => {
     refresh.flush(page([]));
     await pending;
     harness.detectChanges();
-    expect(harness.routeNativeElement?.textContent).toContain('No companies found.');
+    expect(harness.routeNativeElement?.textContent).toContain('A empresa Example Company foi suspensa.');
+    expect(harness.routeNativeElement?.textContent).toContain('Nenhuma empresa encontrada.');
   });
 });

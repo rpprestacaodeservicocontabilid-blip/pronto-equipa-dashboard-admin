@@ -6,26 +6,26 @@
     @case ('audit') { <app-legal-audit /> }
     @case ('settings') {
       @if (section.path === 'access') {
-        <app-component-card title="Your platform access">
-          <p class="mb-4 text-sm text-gray-600 dark:text-gray-400">Platform roles: {{ auth.claims()?.roles?.join(', ') || '—' }}</p>
+        <app-component-card title="Your platform access" i18n-title="@@legal-rules-your-platform-access">
+          <p class="mb-4 text-sm text-gray-600 dark:text-gray-400" i18n="@@legal-rules-platform-roles">Platform roles: {{ auth.claims()?.roles?.join(', ') || '—' }}</p>
           <ul class="grid gap-2 text-sm text-gray-700 sm:grid-cols-2 dark:text-gray-300">
             @for (grant of grants; track grant) {
               <li class="flex justify-between gap-3 rounded-lg border border-gray-200 p-3 dark:border-gray-800">
-                <span>{{ grant }}</span><strong>{{ auth.claims()?.permissions?.includes('legal-rules:' + grant) ? 'Granted' : 'Unavailable' }}</strong>
+                <span>{{ grant }}</span><strong>{{ auth.claims()?.permissions?.includes('legal-rules:' + grant) ? granted : unavailable }}</strong>
               </li>
             }
           </ul>
-          <a class="action mt-4" routerLink="/account/security" fragment="permissions">Check account permissions</a>
+          <a class="action mt-4" routerLink="/account/security" fragment="permissions" i18n="@@legal-rules-check-account-permissions">Check account permissions</a>
         </app-component-card>
       } @else {
-        <app-component-card title="Regulatory settings">
+        <app-component-card title="Regulatory settings" i18n-title="@@legal-rules-regulatory-settings">
           <dl class="grid gap-4 text-sm text-gray-700 sm:grid-cols-2 dark:text-gray-300">
-            <div><dt class="font-semibold">Jurisdiction</dt><dd>Angola (AO)</dd></div>
-            <div><dt class="font-semibold">Payroll currency</dt><dd>Angolan kwanza (AOA)</dd></div>
-            <div><dt class="font-semibold">Effective dates</dt><dd>Africa/Luanda</dd></div>
-            <div><dt class="font-semibold">Calculation rules</dt><dd>Rounding and engine compatibility are defined per version.</dd></div>
+            <div><dt class="font-semibold" i18n="@@legal-rules-jurisdiction">Jurisdiction</dt><dd>Angola (AO)</dd></div>
+            <div><dt class="font-semibold" i18n="@@legal-rules-payroll-currency">Payroll currency</dt><dd i18n="@@legal-rules-angolan-kwanza-aoa">Angolan kwanza (AOA)</dd></div>
+            <div><dt class="font-semibold" i18n="@@legal-rules-effective-dates">Effective dates</dt><dd>Africa/Luanda</dd></div>
+            <div><dt class="font-semibold" i18n="@@legal-rules-calculation-rules">Calculation rules</dt><dd i18n="@@legal-rules-rounding-and-engine-compatibility-are-defined-per-version">Rounding and engine compatibility are defined per version.</dd></div>
           </dl>
-          <a class="action mt-4" routerLink="/legal-rules/rule-sets">Manage rule sets</a>
+          <a class="action mt-4" routerLink="/legal-rules/rule-sets" i18n="@@legal-rules-manage-rule-sets">Manage rule sets</a>
         </app-component-card>
       }
     }

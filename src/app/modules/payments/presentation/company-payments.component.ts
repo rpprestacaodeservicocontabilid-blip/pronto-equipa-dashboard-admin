@@ -1,10 +1,9 @@
 import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
-import { Component, DestroyRef, PendingTasks, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, LOCALE_ID, PendingTasks, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Observable, firstValueFrom, forkJoin, of, skip, takeUntil } from 'rxjs';
-import { apiErrorMessage } from '../../../core/api/api-error';
 import { CompanyWorkspace } from '../../../core/api/company-workspace-api';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ComponentCardComponent } from '../../../shared/components/common/component-card/component-card.component';
@@ -12,9 +11,10 @@ import { PageBreadcrumbComponent } from '../../../shared/components/common/page-
 import { CompanyPaymentContext } from '../company-payments.routes';
 import { CompanyPaymentPage, CompanyPaymentPolicy, CompanyPaymentRow, CompanyPaymentSummary, CompanyProvider,
   Directory, StatementImport, paymentAmount, uuid } from '../domain/company-payments.models';
-import { CompanyPaymentSection, companyPaymentAccess, companyPaymentSections } from '../domain/company-payments.navigation';
+import { CompanyPaymentSection, companyPaymentAccess, companyPaymentSections, companyPaymentsTitle } from '../domain/company-payments.navigation';
 import { CompanyPaymentsApi } from '../infrastructure/company-payments-api';
-import { Column, attemptColumns, columns, filtersByView, label, money, statusTone } from './payment-display';
+import { CompanyPaymentInputError, companyPaymentColumn, companyPaymentError, companyPaymentLabel } from './company-payment-labels';
+import { Column, attemptColumns, columns, filtersByView, money, statusTone } from './payment-display';
 
 type DetailPanel = 'beneficiary' | 'add' | 'execute' | 'decision' | 'account' | 'resolve';
 type DirectoryColumn = Column;
@@ -22,10 +22,10 @@ const blankForm = () => ({
   employeeId: '', payrollResultId: '', code: '', source: '', bankCode: '', accountName: '', identifier: '',
   currency: 'AOA', primary: false, chosen: '', reason: '', evidence: '', acknowledged: false, providerStatus: 'ACTIVE',
 });
-const directoryColumns = (view: Directory): DirectoryColumn[] => view === 'bank-accounts'
-  ? [{ key: 'accountName', label: $localize`:@@ui-oyp43g:Account` }, { key: 'bankCode', label: 'Bank' }, { key: 'accountIdentifier', label: 'Identifier' },
-    { key: 'currency', label: $localize`:@@ui-5o3zh2:Currency` }, { key: 'status', label: $localize`:@@ui-3pd73:Status` }]
-  : columns[view].filter(column => column.key !== 'companyId');
+const directoryColumns = (view: Directory): DirectoryColumn[] => (view === 'bank-accounts'
+  ? [{ key: 'accountName', label: '' }, { key: 'bankCode', label: '' }, { key: 'accountIdentifier', label: '' },
+    { key: 'currency', label: '' }, { key: 'status', label: '' }]
+  : columns[view].filter(column => column.key !== 'companyId')).map(companyPaymentColumn);
 const detailViews: Directory[] = ['instructions', 'batches', 'orders', 'transactions', 'reconciliations'];
 
 @Component({
@@ -40,6 +40,10 @@ export class CompanyPaymentsComponent {
   private readonly auth = inject(AuthService);
   private readonly destroy = inject(DestroyRef);
   private readonly pending = inject(PendingTasks);
+  private readonly locale = inject(LOCALE_ID);
+  private readonly number = new Intl.NumberFormat(this.locale);
+  private readonly list = new Intl.ListFormat(this.locale);
+  private readonly date = new Intl.DateTimeFormat(this.locale, { dateStyle: 'medium', timeZone: 'Africa/Luanda' });
   private revision = 0;
   protected readonly company = signal<CompanyWorkspace | null>(null);
   protected readonly section = signal<CompanyPaymentSection | undefined>(undefined);
@@ -58,10 +62,18 @@ export class CompanyPaymentsComponent {
   protected readonly statement = signal<StatementImport | null>(null);
   protected readonly statementFile = signal<File | null>(null);
   protected readonly currentPolicy = signal<CompanyPaymentPolicy | null>(null);
-  protected readonly label = label;
-  protected readonly money = money;
+  protected readonly label = companyPaymentLabel;
+  protected readonly money = (value: string, currency: string) => money(value, currency, this.locale);
   protected readonly statusTone = statusTone;
-  protected readonly attemptColumns = attemptColumns;
+  protected readonly attemptColumns = attemptColumns.map(companyPaymentColumn);
+  protected readonly moduleTitle = companyPaymentsTitle();
+  protected readonly recordsTitle = $localize`:@@company-payments-payment-records:Payment records`;
+  protected readonly detailsTitle = $localize`:@@company-payments-payment-details:Payment details`;
+  protected readonly loading = $localize`:@@company-payments-loading:Loading…`;
+  protected readonly noRecords = $localize`:@@company-payments-no-records:No records for this selection.`;
+  protected readonly replacementIdentifier = $localize`:@@company-payments-replacement-identifier:Replacement identifier (optional)`;
+  protected readonly accountIdentifier = $localize`:@@company-payments-account-identifier:Bank account identifier`;
+  protected readonly noStatementFile = $localize`:@@company-payments-no-statement-file:No file selected`;
   protected readonly directory = computed(() => {
     const type = this.section()?.view;
     return type && !['overview', 'statements', 'policies', 'reports'].includes(type) ? type as Directory : undefined;
@@ -93,7 +105,7 @@ export class CompanyPaymentsComponent {
       const section = (data['section'] as CompanyPaymentSection | undefined)
         ?? companyPaymentSections.find(item => this.allowed(...item.grants));
       if (!section || !this.allowed(...section.grants)) {
-        this.denied.set('Your company permissions do not include this payment workspace.');
+        this.denied.set($localize`:@@company-payments-access-denied:Your company permissions do not include this payment workspace.`);
         return;
       }
       this.section.set(section);
@@ -122,31 +134,65 @@ export class CompanyPaymentsComponent {
   }
   protected closeDetails() { this.clear(); }
 
+  protected authorizedCurrency(currency: string) {
+    return $localize`:@@company-payments-authorized-currency:Authorized · ${currency}:CURRENCY:`;
+  }
+
+  protected confirmedCurrency(currency: string) {
+    return $localize`:@@company-payments-confirmed-currency:Confirmed · ${currency}:CURRENCY:`;
+  }
+
+  protected pendingCurrency(currency: string) {
+    return $localize`:@@company-payments-pending-currency:Pending instruction in ${currency}:CURRENCY:`;
+  }
+
+  protected pagination(total: number, page: number) {
+    return $localize`:@@company-payments-pagination:${this.number.format(total)}:TOTAL: records · Page ${this.number.format(page)}:PAGE:`;
+  }
+
+  protected submissionAmount(amount: string) {
+    return $localize`:@@company-payments-submit-amount:Submit ${amount}:AMOUNT: from the approved debit account`;
+  }
+
+  protected statementResult(result: StatementImport) {
+    return $localize`:@@company-payments-statement-result:${this.label(result.status)}:STATUS: · Entries: ${this.number.format(result.rowCount)}:COUNT: · Import ID ${result.id}:ID:`;
+  }
+
+  protected beneficiarySummary(beneficiary: NonNullable<CompanyPaymentRow['beneficiary']>) {
+    return $localize`:@@company-payments-beneficiary-summary:Beneficiary ${beneficiary.name}:NAME: · ${beneficiary.bankCode}:BANK: · ${beneficiary.accountNumber}:ACCOUNT:`;
+  }
+
+  protected providerCapabilities(capabilities: string[]) {
+    const values = capabilities.length ? capabilities : ['TRANSFER_SUBMISSION'];
+    return this.list.format(values.map(this.label));
+  }
+
   protected display(row: CompanyPaymentRow, key: string) {
     const value = row[key];
     if (value == null || value === '') return '—';
-    if (key === 'status' || key === 'paymentType') return label(String(value));
+    if (['status', 'paymentType', 'providerType', 'type'].includes(key)) return this.label(String(value));
+    if (key === 'attemptNumber' && typeof value === 'number') return this.number.format(value);
     if (key === 'amount' || key === 'totalAmount' || key === 'externalAmount') {
-      return money(String(value), String(row[key === 'externalAmount' ? 'externalCurrency' : 'currency'] ?? 'AOA'));
+      return this.money(String(value), String(row[key === 'externalAmount' ? 'externalCurrency' : 'currency'] ?? 'AOA'));
     }
     if (key === 'at' || key.endsWith('At')) {
       const date = new Date(String(value));
-      if (!Number.isNaN(date.getTime())) return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'Africa/Luanda' }).format(date);
+      if (!Number.isNaN(date.getTime())) return this.date.format(date);
     }
     return String(value);
   }
 
   protected createInstruction() {
     const { payrollResultId, employeeId } = this.form;
-    if (![payrollResultId, employeeId].every(value => uuid.test(value.trim()))) { this.error.set('Enter valid payroll result and worker IDs.'); return; }
+    if (![payrollResultId, employeeId].every(value => uuid.test(value.trim()))) { this.error.set($localize`:@@company-payments-invalid-instruction-ids:Enter valid payroll result and worker IDs.`); return; }
     void this.mutate('/instructions', { payrollResultId: payrollResultId.trim(), employeeId: employeeId.trim() },
-      'Instruction prepared from the closed payroll result.', 'POST', true);
+      $localize`:@@company-payments-instruction-prepared:Instruction prepared from the closed payroll result.`, 'POST', true);
   }
 
   protected createBatch() {
     if (!this.form.code.trim() || !uuid.test(this.form.source)) return;
     void this.mutate('/batches', { code: this.form.code.trim(), sourceAccountId: this.form.source },
-      'Draft batch created.', 'POST', true);
+      $localize`:@@company-payments-draft-created:Draft batch created.`, 'POST', true);
   }
 
   protected setPanel(panel: DetailPanel) {
@@ -174,7 +220,7 @@ export class CompanyPaymentsComponent {
     const name = this.form.accountName.trim(), bankCode = this.form.bankCode.trim(), accountNumber = this.form.identifier.trim();
     if (!name || !bankCode || accountNumber.length < 3) return;
     void this.mutate('/instructions/' + row.id + '/beneficiary', { name, bankCode, accountNumber },
-      'Beneficiary updated. The instruction requires approval.', 'PATCH', true);
+      $localize`:@@company-payments-beneficiary-updated:Beneficiary updated. The instruction requires approval.`, 'PATCH', true);
   }
 
   protected addItem(row: CompanyPaymentRow) {
@@ -186,7 +232,7 @@ export class CompanyPaymentsComponent {
       }));
       this.detail.set(await this.request(this.api.detail(id, 'batches', row.id)));
       this.panel.set(null);
-      this.notice.set('Instruction included at its recorded amount.');
+      this.notice.set($localize`:@@company-payments-instruction-added:Instruction included at its recorded amount.`);
       await this.load(id, this.page()?.page ?? 1);
     });
   }
@@ -201,9 +247,9 @@ export class CompanyPaymentsComponent {
       this.panel.set(null);
       this.form = blankForm();
       this.detail.set(await this.request(this.api.detail(id, 'batches', row.id)));
-      this.notice.set(action === 'execute' ? 'Execution requested. Check the recorded transfer statuses.' : 'Batch updated.');
+      this.notice.set(action === 'execute' ? $localize`:@@company-payments-execution-requested:Execution requested. Check the recorded transfer statuses.` : $localize`:@@company-payments-batch-updated:Batch updated.`);
       await this.load(id, this.page()?.page ?? 1);
-    });
+    }, action === 'execute');
   }
 
   protected history(row: CompanyPaymentRow, view: 'instructions' | 'orders') {
@@ -218,14 +264,14 @@ export class CompanyPaymentsComponent {
     void this.perform(async id => {
       await this.request(this.api.write(id, '/orders/' + row.id + '/status', {}));
       this.detail.set(await this.request(this.api.detail(id, 'orders', row.id)));
-      this.notice.set('Provider status retrieved.');
+      this.notice.set($localize`:@@company-payments-provider-status-retrieved:Provider status retrieved.`);
       await this.load(id, this.page()?.page ?? 1);
     });
   }
 
   protected cancelInstruction(row: CompanyPaymentRow) {
     if (!this.form.acknowledged) return;
-    void this.mutate('/instructions/' + row.id + '/cancel', {}, 'Instruction cancelled.', 'POST', true);
+    void this.mutate('/instructions/' + row.id + '/cancel', {}, $localize`:@@company-payments-instruction-cancelled:Instruction cancelled.`, 'POST', true);
   }
 
   protected saveAccount(row?: CompanyPaymentRow) {
@@ -242,19 +288,19 @@ export class CompanyPaymentsComponent {
       accountIdentifier: identifier.trim(), isPrimary: primary };
     if (!Object.keys(body).length) return;
     void this.mutate('/bank-accounts' + (row ? '/' + row.id : ''), body,
-      'Bank account saved.', row ? 'PATCH' : 'POST', !!row);
+      $localize`:@@company-payments-bank-account-saved:Bank account saved.`, row ? 'PATCH' : 'POST', !!row);
   }
 
   protected verifyAccount(row: CompanyPaymentRow) {
     if (!this.form.acknowledged) return;
-    void this.mutate('/bank-accounts/' + row.id + '/verify', {}, 'Account verification recorded.', 'POST', true);
+    void this.mutate('/bank-accounts/' + row.id + '/verify', {}, $localize`:@@company-payments-account-verified:Account verification recorded.`, 'POST', true);
   }
 
   protected configureProvider() {
     const provider = this.providers().find(row => row.id === this.form.chosen);
     if (!provider) return;
     void this.mutate('/provider-configurations', { providerId: provider.id, providerType: provider.type,
-      capabilities: provider.capabilities, status: this.form.providerStatus }, 'Provider configuration saved.');
+      capabilities: provider.capabilities, status: this.form.providerStatus }, $localize`:@@company-payments-provider-saved:Provider configuration saved.`);
   }
 
   protected setStatementFile(file: File | null) {
@@ -266,32 +312,32 @@ export class CompanyPaymentsComponent {
     const file = this.statementFile();
     const sourceAccountId = this.form.source;
     if (!file || !uuid.test(sourceAccountId)) return;
-    if (file.size > 10 * 1024 * 1024) { this.error.set('Choose a statement that fits the 10 MB API request limit.'); return; }
+    if (file.size > 10 * 1024 * 1024) { this.error.set($localize`:@@company-payments-statement-size:Choose a statement that fits the 10 MB API request limit.`); return; }
     void this.perform(async id => {
       let entries: unknown;
       try { entries = JSON.parse(await file.text()); }
-      catch { throw new Error('The statement is not valid JSON.'); }
+      catch { throw new CompanyPaymentInputError($localize`:@@company-payments-invalid-statement-json:The statement is not valid JSON.`); }
       if (!Array.isArray(entries) || !entries.length || entries.length > 10000)
-        throw new Error('The JSON must contain an array of 1 to 10,000 statement entries.');
+        throw new CompanyPaymentInputError($localize`:@@company-payments-invalid-statement-entries:The JSON must contain an array of 1 to 10,000 statement entries.`);
       if (id !== this.company()?.company.id || this.destroy.destroyed) return;
       this.statement.set(await this.request(this.api.statement(id, { sourceAccountId, entries, fileName: file.name })));
-      this.notice.set('Statement entries imported.');
+      this.notice.set($localize`:@@company-payments-statement-imported:Statement entries imported.`);
     });
   }
 
   protected reconcile() {
     if (!this.reference.trim()) return;
-    void this.mutate('/reconciliations/run', { reference: this.reference.trim() }, 'Reconciliation result recorded.', 'POST', true);
+    void this.mutate('/reconciliations/run', { reference: this.reference.trim() }, $localize`:@@company-payments-reconciliation-recorded:Reconciliation result recorded.`, 'POST', true);
   }
 
   protected resolve(row: CompanyPaymentRow) {
     const evidence = this.form.evidence.split(/[\n,]+/).map(value => value.trim()).filter(Boolean);
     if (!this.form.reason.trim() || !evidence.length || evidence.length > 20) {
-      this.error.set('Enter a resolution note and up to 20 evidence references.');
+      this.error.set($localize`:@@company-payments-invalid-resolution:Enter a resolution note and up to 20 evidence references.`);
       return;
     }
     void this.mutate('/reconciliations/' + row.id + '/resolve', { evidence, notes: this.form.reason.trim() },
-      'Reconciliation exception resolved.', 'POST', true);
+      $localize`:@@company-payments-exception-resolved:Reconciliation exception resolved.`, 'POST', true);
   }
 
   protected updatePolicy() {
@@ -300,14 +346,14 @@ export class CompanyPaymentsComponent {
     if (!Number.isInteger(baseApprovals) || baseApprovals < 1 || baseApprovals > 10
       || (threshold ? !paymentAmount.test(threshold) || highValueApprovals == null || !Number.isInteger(highValueApprovals)
         || highValueApprovals < Math.max(2, baseApprovals) || highValueApprovals > 10 : highValueApprovals != null)) {
-      this.error.set('Check the approval count and the paired high-value threshold and count.');
+      this.error.set($localize`:@@company-payments-invalid-policy:Check the approval count and the paired high-value threshold and count.`);
       return;
     }
     void this.perform(async id => {
       await this.request(this.api.write(id, '/policies', { baseApprovals,
         ...(threshold ? { highValueThreshold: threshold, highValueApprovals } : {}) }, 'PUT'));
       this.showPolicy(await this.request(this.api.policy(id)));
-      this.notice.set('Approval policy updated.');
+      this.notice.set($localize`:@@company-payments-policy-updated:Approval policy updated.`);
     });
   }
 
@@ -380,17 +426,17 @@ export class CompanyPaymentsComponent {
   private async request<T>(stream: Observable<T>) {
     const revision = this.revision;
     const data = await firstValueFrom(stream.pipe(takeUntil(this.route.data.pipe(skip(1))), takeUntilDestroyed(this.destroy)));
-    if (this.destroy.destroyed || revision !== this.revision) throw new Error('Company workspace changed.');
+    if (this.destroy.destroyed || revision !== this.revision) throw new Error($localize`:@@company-payments-workspace-changed:Company workspace changed.`);
     return data;
   }
-  private async perform(task: (company: number) => Promise<void>) {
+  private async perform(task: (company: number) => Promise<void>, uncertainSubmission = false) {
     const id = this.company()?.company.id;
     if (!id || this.busy() || this.denied()) return;
     const revision = this.revision;
     const done = this.pending.add();
     this.error.set(''); this.notice.set(''); this.busy.set(true);
     try { await task(id); }
-    catch (error) { if (!this.destroy.destroyed && revision === this.revision) this.error.set(apiErrorMessage(error)); }
+    catch (error) { if (!this.destroy.destroyed && revision === this.revision) this.error.set(companyPaymentError(error, uncertainSubmission)); }
     finally { if (!this.destroy.destroyed && revision === this.revision) this.busy.set(false); done(); }
   }
 }

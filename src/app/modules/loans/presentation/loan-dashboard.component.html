@@ -1,16 +1,16 @@
 @if (can('deductions.read')) {
-  <app-component-card title="Deduction period" desc="The selected month filters confirmed deductions. Portfolio balances reflect the current ledger.">
+  <app-component-card i18n-title="@@loans-deduction-period" title="Deduction period" i18n-desc="@@loans-the-selected-month-filters-confirmed-deductions-portfolio-balances-reflect-the-current-ledger" desc="The selected month filters confirmed deductions. Portfolio balances reflect the current ledger.">
     <form (ngSubmit)="apply()" class="flex flex-wrap items-end gap-3">
-      <label class="field">Payroll deduction month<input class="control" type="month" name="month" [(ngModel)]="month" required /></label>
-      <button type="submit" class="action action-primary" [disabled]="busy() || loadingTrend()">Apply month</button>
+      <label class="field"><ng-container i18n="@@loans-payroll-deduction-month">Payroll deduction month</ng-container><input class="control" type="month" name="month" [(ngModel)]="month" required /></label>
+      <button type="submit" class="action action-primary" [disabled]="busy() || loadingTrend()"><ng-container i18n="@@loans-apply-month">Apply month</ng-container></button>
     </form>
     @if (dateError()) { <p role="alert" class="feedback">{{ dateError() }}</p> }
   </app-component-card>
 }
-@if (busy()) { <p class="text-sm text-gray-600 dark:text-gray-400" role="status">Loading loan overview…</p> }
+@if (busy()) { <p class="text-sm text-gray-600 dark:text-gray-400" role="status"><ng-container i18n="@@loans-loading-loan-overview">Loading loan overview…</ng-container></p> }
 @if (error()) {
   <p class="feedback" role="alert">{{ error() }}</p>
-  <button class="action" type="button" (click)="apply()">Try again</button>
+  <button class="action" type="button" (click)="apply()"><ng-container i18n="@@loans-try-again">Try again</ng-container></button>
 }
 @if (data(); as summary) {
   <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -23,7 +23,7 @@
     }
   </div>
   @if (summary.recent; as recent) {
-    <app-component-card title="Recent applications">
+    <app-component-card i18n-title="@@loans-recent-applications" title="Recent applications">
       <ul class="divide-y divide-gray-100 dark:divide-gray-800">
         @for (item of recent; track item.id) {
           <li><a class="flex flex-wrap items-center justify-between gap-2 py-3 text-sm text-brand-700 dark:text-brand-300"
@@ -31,18 +31,20 @@
             <span>{{ item.id.slice(0, 8) }} · {{ label(item.loanType) }} · {{ label(item.status) }}</span>
             <span>{{ money(item.requestedAmount, item.currency) }} · {{ item.createdAt | date:'mediumDate' }}</span>
           </a></li>
-        } @empty { <li class="text-sm text-gray-600 dark:text-gray-400">No applications yet.</li> }
+        } @empty { <li class="text-sm text-gray-600 dark:text-gray-400"><ng-container i18n="@@loans-no-applications-yet">No applications yet.</ng-container></li> }
       </ul>
     </app-component-card>
   }
   @if (can('loans.read')) {
-    <app-component-card title="Principal disbursed by month">
+    <app-component-card i18n-title="@@loans-principal-disbursed-by-month" title="Principal disbursed by month">
       <div class="flex flex-wrap items-center gap-3">
         <button class="action" type="button" [disabled]="loadingTrend()" (click)="loadTrend()">
-          {{ loadingTrend() ? 'Loading disbursements…' : trend() ? 'Refresh monthly totals' : 'Load last six months' }}
+          @if (loadingTrend()) { <ng-container i18n="@@loans-loading-disbursements">Loading disbursements…</ng-container> }
+          @else if (trend()) { <ng-container i18n="@@loans-refresh-monthly-totals">Refresh monthly totals</ng-container> }
+          @else { <ng-container i18n="@@loans-load-last-six-months">Load last six months</ng-container> }
         </button>
         @if (can('reports.read')) {
-          <a class="action" [routerLink]="['/loans', company, 'reports']" [queryParams]="{report: 'granted', from: monthBegin, to: monthEnd}">View disbursed loans</a>
+          <a class="action" [routerLink]="['/loans', company, 'reports']" [queryParams]="{report: 'granted', from: monthBegin, to: monthEnd}"><ng-container i18n="@@loans-view-disbursed-loans">View disbursed loans</ng-container></a>
         }
       </div>
       @if (trendError()) { <p class="feedback" role="alert">{{ trendError() }}</p> }

@@ -1,7 +1,7 @@
 import { Component, EventEmitter, Input, Output, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
-import { apiErrorMessage } from '../../../core/api/api-error';
+import { aiErrorMessage } from './ai-error';
 import { AiCompany, AiPage } from '../domain/ai-assistant.models';
 import { AiAssistantApi } from '../infrastructure/ai-assistant-api';
 
@@ -26,6 +26,13 @@ export class AiCompanyPickerComponent {
   private applied = '';
   private request = 0;
 
+  protected selectionLabel(): string {
+    const selected = this.selection();
+    if (selected && selected.id === this.companyId) return selected.name;
+    if (this.companyId) return $localize`:@@ai-assistant-company-reference:Company #${this.companyId}:ID:`;
+    return this.optional ? $localize`:@@ai-assistant-platform:Platform` : $localize`:@@ai-assistant-select-a-company:Select a company`;
+  }
+
   protected toggle() {
     this.open.update(value => !value);
     if (this.open() && !this.result()) void this.load();
@@ -42,7 +49,7 @@ export class AiCompanyPickerComponent {
     } catch (error) {
       if (request === this.request) {
         this.result.set(null);
-        this.error.set(apiErrorMessage(error));
+        this.error.set(aiErrorMessage(error));
       }
     } finally {
       if (request === this.request) this.busy.set(false);

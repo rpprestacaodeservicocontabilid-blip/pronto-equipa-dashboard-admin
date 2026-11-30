@@ -3,7 +3,8 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { CompaniesService, Company, CompanyStatus, DirectoryPage } from './companies.service';
-import { apiErrorMessage } from '../../core/api/api-error';
+import { companyStatusLabel } from './tenancy-labels';
+import { tenancyErrorMessage } from './tenancy-error';
 import { PageBreadcrumbComponent } from '../../shared/components/common/page-breadcrumb/page-breadcrumb.component';
 import { ComponentCardComponent } from '../../shared/components/common/component-card/component-card.component';
 
@@ -22,6 +23,9 @@ export class CompaniesComponent implements OnInit {
   readonly error = signal('');
   readonly notice = signal('');
   readonly pending = signal<Company | null>(null);
+  protected readonly statusLabel = companyStatusLabel;
+  protected readonly suspendLabel = $localize`:@@tenancy-suspend:Suspend`;
+  protected readonly reactivateLabel = $localize`:@@tenancy-reactivate:Reactivate`;
   search = '';
   reason = '';
   private appliedSearch = '';
@@ -39,7 +43,7 @@ export class CompaniesComponent implements OnInit {
       this.result.set(page <= lastPage ? result :
         await firstValueFrom(this.service.list(lastPage, this.appliedSearch, this.status)));
     }
-    catch (error) { this.error.set(apiErrorMessage(error)); this.result.set(null); }
+    catch (error) { this.error.set(tenancyErrorMessage(error)); this.result.set(null); }
     finally { this.busy.set(false); }
   }
 
@@ -61,9 +65,11 @@ export class CompaniesComponent implements OnInit {
     try {
       const action = company.status === 'ACTIVE' ? 'suspend' : 'activate';
       const { data } = await firstValueFrom(this.service.changeStatus(company.id, action, reason));
-      this.notice.set(data.name + (data.status === 'SUSPENDED' ? ' was suspended.' : ' was reactivated.'));
+      this.notice.set(data.status === 'SUSPENDED'
+        ? $localize`:@@tenancy-suspended-notice:${data.name}:NAME: was suspended.`
+        : $localize`:@@tenancy-reactivated-notice:${data.name}:NAME: was reactivated.`);
       this.pending.set(null);
-    } catch (error) { this.error.set(apiErrorMessage(error)); }
+    } catch (error) { this.error.set(tenancyErrorMessage(error)); }
     finally { this.busy.set(false); }
     if (!this.pending()) await this.load(page);
   }

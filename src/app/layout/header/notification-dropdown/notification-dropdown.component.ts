@@ -1,5 +1,5 @@
-import { DatePipe, DOCUMENT } from '@angular/common';
-import { Component, DestroyRef, ElementRef, HostListener, NgZone, computed, effect, inject, signal } from '@angular/core';
+import { DatePipe, DecimalPipe, DOCUMENT, formatNumber } from '@angular/common';
+import { Component, DestroyRef, ElementRef, HostListener, LOCALE_ID, NgZone, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { timer } from 'rxjs';
@@ -12,9 +12,17 @@ import { NotificationsApi } from '../../../modules/notifications/infrastructure/
   selector: 'app-notification-dropdown',
   standalone: true,
   templateUrl: './notification-dropdown.component.html',
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, DecimalPipe, RouterLink],
 })
 export class NotificationDropdownComponent {
+  protected buttonLabel(): string {
+    const count = this.inbox.count();
+    return count
+      ? $localize`:@@notifications-unread-button-label:Notifications, ${formatNumber(count, this.locale)}:COUNT: unread`
+      : $localize`:@@notifications-notifications:Notifications`;
+  }
+
+  private readonly locale = inject(LOCALE_ID);
   private readonly dropdown = inject(DropdownService);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly api = inject(NotificationsApi);

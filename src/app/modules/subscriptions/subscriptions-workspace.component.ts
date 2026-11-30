@@ -16,18 +16,27 @@ import { SubscriptionSection } from './subscriptions.navigation';
 
 type Command = 'create' | 'suspend' | 'reactivate' | 'cancel' | 'renew' | 'extend' | 'convert' | 'override' | 'approve' | 'reject' | 'archive' | 'publish';
 const commandTitles: Record<Command, string> = {
-  create: 'Create subscription', suspend: 'Suspend subscription', reactivate: 'Reactivate subscription', cancel: 'Cancel subscription',
-  renew: 'Request renewal', extend: 'Extend trial', convert: 'Convert trial', override: 'Create exception',
-  approve: 'Approve change', reject: 'Reject change', archive: 'Archive plan', publish: 'Publish version',
+  create: $localize`:@@subscriptions-command-create-subscription:Create subscription`,
+  suspend: $localize`:@@subscriptions-command-suspend-subscription:Suspend subscription`,
+  reactivate: $localize`:@@subscriptions-command-reactivate-subscription:Reactivate subscription`,
+  cancel: $localize`:@@subscriptions-command-cancel-subscription:Cancel subscription`,
+  renew: $localize`:@@subscriptions-command-request-renewal:Request renewal`,
+  extend: $localize`:@@subscriptions-command-extend-trial:Extend trial`,
+  convert: $localize`:@@subscriptions-command-convert-trial:Convert trial`,
+  override: $localize`:@@subscriptions-command-create-exception:Create exception`,
+  approve: $localize`:@@subscriptions-command-approve-change:Approve change`,
+  reject: $localize`:@@subscriptions-command-reject-change:Reject change`,
+  archive: $localize`:@@subscriptions-command-archive-plan:Archive plan`,
+  publish: $localize`:@@subscriptions-command-publish-version:Publish version`,
 };
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 const recordColumns: Record<string, [string, string][]> = {
-  changes: [['targetPlanVersionId', 'Target version'], ['interval', 'Interval'], ['requestedBy', 'Requested by'], ['reason', 'Reason'], ['effectiveAt', 'Effective date']],
-  periods: [['startsAt', 'Starts'], ['endsAt', 'Ends'], ['kind', 'Type']],
-  usage: [['metricCode', 'Metric'], ['periodKey', 'Period'], ['used', 'Used'], ['reserved', 'Reserved'], ['limit', 'Limit'], ['policy', 'Policy']],
-  overrides: [['features', 'Features'], ['limits', 'Limits'], ['reason', 'Reason'], ['expiresAt', 'Expires'], ['createdBy', 'Operator']],
-  history: [['fromStatus', 'Previous status'], ['toStatus', 'New status'], ['reason', 'Reason'], ['actorUserId', 'Operator'], ['at', 'Changed']],
-  alerts: [['type', 'Type'], ['message', 'Message'], ['createdAt', 'Created']],
+  changes: [['targetPlanVersionId', $localize`:@@subscriptions-column-target-version:Target version`], ['interval', $localize`:@@subscriptions-column-interval:Interval`], ['requestedBy', $localize`:@@subscriptions-column-requested-by:Requested by`], ['reason', $localize`:@@subscriptions-reason:Reason`], ['effectiveAt', $localize`:@@subscriptions-column-effective-date:Effective date`]],
+  periods: [['startsAt', $localize`:@@subscriptions-column-starts:Starts`], ['endsAt', $localize`:@@subscriptions-column-ends:Ends`], ['kind', $localize`:@@subscriptions-type:Type`]],
+  usage: [['metricCode', $localize`:@@subscriptions-metric:Metric`], ['periodKey', $localize`:@@subscriptions-period:Period`], ['used', $localize`:@@subscriptions-used:Used`], ['reserved', $localize`:@@subscriptions-reserved:Reserved`], ['limit', $localize`:@@subscriptions-limit:Limit`], ['policy', $localize`:@@subscriptions-policy:Policy`]],
+  overrides: [['features', $localize`:@@subscriptions-features-label:Features`], ['limits', $localize`:@@subscriptions-quotas-label:Quotas`], ['reason', $localize`:@@subscriptions-reason:Reason`], ['expiresAt', $localize`:@@subscriptions-expires:Expires`], ['createdBy', $localize`:@@subscriptions-operator:Operator`]],
+  history: [['fromStatus', $localize`:@@subscriptions-column-previous-status:Previous status`], ['toStatus', $localize`:@@subscriptions-column-new-status:New status`], ['reason', $localize`:@@subscriptions-reason:Reason`], ['actorUserId', $localize`:@@subscriptions-operator:Operator`], ['at', $localize`:@@subscriptions-column-changed:Changed`]],
+  alerts: [['type', $localize`:@@subscriptions-type:Type`], ['message', $localize`:@@subscriptions-message:Message`], ['createdAt', $localize`:@@subscriptions-column-created:Created`]],
 };
 @Component({
   standalone: true, imports: [FormsModule, RouterLink, DatePipe, KeyValuePipe, PageBreadcrumbComponent, ComponentCardComponent, PlanEditorComponent],
@@ -87,7 +96,7 @@ export class SubscriptionsWorkspaceComponent {
     return value !== null && Number.isInteger(value) && value >= 1 && value <= 2147483647;
   }
   protected scope() {
-    if (this.companyFilter !== null && !this.validCompany(this.companyFilter)) { this.error.set('Enter a valid company ID.'); return; }
+    if (this.companyFilter !== null && !this.validCompany(this.companyFilter)) { this.error.set($localize`:@@subscriptions-error-valid-company-id:Enter a valid company ID.`); return; }
     if (this.companyFilter === this.companyId && !this.subscriptionId) { void this.load(); return; }
     void this.router.navigate([], { relativeTo: this.route, queryParams: { companyId: this.companyFilter } });
   }
@@ -122,7 +131,7 @@ export class SubscriptionsWorkspaceComponent {
           const detail = await this.read<Row | null>(path + 'subscription', { subscriptionId: this.subscriptionId });
           if (revision !== this.revision) return;
           this.selected.set(detail);
-          if (!detail) { this.error.set('Subscription not found for this company.'); return; }
+          if (!detail) { this.error.set($localize`:@@subscriptions-error-subscription-not-found:Subscription not found for this company.`); return; }
           if (this.section.resource) {
             const result = await this.read<Page>(path + 'records/' + this.section.resource + '/' + this.subscriptionId, { page, limit: 25 });
             if (revision === this.revision) this.resultPage.set(result);
@@ -133,11 +142,11 @@ export class SubscriptionsWorkspaceComponent {
     finally { if (revision === this.revision) this.loading.set(false); }
   }
   protected display(value: unknown): string {
-    if (value === null) return 'Unlimited';
+    if (value === null) return $localize`:@@subscriptions-unlimited:Unlimited`;
     if (value === undefined || value === '') return '—';
     if (typeof value === 'object') return Object.entries(value).map(([key, item]) =>
       label(key) + ' · ' + this.display(item)).join(', ') || '—';
-    return typeof value === 'boolean' ? value ? 'Enabled' : 'Disabled' : String(value);
+    return typeof value === 'boolean' ? label(value ? 'ENABLED' : 'DISABLED') : String(value);
   }
 
   protected async start(type: Command, id: string) {
@@ -170,55 +179,59 @@ export class SubscriptionsWorkspaceComponent {
     const f = this.form;
     const reason = f.reason.trim();
     if (['suspend', 'reactivate', 'cancel', 'extend', 'override', 'approve', 'reject'].includes(cmd.type) && reason.length < 3) {
-      this.error.set('Enter a reason with at least three characters.'); return;
+      this.error.set($localize`:@@subscriptions-error-reason-minimum:Enter a reason with at least three characters.`); return;
     }
-    if (cmd.type === 'publish') return this.save('plans/' + this.selectedPlan()?.id + '/publish', { versionId: cmd.id }, 'Version published.');
-    if (cmd.type === 'archive') return this.save('plans/' + cmd.id + '/archive', {}, 'Plan archived.');
+    if (cmd.type === 'publish') return this.save('plans/' + this.selectedPlan()?.id + '/publish', { versionId: cmd.id }, $localize`:@@subscriptions-notice-version-published:Version published.`);
+    if (cmd.type === 'archive') return this.save('plans/' + cmd.id + '/archive', {}, $localize`:@@subscriptions-notice-plan-archived:Plan archived.`);
     if (cmd.type === 'create' && this.companyId) {
       const path = 'tenants/' + this.companyId + '/subscriptions';
       const data = { planVersionId: f.versionId, interval: f.interval };
       const fingerprint = path + JSON.stringify(data);
       if (this.creation.fingerprint !== fingerprint) this.creation = { fingerprint, key: crypto.randomUUID() };
-      return this.save(path, { ...data, idempotencyKey: this.creation.key }, 'Subscription created. Check its commercial status.');
+      return this.save(path, { ...data, idempotencyKey: this.creation.key }, $localize`:@@subscriptions-notice-subscription-created:Subscription created. Check its commercial status.`);
     }
     if (!this.companyId || !this.subscriptionId) return;
     const tenant = 'tenants/' + this.companyId + '/';
     const sub = tenant + 'subscriptions/' + this.subscriptionId + '/';
     switch (cmd.type) {
       case 'suspend':
-      case 'reactivate': return this.save(tenant + cmd.type, { reason, subscriptionId: this.subscriptionId }, 'Access status updated.');
-      case 'cancel': return this.save(sub + 'cancel', { reason, atPeriodEnd: f.atPeriodEnd }, f.atPeriodEnd ? 'Cancellation scheduled.' : 'Subscription cancelled.');
-      case 'renew': return this.save(sub + 'renew', {}, 'Renewal requested.');
-      case 'extend': return this.save(tenant + 'trials/extend', { reason, days: f.days, subscriptionId: this.subscriptionId }, 'Trial extended.');
-      case 'convert': return this.save(sub + 'convert', { planVersionId: f.versionId, interval: f.interval }, 'Conversion request processed. Check the subscription status.');
+      case 'reactivate': return this.save(tenant + cmd.type, { reason, subscriptionId: this.subscriptionId }, $localize`:@@subscriptions-notice-access-updated:Access status updated.`);
+      case 'cancel': return this.save(sub + 'cancel', { reason, atPeriodEnd: f.atPeriodEnd }, f.atPeriodEnd ? $localize`:@@subscriptions-notice-cancellation-scheduled:Cancellation scheduled.` : $localize`:@@subscriptions-notice-subscription-cancelled:Subscription cancelled.`);
+      case 'renew': return this.save(sub + 'renew', {}, $localize`:@@subscriptions-notice-renewal-requested:Renewal requested.`);
+      case 'extend': return this.save(tenant + 'trials/extend', { reason, days: f.days, subscriptionId: this.subscriptionId }, $localize`:@@subscriptions-notice-trial-extended:Trial extended.`);
+      case 'convert': return this.save(sub + 'convert', { planVersionId: f.versionId, interval: f.interval }, $localize`:@@subscriptions-notice-conversion-processed:Conversion request processed. Check the subscription status.`);
       case 'override': {
-        if (!f.feature && !f.metric) { this.error.set('Select a feature or a quota.'); return; }
+        if (!f.feature && !f.metric) { this.error.set($localize`:@@subscriptions-error-select-feature-or-quota:Select a feature or a quota.`); return; }
         const expiresAt = f.expires ? new Date(f.expires) : null;
-        if (expiresAt && !(expiresAt.getTime() > Date.now())) { this.error.set('Select a future expiration date.'); return; }
+        if (expiresAt && !(expiresAt.getTime() > Date.now())) { this.error.set($localize`:@@subscriptions-error-future-expiration:Select a future expiration date.`); return; }
         return this.save(tenant + 'overrides', { reason, subscriptionId: this.subscriptionId,
           ...(f.feature ? { features: { [f.feature]: f.enabled } } : {}),
           ...(f.metric ? { limits: { [f.metric]: f.limit || null } } : {}),
           ...(expiresAt ? { expiresAt: expiresAt.toISOString() } : {}),
-        }, 'Commercial exception created.');
+        }, $localize`:@@subscriptions-notice-exception-created:Commercial exception created.`);
       }
       case 'approve':
-      case 'reject': return this.save(tenant + 'change-requests/' + cmd.id + '/' + cmd.type, { reason }, 'Decision recorded.');
+      case 'reject': return this.save(tenant + 'change-requests/' + cmd.id + '/' + cmd.type, { reason }, $localize`:@@subscriptions-notice-decision-recorded:Decision recorded.`);
     }
   }
   protected savePlan(input: PlanInput) {
     const plan = this.editor()?.plan;
-    return this.save(plan ? 'plans/' + plan.id + '/versions' : 'plans', input, plan ? 'Version draft created.' : 'Plan draft created.');
+    return this.save(plan ? 'plans/' + plan.id + '/versions' : 'plans', input, plan ? $localize`:@@subscriptions-notice-version-draft-created:Version draft created.` : $localize`:@@subscriptions-notice-plan-draft-created:Plan draft created.`);
   }
-  protected addFeature() { return this.save('features', this.feature, 'Feature added to the catalogue.'); }
+  protected addFeature() { return this.save('features', this.feature, $localize`:@@subscriptions-notice-feature-added:Feature added to the catalogue.`); }
   protected savePolicy(policy: Policy) {
     const { trialDays, graceDays, renewalNoticeDays, trialEligibleOnce } = policy;
-    return this.save('policies', { trialDays, graceDays, renewalNoticeDays, trialEligibleOnce }, 'Policy saved.', 'PUT');
+    return this.save('policies', { trialDays, graceDays, renewalNoticeDays, trialEligibleOnce }, $localize`:@@subscriptions-notice-policy-saved:Policy saved.`, 'PUT');
   }
   protected exportReport(data: Record<string, number>) {
-    downloadWorkbook('prontoequipas-subscriptions', { title: 'Commercial subscription report', company: 'All companies',
-      headings: ['Metric', 'Total'], rows: Object.entries(data).map(([key, count]) => [this.reportLabel(key), count]) });
+    downloadWorkbook('prontoequipas-subscriptions', { title: $localize`:@@subscriptions-export-title:Commercial subscription report`, company: $localize`:@@subscriptions-all-companies:All companies`,
+      headings: [$localize`:@@subscriptions-metric:Metric`, $localize`:@@subscriptions-total:Total`], rows: Object.entries(data).map(([key, count]) => [this.reportLabel(key), count]) });
   }
   protected reportLabel(key: string) { return label(key.replace(/([a-z])([A-Z])/g, '$1_$2')); }
+  protected companyLabel(company: number | null) {
+    return company === null ? $localize`:@@subscriptions-company-unassigned:Company not assigned` : $localize`:@@subscriptions-company-number:Company #${company}`;
+  }
+  protected daysLabel(days: number) { return $localize`:@@subscriptions-days-count:${days} days`; }
   private async save(path: string, body: object, message: string, method: 'POST' | 'PUT' = 'POST') {
     if (this.saving()) return;
     const revision = this.revision;

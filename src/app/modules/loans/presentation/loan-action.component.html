@@ -3,7 +3,7 @@
   <form #form="ngForm" (ngSubmit)="run(form)" class="space-y-4">
     <fieldset class="grid gap-4 sm:grid-cols-2" [disabled]="busy()">
       @if (action === 'approve' || action === 'reject' || action === 'renegotiate') {
-        <label class="field sm:col-span-2">{{ action === 'approve' ? 'Decision note (optional)' : 'Reason' }}
+        <label class="field sm:col-span-2">@if (action === 'approve') { <ng-container i18n="@@loans-decision-note-optional">Decision note (optional)</ng-container> } @else { <ng-container i18n="@@loans-reason">Reason</ng-container> }
           <textarea class="control" rows="3" name="reason" maxlength="2000" [(ngModel)]="reason" [required]="action !== 'approve'"></textarea>
         </label>
       }
@@ -11,58 +11,58 @@
            action === 'reverse' || action === 'confirm-deduction' || action === 'decide-renegotiation') {
         <label class="field">
           @switch (action) {
-            @case ('request-disbursement') { Payment reference (optional) }
-            @case ('confirm-deduction') { Payroll run reference }
-            @case ('reverse') { Reversal reference }
-            @case ('decide-renegotiation') { Renegotiation ID }
-            @default { Confirmed payment reference }
+            @case ('request-disbursement') { <ng-container i18n="@@loans-payment-reference-optional">Payment reference (optional)</ng-container> }
+            @case ('confirm-deduction') { <ng-container i18n="@@loans-payroll-run-reference">Payroll run reference</ng-container> }
+            @case ('reverse') { <ng-container i18n="@@loans-reversal-reference">Reversal reference</ng-container> }
+            @case ('decide-renegotiation') { <ng-container i18n="@@loans-renegotiation-id">Renegotiation ID</ng-container> }
+            @default { <ng-container i18n="@@loans-confirmed-payment-reference">Confirmed payment reference</ng-container> }
           }
           <input class="control" name="reference" [(ngModel)]="reference" [required]="action !== 'request-disbursement'"
             [maxlength]="action === 'confirm-deduction' ? 150 : action === 'decide-renegotiation' ? 36 : 200" />
         </label>
       }
       @if (action === 'repayment' || action === 'confirm-deduction') {
-        <label class="field">Confirmed amount (Kz)
+        <label class="field"><ng-container i18n="@@loans-confirmed-amount-kz">Confirmed amount (Kz)</ng-container>
           <input class="control" name="amount" maxlength="16" inputmode="decimal" [(ngModel)]="financialAmount" required />
-          @if (request.maximum) { <span class="text-xs text-gray-600 dark:text-gray-400">Maximum {{ money(request.maximum) }}</span> }
+          @if (request.maximum) { <span class="text-xs text-gray-600 dark:text-gray-400"><ng-container i18n="@@loans-maximum-value">Maximum {{ money(request.maximum) }}</ng-container></span> }
         </label>
       }
       @if (action === 'repayment') {
-        <label class="field">Payment method
+        <label class="field"><ng-container i18n="@@loans-payment-method">Payment method</ng-container>
           <select class="control" name="source" [(ngModel)]="source">
-            <option value="BANK_TRANSFER">Bank transfer</option>
-            <option value="CASH">Cash</option>
-            <option value="OTHER">Other</option>
+            <option value="BANK_TRANSFER"><ng-container i18n="@@loans-bank-transfer">Bank transfer</ng-container></option>
+            <option value="CASH"><ng-container i18n="@@loans-cash">Cash</ng-container></option>
+            <option value="OTHER"><ng-container i18n="@@loans-other">Other</ng-container></option>
           </select>
         </label>
       }
       @if (action === 'renegotiate') {
-        <label class="field">Number of installments
+        <label class="field"><ng-container i18n="@@loans-number-of-installments">Number of installments</ng-container>
           <input class="control" name="installments" type="number" min="1" max="120" step="1" [(ngModel)]="terms.installmentCount" required />
         </label>
-        <label class="field">First due date<input class="control" type="date" name="due" [(ngModel)]="terms.firstDueDate" required /></label>
-        <label class="field">Frequency<select class="control" name="frequency" [(ngModel)]="terms.frequency">
+        <label class="field"><ng-container i18n="@@loans-first-due-date">First due date</ng-container><input class="control" type="date" name="due" [(ngModel)]="terms.firstDueDate" required /></label>
+        <label class="field"><ng-container i18n="@@loans-frequency">Frequency</ng-container><select class="control" name="frequency" [(ngModel)]="terms.frequency">
           @for (frequency of frequencies; track frequency) { <option [ngValue]="frequency">{{ label(frequency) }}</option> }
         </select></label>
       }
       @if (action === 'decide-renegotiation') {
-        <label class="field">Decision
+        <label class="field"><ng-container i18n="@@loans-decision">Decision</ng-container>
           <select class="control" name="decision" [(ngModel)]="decision" required>
-            <option value="">Choose a decision</option>
-            <option value="APPROVED">Approve proposed plan</option>
-            <option value="REJECTED">Reject proposed plan</option>
+            <option value=""><ng-container i18n="@@loans-choose-a-decision">Choose a decision</ng-container></option>
+            <option value="APPROVED"><ng-container i18n="@@loans-approve-proposed-plan">Approve proposed plan</ng-container></option>
+            <option value="REJECTED"><ng-container i18n="@@loans-reject-proposed-plan">Reject proposed plan</ng-container></option>
           </select>
         </label>
       }
       <label class="flex items-start gap-2 text-sm text-gray-700 sm:col-span-2 dark:text-gray-300">
         <input #check type="checkbox" class="mt-1" [checked]="confirmed()" (change)="confirmed.set(check.checked)" />
-        I have reviewed this operation and confirm it for the selected company.
+        <ng-container i18n="@@loans-i-have-reviewed-this-operation-and-confirm-it-for-the-selected-company">I have reviewed this operation and confirm it for the selected company.</ng-container>
       </label>
     </fieldset>
     @if (error()) { <p class="feedback" role="alert">{{ error() }}</p> }
     <div class="flex flex-wrap gap-2">
-      <button class="action action-primary" type="submit" [disabled]="busy() || form.invalid || !confirmed()">{{ busy() ? 'Saving…' : titles[action] }}</button>
-      <button class="action" type="button" [disabled]="busy()" (click)="cancelled.emit()"><ng-container i18n="@@ui-ew9em3">Cancel</ng-container></button>
+      <button class="action action-primary" type="submit" [disabled]="busy() || form.invalid || !confirmed()">@if (busy()) { <ng-container i18n="@@loans-saving">Saving…</ng-container> } @else { {{ titles[action] }} }</button>
+      <button class="action" type="button" [disabled]="busy()" (click)="cancelled.emit()"><ng-container i18n="@@loans-cancel">Cancel</ng-container></button>
     </div>
   </form>
 </app-component-card>

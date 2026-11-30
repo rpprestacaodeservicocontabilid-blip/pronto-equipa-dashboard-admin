@@ -39,6 +39,9 @@ export class SalaryHistoryComponent implements OnInit {
   protected readonly field = employeeField;
   protected readonly money = money;
   protected readonly today = TODAY();
+  protected readonly futureLabel = $localize`:@@salary-structure-future:Future`;
+  protected readonly historicalLabel = $localize`:@@salary-structure-historical:Historical`;
+  protected readonly currentLabel = $localize`:@@salary-structure-current:Current`;
   protected employee = '';
   protected date = this.today;
   protected loadedEmployee = '';

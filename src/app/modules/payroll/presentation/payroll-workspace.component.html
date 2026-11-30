@@ -3,11 +3,11 @@
   @let state = view();
   @if ('error' in state) {
     <p class="feedback" role="alert">{{ state.error }}</p>
-    <a class="action" routerLink="/payroll">Select a company</a>
+    <a class="action" routerLink="/payroll" i18n="@@payroll-select-company">Select a company</a>
   } @else {
     <div class="flex flex-wrap items-center justify-between gap-3">
       <h2 class="text-lg font-semibold text-gray-900 dark:text-white">{{ state.context.company.name }}</h2>
-      <a class="action" routerLink="/payroll">Switch company</a>
+      <a class="action" routerLink="/payroll" i18n="@@payroll-switch-company">Switch company</a>
     </div>
     @for (page of [state]; track page.context.company.id + '/' + page.section.path + '/' + (page.create ? 'new' : page.id)) {
       @if (page.section.view === 'periods') {

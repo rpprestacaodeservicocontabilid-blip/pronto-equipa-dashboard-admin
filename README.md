@@ -67,6 +67,37 @@ integração devem ser validados o contrato de resposta e as permissões especí
 do respectivo endpoint. A edição do perfil de uma empresa usa contexto de tenant
 e não deve ser confundida com a administração global.
 
+## Docker em produção
+
+O frontend usa um build Angular de produção e serve os ficheiros com Nginx na porta
+`8080` do contentor. O navegador acede a `/api/v1` no mesmo domínio do painel.
+O Nginx encaminha esse tráfego para `api:3333` na rede Docker partilhada com o backend.
+
+A partir da pasta do frontend, com o `.env.production` e os segredos do backend
+já configurados, execute:
+
+```sh
+docker compose --env-file ../prontoequipas-angola-backend/.env.production -f ../prontoequipas-angola-backend/docker-compose.prod.yml -f docker-compose.prod.yml up -d --build frontend
+```
+
+O Compose aguarda a API ficar saudável e publica o frontend em
+`127.0.0.1:8080`. Configure o proxy HTTPS do servidor cloud para encaminhar o
+domínio público para essa porta. O proxy HTTPS deve substituir `X-Forwarded-Proto`
+e `X-Real-IP` pelos valores da ligação recebida e preservar o cabeçalho `Host`.
+Defina `FRONTEND_URL` no ambiente do backend com a origem HTTPS pública do painel.
+`FRONTEND_PORT`, `FRONTEND_IMAGE` e `FRONTEND_BUILD_CONTEXT` permitem ajustar a
+porta no host, a imagem e, se a estrutura de pastas for diferente, a pasta do
+frontend em relação ao Compose do backend.
+
+Verifique `http://127.0.0.1:8080/healthz` para confirmar o servidor web e abra
+`/signin` no domínio público. A configuração pública por omissão está em
+[`docker/config.json`](docker/config.json). Para activar o login Google, monte um
+ficheiro de configuração público em `/srv/frontend/config.json` em modo só de
+leitura, com `apiBaseUrl` a apontar para `/api/v1`, o ID do cliente Google e
+`googleOAuth.redirectUri` a apontar para `https://<domínio>/oauth/callback`.
+Registe esse mesmo URI na configuração OAuth. O ficheiro é entregue ao navegador
+e deve conter apenas valores públicos.
+
 ## Verificação
 
 Executar `npm run build` e `npm test -- --watch=false --browsers=ChromeHeadless`

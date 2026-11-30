@@ -11,23 +11,23 @@ import { PlatformReportsApi } from '../infrastructure/platform-reports-api';
   imports: [FormsModule],
   styleUrl: './platform-reports.css',
   template: `
-    <label class="pr-label">Company
+    <label class="pr-label"><ng-container i18n="@@reports-company">Company</ng-container>
       <select class="pr-input" [disabled]="disabled" [ngModel]="companyId" [ngModelOptions]="{standalone: true}" (ngModelChange)="select($event)">
-        <option [ngValue]="undefined">All companies</option>
+        <option [ngValue]="undefined" i18n="@@reports-all-companies">All companies</option>
         @if (companyId && !hasCompany()) { <option [ngValue]="companyId">{{ selected?.name || 'Company #' + companyId }}</option> }
         @for (company of companies(); track company.id) { <option [ngValue]="company.id">{{ company.name }}</option> }
       </select>
     </label>
     @if (!disabled) {
       <details class="mt-2">
-        <summary class="pr-link cursor-pointer text-xs">Find a company</summary>
+        <summary class="pr-link cursor-pointer text-xs" i18n="@@reports-find-company">Find a company</summary>
         <div class="mt-2 flex flex-wrap items-end gap-2">
-          <label class="pr-label grow">Name<input class="pr-input" type="search" maxlength="100" [ngModelOptions]="{standalone: true}" [(ngModel)]="search"></label>
-          <button type="button" class="pr-secondary" [disabled]="busy()" (click)="load(1, true)">Search</button>
-          @if (page() > 1) { <button type="button" class="pr-secondary" [disabled]="busy()" (click)="load(page() - 1)">Previous</button> }
-          @if (page() * 50 < total()) { <button type="button" class="pr-secondary" [disabled]="busy()" (click)="load(page() + 1)">More</button> }
+          <label class="pr-label grow"><ng-container i18n="@@reports-name">Name</ng-container><input class="pr-input" type="search" maxlength="100" [ngModelOptions]="{standalone: true}" [(ngModel)]="search"></label>
+          <button type="button" class="pr-secondary" [disabled]="busy()" (click)="load(1, true)" i18n="@@reports-search">Search</button>
+          @if (page() > 1) { <button type="button" class="pr-secondary" [disabled]="busy()" (click)="load(page() - 1)" i18n="@@reports-previous">Previous</button> }
+          @if (page() * 50 < total()) { <button type="button" class="pr-secondary" [disabled]="busy()" (click)="load(page() + 1)" i18n="@@reports-more">More</button> }
         </div>
-        <p class="pr-muted mt-2">{{ total() }} companies match the search. Select a company from the list above.</p>
+        <p class="pr-muted mt-2" i18n="@@reports-company-search-count">{{ total() }} companies match the search. Select a company from the list above.</p>
       </details>
     }
     @if (error()) { <p class="pr-error mt-2" role="alert">{{ error() }}</p> }

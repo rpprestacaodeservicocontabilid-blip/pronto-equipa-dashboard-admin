@@ -176,7 +176,7 @@ export class ContractDetailComponent implements OnInit {
     const snapshot = record.payload.snapshot;
     if (!previous) return [];
     const values = [
-      { label: $localize`:@@ui-ivkp8q:End date`, before: this.date(previous.endDate), after: this.date(snapshot.endDate) },
+      { label: $localize`:@@contracts-end-date:End date`, before: this.date(previous.endDate), after: this.date(snapshot.endDate) },
       { label: $localize`:@@contracts-compensation:Compensation`, before: this.money(previous.salaryAmount, previous.currency), after: this.money(snapshot.salaryAmount, snapshot.currency) },
       ...Object.entries(TERM_LABELS).map(([key, label]) => ({
         label, before: this.termText(previous.terms[key]), after: this.termText(snapshot.terms[key]),

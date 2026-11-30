@@ -23,6 +23,14 @@ import { SupportCompanyPickerComponent } from './support-company-picker.componen
   styleUrl: './support.css',
 })
 export class SupportTicketComponent implements OnInit {
+  protected readonly localized = {
+    "support-unassigned": $localize`:@@support-unassigned:Unassigned`,
+    "support-refresh-notes": $localize`:@@support-refresh-notes:Refresh notes`,
+    "support-load-notes": $localize`:@@support-load-notes:Load notes`,
+    "support-refresh-history": $localize`:@@support-refresh-history:Refresh history`,
+    "support-load-history": $localize`:@@support-load-history:Load history`,
+  };
+
   private readonly api = inject(SupportApi);
   private readonly workspace = inject(SupportWorkspace);
   private readonly auth = inject(AuthService);
@@ -50,14 +58,14 @@ export class SupportTicketComponent implements OnInit {
     if (!ticket) return [];
     const result: SupportAction[] = [];
     const next = progressOptions(ticket.status);
-    if (next.length) result.push(this.operation('Change status', 'status', 'tickets:update',
-      [select('status', 'New status', next)]));
+    if (next.length) result.push(this.operation($localize`:@@support-change-status:Change status`, 'status', 'tickets:update',
+      [select('status', $localize`:@@support-new-status:New status`, next)]));
     for (const [state, title, path, grant] of [
-      ['RESOLVED', 'Resolve', 'resolve', 'tickets:resolve'], ['CLOSED', 'Close ticket', 'close', 'tickets:close'],
-      ['OPEN', 'Reopen', 'reopen', 'tickets:reopen'], ['CANCELLED', 'Cancel ticket', 'cancel', 'tickets:update'],
+      ['RESOLVED', $localize`:@@support-resolve:Resolve`, 'resolve', 'tickets:resolve'], ['CLOSED', $localize`:@@support-close-ticket:Close ticket`, 'close', 'tickets:close'],
+      ['OPEN', $localize`:@@support-reopen:Reopen`, 'reopen', 'tickets:reopen'], ['CANCELLED', $localize`:@@support-cancel-ticket:Cancel ticket`, 'cancel', 'tickets:update'],
     ] as const) {
       if (ticketCan(ticket.status, state)) result.push(this.operation(title, path, grant,
-        state === 'RESOLVED' ? [area('resolution', 'Resolution')] : [], 'Apply this action to ' + ticket.ticketNumber + '.'));
+        state === 'RESOLVED' ? [area('resolution', $localize`:@@support-resolution:Resolution`)] : [], $localize`:@@support-apply-ticket-action:Apply this action to ${ticket.ticketNumber}:TICKET:.`));
     }
     return result.filter(action => this.can(action.grant));
   });
@@ -72,7 +80,7 @@ export class SupportTicketComponent implements OnInit {
     ).subscribe(({ ticket, company }) => {
       this.id = ticket;
       if (Number.isSafeInteger(company) && company > 0 && company <= 2147483647 && this.company()?.id !== company)
-        this.workspace.choose({ id: company, name: 'Company' });
+        this.workspace.choose({ id: company, name: $localize`:@@support-company:Company` });
       this.reset();
       if (this.company()) void this.load();
     });
@@ -120,18 +128,18 @@ export class SupportTicketComponent implements OnInit {
 
   protected edit(ticket: SupportTicket, kind: 'details' | 'priority' | 'escalate' | 'automatic') {
     if (kind === 'details') this.open({
-      title: 'Edit ticket', path: this.endpoint, method: 'PATCH', grant: 'tickets:update',
+      title: $localize`:@@support-edit-ticket:Edit ticket`, path: this.endpoint, method: 'PATCH', grant: 'tickets:update',
       fields: [
-        { ...text('subject', 'Subject', 3), initial: ticket.subject },
-        { ...text('categoryCode', 'Category code', 2, 80), initial: ticket.categoryCode },
-        { ...text('affectedModule', 'Affected module', 0, 80), initial: ticket.affectedModule },
+        { ...text('subject', $localize`:@@support-subject:Subject`, 3), initial: ticket.subject },
+        { ...text('categoryCode', $localize`:@@support-category-code:Category code`, 2, 80), initial: ticket.categoryCode },
+        { ...text('affectedModule', $localize`:@@support-affected-module:Affected module`, 0, 80), initial: ticket.affectedModule },
       ],
     });
-    if (kind === 'priority') this.open({ ...this.operation('Change priority', 'priority', 'tickets:update',
-      [select('priority', 'Priority', priorities, ticket.priority)]), method: 'PATCH' });
-    if (kind === 'escalate') this.open(this.operation('Escalate ticket', 'escalate', 'escalations:create', [area('reason', 'Reason', 3, 2000)]));
-    if (kind === 'automatic') this.open({ ...this.operation('Assign automatically', 'assign', 'tickets:assign', [],
-      'Assign this ticket to an available platform agent.'), constants: { automatic: true } });
+    if (kind === 'priority') this.open({ ...this.operation($localize`:@@support-change-priority:Change priority`, 'priority', 'tickets:update',
+      [select('priority', $localize`:@@support-priority:Priority`, priorities, ticket.priority)]), method: 'PATCH' });
+    if (kind === 'escalate') this.open(this.operation($localize`:@@support-escalate-ticket:Escalate ticket`, 'escalate', 'escalations:create', [area('reason', $localize`:@@support-reason:Reason`, 3, 2000)]));
+    if (kind === 'automatic') this.open({ ...this.operation($localize`:@@support-assign-automatically:Assign automatically`, 'assign', 'tickets:assign', [],
+      $localize`:@@support-assign-this-ticket-to-an-available-platform-agent:Assign this ticket to an available platform agent.`), constants: { automatic: true } });
   }
 
   protected async reply(internal: boolean) {
@@ -139,9 +147,9 @@ export class SupportTicketComponent implements OnInit {
     if (!company) return;
     const version = this.version;
     this.macros.set([]);
-    this.open({ ...this.operation(internal ? 'Save internal note' : 'Send public reply', internal ? 'internal-notes' : 'messages',
-      internal ? 'internal-notes:create' : 'messages:create', [area('body', internal ? 'Note' : 'Reply', 1, 12000)],
-      internal ? 'Visible to authorized platform staff.' : 'Visible to authorized participants on this ticket.'),
+    this.open({ ...this.operation(internal ? $localize`:@@support-save-internal-note:Save internal note` : $localize`:@@support-send-public-reply:Send public reply`, internal ? 'internal-notes' : 'messages',
+      internal ? 'internal-notes:create' : 'messages:create', [area('body', internal ? $localize`:@@support-note:Note` : $localize`:@@support-reply:Reply`, 1, 12000)],
+      internal ? $localize`:@@support-visible-to-authorized-platform-staff:Visible to authorized platform staff.` : $localize`:@@support-visible-to-authorized-participants-on-this-ticket:Visible to authorized participants on this ticket.`),
       idempotent: true, constants: { visibility: internal ? 'INTERNAL' : 'PUBLIC' },
     });
     if (!internal && this.can('macros:read')) {
@@ -162,17 +170,17 @@ export class SupportTicketComponent implements OnInit {
       if (kind === 'incidents') {
         const rows = await firstValueFrom(this.api.directory(company.id, 'incidents'));
         if (version !== this.version) return;
-        this.open(this.operation('Link incident', 'incidents', 'incidents:manage', [this.selectRows('incidentId', 'Incident', rows, 'title')]));
+        this.open(this.operation($localize`:@@support-link-incident:Link incident`, 'incidents', 'incidents:manage', [this.selectRows('incidentId', $localize`:@@support-incident:Incident`, rows, 'title')]));
       } else {
         const teams = this.can('teams:read') ? await firstValueFrom(this.api.directory(company.id, 'teams')) : [];
         if (version !== this.version) return;
-        const teamField = this.selectRows('teamId', 'Team', teams.filter(team => team.status === 'ACTIVE'), 'name');
-        if (kind === 'transfer') this.open(this.operation('Transfer ticket', 'transfer', 'tickets:transfer', [teamField]));
+        const teamField = this.selectRows('teamId', $localize`:@@support-team:Team`, teams.filter(team => team.status === 'ACTIVE'), 'name');
+        if (kind === 'transfer') this.open(this.operation($localize`:@@support-transfer-ticket:Transfer ticket`, 'transfer', 'tickets:transfer', [teamField]));
         else {
           const agents = this.can('agents:read') ? await firstValueFrom(this.api.directory(company.id, 'agents')) : [];
           if (version !== this.version) return;
-          const agentField = this.selectRows('agentId', 'Agent', agents.filter(agent => agent.status === 'AVAILABLE'), 'name', 'agentUserId');
-          this.open(this.operation('Assign ticket', 'assign', 'tickets:assign', [{ ...teamField, required: false }, { ...agentField, required: false }]));
+          const agentField = this.selectRows('agentId', $localize`:@@support-agent:Agent`, agents.filter(agent => agent.status === 'AVAILABLE'), 'name', 'agentUserId');
+          this.open(this.operation($localize`:@@support-assign-ticket:Assign ticket`, 'assign', 'tickets:assign', [{ ...teamField, required: false }, { ...agentField, required: false }]));
         }
       }
     } catch (error) { if (version === this.version) this.actionError.set(apiErrorMessage(error)); }
@@ -201,7 +209,7 @@ export class SupportTicketComponent implements OnInit {
     const company = this.company(), command = this.command();
     if (!company || !command || this.writing() || !this.can(command.grant)) return;
     if (command.path.endsWith('/assign') && !input['automatic'] && !input['teamId'] && !input['agentId']) {
-      this.actionError.set('Choose a team or an available agent.'); return;
+      this.actionError.set($localize`:@@support-choose-a-team-or-an-available-agent:Choose a team or an available agent.`); return;
     }
     this.writing.set(true);
     const version = this.version;
@@ -211,7 +219,7 @@ export class SupportTicketComponent implements OnInit {
       await firstValueFrom(this.api.request(company.id, command.method ?? 'POST', command.path, input));
       if (version !== this.version || this.company() !== company) return;
       this.command.set(null);
-      this.notice.set('Changes saved.');
+      this.notice.set($localize`:@@support-changes-saved:Changes saved.`);
       this.history.set(null);
       this.notes.set(null);
       await this.load();

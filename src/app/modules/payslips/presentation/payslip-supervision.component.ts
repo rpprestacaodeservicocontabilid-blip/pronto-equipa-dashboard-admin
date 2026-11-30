@@ -59,6 +59,7 @@ export class PayslipSupervisionComponent {
   protected readonly usesVolume = ['volume', 'reports'].includes(this.section.view);
   protected readonly usesAudit = ['audit', 'portal'].includes(this.section.view);
   protected readonly label = label;
+  protected readonly unspecifiedLabel = $localize`:@@payslips-unspecified:Unspecified`;
   protected readonly types = RECEIPT_TYPES;
   protected readonly statuses = RECEIPT_STATUSES;
   protected readonly batchStatuses = BATCH_STATUSES;
@@ -113,7 +114,7 @@ export class PayslipSupervisionComponent {
     const to = this.dated ? this.draft.to : this.applied().to;
     const span = (Date.parse(to) - Date.parse(from)) / 86400000;
     if (!Number.isFinite(span) || span < 0 || span >= 366) {
-      this.error.set('Choose a date range of up to 366 days.');
+      this.error.set($localize`:@@payslips-error-date-range:Choose a date range of up to 366 days.`);
       return;
     }
     const dates = { companyId: this.draft.companyId ?? undefined, from, to };
@@ -201,8 +202,29 @@ export class PayslipSupervisionComponent {
   }
 
   protected yesNo(value: boolean | null) {
-    return value === null ? '—' : value ? 'Yes' : 'No';
+    return value === null ? '—' : value ? $localize`:@@payslips-yes:Yes` : $localize`:@@payslips-no:No`;
   }
+
+  protected companyPlaceholder() {
+    return this.companyOnly ? $localize`:@@payslips-select-company:Select a company` : $localize`:@@payslips-all-companies:All companies`;
+  }
+
+  protected companySearchStatus() {
+    if (this.companyBusy()) return $localize`:@@payslips-loading-companies:Loading companies…`;
+    return this.companyTotal() === 1
+      ? $localize`:@@payslips-one-company-match:1 matching company. Choose a result in the company field above.`
+      : $localize`:@@payslips-many-companies-match:${this.companyTotal()} matching companies. Choose a result in the company field above.`;
+  }
+
+  protected companyCountLabel(count: number) {
+    return count === 1 ? $localize`:@@payslips-company-count-one:1 company` : $localize`:@@payslips-company-count-many:${count} companies`;
+  }
+
+  protected daysLabel(days: number) { return $localize`:@@payslips-days-count:${days} days`; }
+  protected batchTitle() { return this.section.failures ? $localize`:@@payslips-batches-generation-failures:Batches with generation failures` : $localize`:@@payslips-document-generation-batches:Document generation batches`; }
+  protected volumeTitle() { return this.section.view === 'reports' ? $localize`:@@payslips-volume-report:Payslip volume report` : $localize`:@@payslips-receipt-volume:Receipt volume`; }
+  protected auditTitle() { return this.section.view === 'portal' ? $localize`:@@payslips-recorded-portal-access:Recorded employee portal access` : $localize`:@@payslips-operational-audit-history:Operational audit and history`; }
+  protected exportButtonLabel() { return this.exporting() ? $localize`:@@payslips-exporting:Exporting…` : $localize`:@@payslips-export-csv:Export CSV`; }
 
   protected async download() {
     const filters = this.volumeScope;

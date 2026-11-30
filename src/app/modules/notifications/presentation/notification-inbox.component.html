@@ -1,33 +1,33 @@
-<app-page-breadcrumb [pageTitle]="preferencePage ? 'Notification preferences' : 'My notifications'" />
+<app-page-breadcrumb [pageTitle]="pageTitle" />
 
 <div class="mb-5 flex flex-wrap items-end gap-3">
   @if (companies(); as options) {
-    <label class="nt-label">Mailbox
+    <label class="nt-label"><ng-container i18n="@@notifications-mailbox">Mailbox</ng-container>
       <select class="nt-input min-w-52" [ngModel]="company()" (ngModelChange)="choose($event)" [disabled]="writing()">
-        <option [ngValue]="null">Platform</option>
+        <option [ngValue]="null"><ng-container i18n="@@notifications-platform">Platform</ng-container></option>
         @for (option of options; track option.id) { <option [ngValue]="option.id">{{ option.name }}</option> }
       </select>
     </label>
   } @else {
-    <button type="button" class="nt-secondary" (click)="findCompanies()" [disabled]="loadingCompanies() || writing()">Switch mailbox</button>
-    <span class="nt-muted self-center">{{ company() ? 'Company #' + company() : 'Platform mailbox' }}</span>
+    <button type="button" class="nt-secondary" (click)="findCompanies()" [disabled]="loadingCompanies() || writing()"><ng-container i18n="@@notifications-switch-mailbox">Switch mailbox</ng-container></button>
+    <span class="nt-muted self-center">{{ mailboxLabel(company()) }}</span>
   }
   <a class="nt-link self-center" [routerLink]="preferencePage ? '/notifications/inbox' : '/notifications/preferences'"
-    [queryParams]="{companyId: company()}">{{ preferencePage ? 'Back to my notifications' : 'Manage preferences' }}</a>
+    [queryParams]="{companyId: company()}">{{ preferencePage ? localized['notifications-back-to-my-notifications'] : localized['notifications-manage-preferences'] }}</a>
 </div>
 
 @if (error()) { <p role="alert" class="nt-error mb-4">{{ error() }}</p> }
 
 @if (loading()) {
-  <p role="status" class="nt-muted py-4"><ng-container i18n="@@ui-cwepyb">Loading…</ng-container></p>
+  <p role="status" class="nt-muted py-4"><ng-container i18n="@@notifications-loading">Loading…</ng-container></p>
 } @else if (preferencePage) {
-  <app-component-card title="Channels by category">
-    <label class="nt-label max-w-xs">Category
+  <app-component-card title="Channels by category" i18n-title="@@notifications-channels-by-category">
+    <label class="nt-label max-w-xs"><ng-container i18n="@@notifications-category">Category</ng-container>
       <select class="nt-input" [(ngModel)]="category" [disabled]="writing()">
         @for (item of categories; track item) { <option [value]="item">{{ label(item) }}</option> }
       </select>
     </label>
-    <p class="nt-muted mt-4">Mandatory notices follow the platform policy.</p>
+    <p class="nt-muted mt-4"><ng-container i18n="@@notifications-mandatory-notices-follow-the-platform-policy">Mandatory notices follow the platform policy.</ng-container></p>
     <div class="mt-4 grid gap-3 sm:grid-cols-3">
       @for (channel of channels; track channel) {
         <label class="nt-label flex items-center gap-3 rounded-lg border border-gray-200 p-4 dark:border-gray-800">
@@ -37,32 +37,32 @@
         </label>
       }
     </div>
-    <button type="button" class="nt-secondary mt-5" (click)="loadHistory()" [disabled]="writing()">Preference history</button>
+    <button type="button" class="nt-secondary mt-5" (click)="loadHistory()" [disabled]="writing()"><ng-container i18n="@@notifications-preference-history">Preference history</ng-container></button>
     @if (history(); as records) {
       <ul class="nt-muted mt-4 space-y-2">
         @for (row of records; track row.id) {
-          <li>{{ label($any(row.data['category'])) }} · {{ label($any(row.data['channel'])) }} · {{ row.data['enabled'] ? 'Enabled' : 'Disabled' }} · {{ row.createdAt | date:'medium' }}</li>
-        } @empty { <li>No preference changes yet.</li> }
+          <li>{{ label(row.data['category']) }} · {{ label(row.data['channel']) }} · {{ row.data['enabled'] ? localized['notifications-enabled'] : localized['notifications-disabled'] }} · {{ row.createdAt | date:'medium' }}</li>
+        } @empty { <li><ng-container i18n="@@notifications-no-preference-changes-yet">No preference changes yet.</ng-container></li> }
       </ul>
     }
   </app-component-card>
 } @else {
-  <app-component-card title="Notification centre">
+  <app-component-card title="Notification centre" i18n-title="@@notifications-notification-centre">
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <p class="nt-muted">{{ inbox.count() }} unread</p>
-      <button type="button" class="nt-secondary" [disabled]="writing() || !inbox.count()" (click)="mark('read-all')">Mark all as read</button>
+      <p class="nt-muted"><ng-container i18n="@@notifications-interpolation-unread">{{ inbox.count() | number }} unread</ng-container></p>
+      <button type="button" class="nt-secondary" [disabled]="writing() || !inbox.count()" (click)="mark('read-all')"><ng-container i18n="@@notifications-mark-all-as-read">Mark all as read</ng-container></button>
     </div>
-    <div class="mt-3 flex flex-wrap gap-2" aria-label="Filter by read status">
+    <div class="mt-3 flex flex-wrap gap-2" aria-label="Filter by read status" i18n-aria-label="@@notifications-filter-by-read-status">
       @for (value of filters; track value) {
         <button type="button" [class]="value === state ? 'nt-button' : 'nt-secondary'" [attr.aria-pressed]="value === state"
-          [disabled]="writing()" (click)="filter(value)">{{ value ? label(value) : 'All active' }}</button>
+          [disabled]="writing()" (click)="filter(value)">{{ value ? label(value) : localized['notifications-all-active'] }}</button>
       }
     </div>
     @if (detail(); as entry) {
       <article id="notification-detail" class="mt-4 rounded-lg border border-brand-200 bg-brand-50/50 p-4 dark:border-brand-500/30 dark:bg-brand-500/10">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h2 class="break-words text-base font-semibold text-gray-900 dark:text-white">{{ entry.data.subject }}</h2>
-          <a class="nt-link" routerLink="/notifications/inbox" [queryParams]="{companyId: company()}">Close notification</a>
+          <a class="nt-link" routerLink="/notifications/inbox" [queryParams]="{companyId: company()}"><ng-container i18n="@@notifications-close-notification">Close notification</ng-container></a>
         </div>
         <p class="mt-2 whitespace-pre-wrap break-words text-sm text-gray-700 dark:text-gray-200">{{ entry.data.body }}</p>
         <ng-container [ngTemplateOutlet]="actions" [ngTemplateOutletContext]="{ $implicit: entry }" />
@@ -79,12 +79,12 @@
           <p class="mt-2 line-clamp-2 break-words text-sm text-gray-700 dark:text-gray-300">{{ entry.data.body }}</p>
           <ng-container [ngTemplateOutlet]="actions" [ngTemplateOutletContext]="{ $implicit: entry }" />
         </li>
-      } @empty { <li class="nt-muted py-6">No notifications match this view.</li> }
+      } @empty { <li class="nt-muted py-6"><ng-container i18n="@@notifications-no-notifications-match-this-view">No notifications match this view.</ng-container></li> }
     </ul>
     <div class="mt-2 flex flex-wrap items-center gap-3">
-      <button type="button" class="nt-secondary" (click)="browse(page - 1)" [disabled]="page === 1 || writing()"><ng-container i18n="@@ui-1t5jxvs">Previous</ng-container></button>
-      <span class="nt-muted">Page {{ page }}</span>
-      <button type="button" class="nt-secondary" (click)="browse(page + 1)" [disabled]="entries().length < 50 || writing()"><ng-container i18n="@@ui-1padbm0">Next</ng-container></button>
+      <button type="button" class="nt-secondary" (click)="browse(page - 1)" [disabled]="page === 1 || writing()"><ng-container i18n="@@notifications-previous">Previous</ng-container></button>
+      <span class="nt-muted"><ng-container i18n="@@notifications-page-interpolation">Page {{ page | number }}</ng-container></span>
+      <button type="button" class="nt-secondary" (click)="browse(page + 1)" [disabled]="entries().length < 50 || writing()"><ng-container i18n="@@notifications-next">Next</ng-container></button>
     </div>
   </app-component-card>
 }
@@ -93,9 +93,9 @@
   @if (entry.data.readState !== 'ARCHIVED') {
     <div class="mt-2 flex flex-wrap gap-3">
       @if (entry.data.readState === 'UNREAD') {
-        <button type="button" class="nt-secondary" [disabled]="writing()" (click)="mark('read', entry.id)">Mark as read</button>
+        <button type="button" class="nt-secondary" [disabled]="writing()" (click)="mark('read', entry.id)"><ng-container i18n="@@notifications-mark-as-read">Mark as read</ng-container></button>
       }
-      <button type="button" class="nt-secondary" [disabled]="writing()" (click)="mark('archive', entry.id)"><ng-container i18n="@@ui-w0suw5">Archive</ng-container></button>
+      <button type="button" class="nt-secondary" [disabled]="writing()" (click)="mark('archive', entry.id)"><ng-container i18n="@@notifications-archive">Archive</ng-container></button>
     </div>
   }
 </ng-template>

@@ -8,12 +8,12 @@ export const permissions = {
 } as const;
 
 export const scenarioTypes = {
-  INDIVIDUAL_PAYROLL: 'Individual payroll', BULK_PAYROLL: 'Collective payroll',
-  SALARY_INCREASE: 'Salary changes', CONTRACT_CHANGE: 'Contract adjustments',
-  NEW_HIRE: 'New hire', PROMOTION: 'Promotion', ALLOWANCES: 'Allowances and benefits',
-  OVERTIME: 'Overtime', ABSENCE: 'Absence', LOAN_DEDUCTIONS: 'Loans and deductions',
-  EMPLOYER_COST: 'Personnel costs', BUDGET_FORECAST: 'Payroll budget',
-  LEGAL_RULE_CHANGE: 'Legal rule changes', RETROACTIVE_IMPACT: 'Retroactive impact', CUSTOM: 'Custom',
+  INDIVIDUAL_PAYROLL: $localize`:@@simulations-type-individual-payroll:Individual payroll`, BULK_PAYROLL: $localize`:@@simulations-type-collective-payroll:Collective payroll`,
+  SALARY_INCREASE: $localize`:@@simulations-type-salary-changes:Salary changes`, CONTRACT_CHANGE: $localize`:@@simulations-type-contract-adjustments:Contract adjustments`,
+  NEW_HIRE: $localize`:@@simulations-type-new-hire:New hire`, PROMOTION: $localize`:@@simulations-type-promotion:Promotion`, ALLOWANCES: $localize`:@@simulations-type-allowances-benefits:Allowances and benefits`,
+  OVERTIME: $localize`:@@simulations-type-overtime:Overtime`, ABSENCE: $localize`:@@simulations-type-absence:Absence`, LOAN_DEDUCTIONS: $localize`:@@simulations-type-loans-deductions:Loans and deductions`,
+  EMPLOYER_COST: $localize`:@@simulations-type-personnel-costs:Personnel costs`, BUDGET_FORECAST: $localize`:@@simulations-type-payroll-budget:Payroll budget`,
+  LEGAL_RULE_CHANGE: $localize`:@@simulations-type-legal-rule-changes:Legal rule changes`, RETROACTIVE_IMPACT: $localize`:@@simulations-type-retroactive-impact:Retroactive impact`, CUSTOM: $localize`:@@simulations-type-custom:Custom`,
 } as const;
 
 export type ScenarioType = keyof typeof scenarioTypes;
@@ -39,21 +39,21 @@ const scenario = (path: string, title: string, group: string, type?: ScenarioTyp
   ({ path, title, group, type, view: 'scenarios', grants: sensitive(p.read) });
 
 export const simulationSections: SimulationSection[] = [
-  { path: 'overview', title: 'Overview and runs', group: 'Monitoring', view: 'runs', grants: sensitive(p.runs) },
-  scenario('individual', scenarioTypes.INDIVIDUAL_PAYROLL, 'Scenarios', 'INDIVIDUAL_PAYROLL'),
-  scenario('collective', scenarioTypes.BULK_PAYROLL, 'Scenarios', 'BULK_PAYROLL'),
-  scenario('salary', scenarioTypes.SALARY_INCREASE, 'Scenarios', 'SALARY_INCREASE'),
-  scenario('contracts', scenarioTypes.CONTRACT_CHANGE, 'Scenarios', 'CONTRACT_CHANGE'),
-  scenario('promotions', scenarioTypes.PROMOTION, 'Scenarios', 'PROMOTION'),
-  scenario('benefits', scenarioTypes.ALLOWANCES, 'Scenarios', 'ALLOWANCES'),
-  scenario('overtime', scenarioTypes.OVERTIME, 'Scenarios', 'OVERTIME'),
-  scenario('absences', scenarioTypes.ABSENCE, 'Scenarios', 'ABSENCE'),
-  scenario('deductions', scenarioTypes.LOAN_DEDUCTIONS, 'Scenarios', 'LOAN_DEDUCTIONS'),
-  scenario('personnel-cost', scenarioTypes.EMPLOYER_COST, 'Planning', 'EMPLOYER_COST'),
-  scenario('payroll-budget', scenarioTypes.BUDGET_FORECAST, 'Planning', 'BUDGET_FORECAST'),
-  { path: 'projections', title: 'Cost projections', group: 'Planning', view: 'projections', grants: [...sensitive(p.projections), p.runs] },
-  { path: 'comparisons', title: 'Comparisons', group: 'Analysis', view: 'compare', grants: [...sensitive(p.compare), p.runs] },
-  scenario('saved', 'Saved scenarios and versions', 'History'),
-  { path: 'approvals', title: 'Proposals and approvals', group: 'Review', view: 'proposals', grants: sensitive(p.proposals) },
-  { path: 'exports', title: 'Export history', group: 'Reports', view: 'exports', grants: sensitive(p.download) },
+  { path: 'overview', title: $localize`:@@simulations-overview-and-runs:Overview and runs`, group: $localize`:@@simulations-monitoring:Monitoring`, view: 'runs', grants: sensitive(p.runs) },
+  scenario('individual', scenarioTypes.INDIVIDUAL_PAYROLL, $localize`:@@simulations-scenarios:Scenarios`, 'INDIVIDUAL_PAYROLL'),
+  scenario('collective', scenarioTypes.BULK_PAYROLL, $localize`:@@simulations-scenarios:Scenarios`, 'BULK_PAYROLL'),
+  scenario('salary', scenarioTypes.SALARY_INCREASE, $localize`:@@simulations-scenarios:Scenarios`, 'SALARY_INCREASE'),
+  scenario('contracts', scenarioTypes.CONTRACT_CHANGE, $localize`:@@simulations-scenarios:Scenarios`, 'CONTRACT_CHANGE'),
+  scenario('promotions', scenarioTypes.PROMOTION, $localize`:@@simulations-scenarios:Scenarios`, 'PROMOTION'),
+  scenario('benefits', scenarioTypes.ALLOWANCES, $localize`:@@simulations-scenarios:Scenarios`, 'ALLOWANCES'),
+  scenario('overtime', scenarioTypes.OVERTIME, $localize`:@@simulations-scenarios:Scenarios`, 'OVERTIME'),
+  scenario('absences', scenarioTypes.ABSENCE, $localize`:@@simulations-scenarios:Scenarios`, 'ABSENCE'),
+  scenario('deductions', scenarioTypes.LOAN_DEDUCTIONS, $localize`:@@simulations-scenarios:Scenarios`, 'LOAN_DEDUCTIONS'),
+  scenario('personnel-cost', scenarioTypes.EMPLOYER_COST, $localize`:@@simulations-planning:Planning`, 'EMPLOYER_COST'),
+  scenario('payroll-budget', scenarioTypes.BUDGET_FORECAST, $localize`:@@simulations-planning:Planning`, 'BUDGET_FORECAST'),
+  { path: 'projections', title: $localize`:@@simulations-cost-projections:Cost projections`, group: $localize`:@@simulations-planning:Planning`, view: 'projections', grants: [...sensitive(p.projections), p.runs] },
+  { path: 'comparisons', title: $localize`:@@simulations-comparisons:Comparisons`, group: $localize`:@@simulations-analysis:Analysis`, view: 'compare', grants: [...sensitive(p.compare), p.runs] },
+  scenario('saved', $localize`:@@simulations-saved-scenarios-and-versions:Saved scenarios and versions`, $localize`:@@simulations-history:History`),
+  { path: 'approvals', title: $localize`:@@simulations-proposals-and-approvals:Proposals and approvals`, group: $localize`:@@simulations-review:Review`, view: 'proposals', grants: sensitive(p.proposals) },
+  { path: 'exports', title: $localize`:@@simulations-export-history:Export history`, group: $localize`:@@simulations-reports:Reports`, view: 'exports', grants: sensitive(p.download) },
 ];

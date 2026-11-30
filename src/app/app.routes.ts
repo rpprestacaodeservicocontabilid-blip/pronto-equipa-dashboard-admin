@@ -66,7 +66,7 @@ export const routes: Routes = [
   },
   {
     path: 'simulation-oversight', component: AppLayoutComponent, canActivate: [platformGuard],
-    children: [{ path: '', title: 'Simulation oversight | PRONTOEQUIPAS',
+    children: [{ path: '', title: $localize`:@@simulation-oversight-page-title:Simulation oversight` + ' | PRONTOEQUIPAS',
       loadComponent: () => import('./modules/simulations/simulation-oversight.component').then(module => module.SimulationOversightComponent) }],
   },
   {
@@ -75,7 +75,7 @@ export const routes: Routes = [
   },
   {
     path: 'document-oversight', component: AppLayoutComponent, canActivate: [platformGuard],
-    children: [{ path: '', title: 'Document oversight | PRONTOEQUIPAS',
+    children: [{ path: '', title: $localize`:@@document-oversight-title:Document oversight` + ' | PRONTOEQUIPAS',
       loadComponent: () => import('./modules/documents/document-oversight.component').then(module => module.DocumentOversightComponent) }],
   },
   {

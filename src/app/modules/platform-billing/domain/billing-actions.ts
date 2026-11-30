@@ -27,92 +27,92 @@ export const newBillingLine = (): BillingLine => ({
   description: '', quantity: 1, unitPrice: '', discount: '0.00', taxBasisPoints: null, taxRuleVersion: '',
 });
 
-const currency: Field = { name: 'currency', label: 'Currency (ISO code)', pattern: '[A-Z]{3}', default: 'AOA', max: 3 };
-const amount: Field = { name: 'amount', label: $localize`:@@ui-a2ky21:Amount`, pattern: '[0-9]{1,12}(\\.[0-9]{1,2})?', max: 15 };
+const currency: Field = { name: 'currency', label: $localize`:@@platform-billing-currency-iso-code:Currency (ISO code)`, pattern: '[A-Z]{3}', default: 'AOA', max: 3 };
+const amount: Field = { name: 'amount', label: $localize`:@@platform-billing-amount:Amount`, pattern: '[0-9]{1,12}(\\.[0-9]{1,2})?', max: 15 };
 const identifier = (name: string, label: string): Field => ({
   name, label, pattern: '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}', max: 36,
 });
-const reason: Field = { name: 'reason', label: 'Reason', type: 'textarea', max: 2000 };
+const reason: Field = { name: 'reason', label: $localize`:@@platform-billing-reason:Reason`, type: 'textarea', max: 2000 };
 const date = (name: string, label: string): Field => ({ name, label, type: 'date' });
 const integer = (name: string, label: string, min: number, max: number, initial?: number): Field => ({
   name, label, type: 'number', min, max, default: initial,
 });
 const identity: Field[] = [
-  { name: 'name', label: 'Legal name', max: 200 }, { name: 'taxId', label: 'Tax ID', max: 80 },
-  { name: 'address', label: 'Fiscal address', max: 500 }, { name: 'email', label: 'Billing email', type: 'email', max: 254 },
+  { name: 'name', label: $localize`:@@platform-billing-legal-name:Legal name`, max: 200 }, { name: 'taxId', label: $localize`:@@platform-billing-tax-id:Tax ID`, max: 80 },
+  { name: 'address', label: $localize`:@@platform-billing-fiscal-address:Fiscal address`, max: 500 }, { name: 'email', label: $localize`:@@platform-billing-billing-email:Billing email`, type: 'email', max: 254 },
 ];
-const evidence: Field = { name: 'evidence', label: 'Bank or provider evidence reference', type: 'textarea', max: 2000 };
+const evidence: Field = { name: 'evidence', label: $localize`:@@platform-billing-bank-or-provider-evidence-reference:Bank or provider evidence reference`, type: 'textarea', max: 2000 };
 const paymentFields: Field[] = [
-  amount, { name: 'provider', label: 'Bank or provider', max: 80 },
-  { name: 'reference', label: 'External transaction reference', max: 120 },
+  amount, { name: 'provider', label: $localize`:@@platform-billing-bank-or-provider:Bank or provider`, max: 80 },
+  { name: 'reference', label: $localize`:@@platform-billing-external-transaction-reference:External transaction reference`, max: 120 },
 ];
 const collection = (route: string) => () => route;
 const transition = (route: string, verb: string) => (record?: BillingRecord) =>
   route + '/' + encodeURIComponent(record!.id) + '/' + verb;
 
-const updateAccount: BillingAction = { id: 'account', permission: 'accounts:manage', title: 'Save billing details', path: collection('account'), method: 'PUT', fields: identity };
+const updateAccount: BillingAction = { id: 'account', permission: 'accounts:manage', title: $localize`:@@platform-billing-save-billing-details:Save billing details`, path: collection('account'), method: 'PUT', fields: identity };
 
 export const mainActions: Readonly<Record<string, BillingAction>> = {
   payments: {
-    id: 'record-unallocated', permission: 'payments:create', title: 'Register unallocated receipt', path: collection('payments'),
+    id: 'record-unallocated', permission: 'payments:create', title: $localize`:@@platform-billing-register-unallocated-receipt:Register unallocated receipt`, path: collection('payments'),
     fields: [...paymentFields, currency],
   },
   invoices: {
-    id: 'draft', permission: 'invoices:create', title: 'Create invoice draft', path: collection('invoices'), fields: [currency, date('dueAt', 'Payment due date')],
+    id: 'draft', permission: 'invoices:create', title: $localize`:@@platform-billing-create-invoice-draft:Create invoice draft`, path: collection('invoices'), fields: [currency, date('dueAt', $localize`:@@platform-billing-payment-due-date:Payment due date`)],
     lines: true, key: true,
   },
   schedules: {
-    id: 'schedule', permission: 'schedules:manage', title: 'Create schedule', path: collection('schedules'), key: true, lines: true,
-    fields: [identifier('subscriptionId', 'Subscription ID'), currency, date('nextAt', 'First invoice date'),
-      integer('intervalMonths', 'Interval (months)', 1, 12, 1), integer('dueDays', 'Payment term (days)', 0, 365, 7)],
+    id: 'schedule', permission: 'schedules:manage', title: $localize`:@@platform-billing-create-schedule:Create schedule`, path: collection('schedules'), key: true, lines: true,
+    fields: [identifier('subscriptionId', $localize`:@@platform-billing-subscription-id:Subscription ID`), currency, date('nextAt', $localize`:@@platform-billing-first-invoice-date:First invoice date`),
+      integer('intervalMonths', $localize`:@@platform-billing-interval-months:Interval (months)`, 1, 12, 1), integer('dueDays', $localize`:@@platform-billing-payment-term-days:Payment term (days)`, 0, 365, 7)],
   },
   statements: {
-    id: 'statement', permission: 'reconciliation:execute', title: 'Import bank entries', path: collection('statements'), key: true, fields: [
-      { name: 'entries', label: 'Bank entries (reference, amount, currency, date)', type: 'textarea' },
+    id: 'statement', permission: 'reconciliation:execute', title: $localize`:@@platform-billing-import-bank-entries:Import bank entries`, path: collection('statements'), key: true, fields: [
+      { name: 'entries', label: $localize`:@@platform-billing-bank-entries-reference-amount-currency-date:Bank entries (reference, amount, currency, date)`, type: 'textarea' },
     ],
   },
   'tax-rules': {
-    id: 'tax', permission: 'tax-rules:manage', title: 'Create tax version', path: collection('tax-rules'),
-    fields: [{ name: 'version', label: 'Version', max: 100 }, integer('basisPoints', 'Rate in basis points', 0, 10000),
-      date('validFrom', 'Effective from'), date('validUntil', 'Effective until inclusive'), { name: 'legalReference', label: 'Validated fiscal reference', max: 1000 }],
-    confirmation: 'This tax version is immutable once saved.',
+    id: 'tax', permission: 'tax-rules:manage', title: $localize`:@@platform-billing-create-tax-version:Create tax version`, path: collection('tax-rules'),
+    fields: [{ name: 'version', label: $localize`:@@platform-billing-version:Version`, max: 100 }, integer('basisPoints', $localize`:@@platform-billing-rate-in-basis-points:Rate in basis points`, 0, 10000),
+      date('validFrom', $localize`:@@platform-billing-effective-from:Effective from`), date('validUntil', $localize`:@@platform-billing-effective-until-inclusive:Effective until inclusive`), { name: 'legalReference', label: $localize`:@@platform-billing-validated-fiscal-reference:Validated fiscal reference`, max: 1000 }],
+    confirmation: $localize`:@@platform-billing-this-tax-version-is-immutable-once-saved:This tax version is immutable once saved.`,
   },
   series: {
-    id: 'series', permission: 'document-series:manage', title: 'Configure document series', path: collection('series'),
-    fields: [{ name: 'documentType', label: 'Document type', type: 'select', options: ['FT', 'RC', 'NC', 'ND'], default: 'FT' },
-      { name: 'prefix', label: 'Series prefix', max: 40 }, ...identity,
-      { name: 'validationReference', label: 'Series validation reference', max: 200 }],
-    confirmation: 'Check the issuer and validation reference. A configured series is immutable.',
+    id: 'series', permission: 'document-series:manage', title: $localize`:@@platform-billing-configure-document-series:Configure document series`, path: collection('series'),
+    fields: [{ name: 'documentType', label: $localize`:@@platform-billing-document-type:Document type`, type: 'select', options: ['FT', 'RC', 'NC', 'ND'], default: 'FT' },
+      { name: 'prefix', label: $localize`:@@platform-billing-series-prefix:Series prefix`, max: 40 }, ...identity,
+      { name: 'validationReference', label: $localize`:@@platform-billing-series-validation-reference:Series validation reference`, max: 200 }],
+    confirmation: $localize`:@@platform-billing-check-the-issuer-and-validation-reference-a-configured-series-is-immutable:Check the issuer and validation reference. A configured series is immutable.`,
   },
   'billing-accounts': updateAccount,
 };
 
 const actions = {
-  issue: { id: 'issue', permission: 'invoices:issue', title: 'Issue invoice', path: transition('invoices', 'issue'), confirmation: 'The issue operation assigns a permanent document number using the company’s validated series.' },
-  validate: { id: 'validate', permission: 'invoices:validate', title: 'Validate draft', path: transition('invoices', 'validate') },
-  payment: { id: 'payment', permission: 'payments:create', title: 'Record payment', path: collection('payments'), fields: paymentFields },
-  allocate: { id: 'allocate', permission: 'payments:allocate', title: 'Apply receipt to invoice', path: transition('payments', 'allocations'),
-    fields: [identifier('invoiceId', 'Invoice ID'), amount], key: true },
-  confirm: { id: 'confirm', permission: 'payments:confirm', title: 'Confirm payment', path: transition('payments', 'confirm'), fields: [evidence],
-    confirmation: 'Confirm the amount and reference against bank or provider evidence before registering receipt.' },
-  credit: { id: 'credit', permission: 'credit-notes:issue', title: 'Issue credit note', path: collection('credit-notes'), fields: [amount, reason], key: true,
-    confirmation: 'The credit note reduces the outstanding balance and creates a numbered document.' },
-  debit: { id: 'debit', permission: 'debit-notes:issue', title: 'Issue debit note', path: collection('debit-notes'), fields: [reason], lines: true, key: true,
-    confirmation: 'The debit note creates a separate numbered document linked to the original invoice.' },
-  refund: { id: 'refund', permission: 'refunds:create', title: 'Request refund', path: collection('refunds'), fields: [amount, reason], key: true },
-  approve: { id: 'approve', permission: 'refunds:approve', title: 'Approve refund', path: transition('refunds', 'decision'), body: { approve: true },
-    confirmation: 'Confirm eligibility and the amount against the original payment.' },
-  reject: { id: 'reject', permission: 'refunds:approve', title: 'Reject refund', path: transition('refunds', 'decision'), body: { approve: false },
-    confirmation: 'Reject this request and release its reserved refund amount.' },
-  execute: { id: 'execute', permission: 'refunds:execute', title: 'Record refund completion', path: transition('refunds', 'execute'), fields: [evidence],
-    confirmation: 'Use the evidence of the completed bank or provider transfer for this refund.' },
-  match: { id: 'match', permission: 'reconciliation:execute', title: 'Reconcile entry', path: collection('reconciliation'), fields: [identifier('paymentId', 'Confirmed payment ID')],
-    confirmation: 'Check the company, amount and external movement reference before matching.' },
-  dispute: { id: 'dispute', permission: 'reconciliation:execute', title: 'Record discrepancy', path: transition('bank-entries', 'review'), fields: [reason] },
-  reverse: { id: 'reverse', permission: 'reconciliation:reverse', title: 'Reverse reconciliation', path: transition('reconciliation', 'reverse'), fields: [reason],
-    confirmation: 'The movement returns to the unmatched queue. The original match and the reversal reason remain in the audit history.' },
-  cancel: { id: 'cancel', permission: 'schedules:manage', title: 'Cancel schedule', path: transition('schedules', 'cancel'), confirmation: 'Future invoices for this schedule will stop.' },
-  retry: { id: 'retry', permission: 'schedules:manage', title: 'Retry failed event', path: transition('events', 'retry'), confirmation: 'This places the event back in the processing queue.' },
+  issue: { id: 'issue', permission: 'invoices:issue', title: $localize`:@@platform-billing-issue-invoice:Issue invoice`, path: transition('invoices', 'issue'), confirmation: $localize`:@@platform-billing-the-issue-operation-assigns-a-permanent-document-number-using-the-company-s:The issue operation assigns a permanent document number using the company’s validated series.` },
+  validate: { id: 'validate', permission: 'invoices:validate', title: $localize`:@@platform-billing-validate-draft:Validate draft`, path: transition('invoices', 'validate') },
+  payment: { id: 'payment', permission: 'payments:create', title: $localize`:@@platform-billing-record-payment:Record payment`, path: collection('payments'), fields: paymentFields },
+  allocate: { id: 'allocate', permission: 'payments:allocate', title: $localize`:@@platform-billing-apply-receipt-to-invoice:Apply receipt to invoice`, path: transition('payments', 'allocations'),
+    fields: [identifier('invoiceId', $localize`:@@platform-billing-invoice-id:Invoice ID`), amount], key: true },
+  confirm: { id: 'confirm', permission: 'payments:confirm', title: $localize`:@@platform-billing-confirm-payment:Confirm payment`, path: transition('payments', 'confirm'), fields: [evidence],
+    confirmation: $localize`:@@platform-billing-confirm-the-amount-and-reference-against-bank-or-provider-evidence-before-r:Confirm the amount and reference against bank or provider evidence before registering receipt.` },
+  credit: { id: 'credit', permission: 'credit-notes:issue', title: $localize`:@@platform-billing-issue-credit-note:Issue credit note`, path: collection('credit-notes'), fields: [amount, reason], key: true,
+    confirmation: $localize`:@@platform-billing-the-credit-note-reduces-the-outstanding-balance-and-creates-a-numbered-docu:The credit note reduces the outstanding balance and creates a numbered document.` },
+  debit: { id: 'debit', permission: 'debit-notes:issue', title: $localize`:@@platform-billing-issue-debit-note:Issue debit note`, path: collection('debit-notes'), fields: [reason], lines: true, key: true,
+    confirmation: $localize`:@@platform-billing-the-debit-note-creates-a-separate-numbered-document-linked-to-the-original:The debit note creates a separate numbered document linked to the original invoice.` },
+  refund: { id: 'refund', permission: 'refunds:create', title: $localize`:@@platform-billing-request-refund:Request refund`, path: collection('refunds'), fields: [amount, reason], key: true },
+  approve: { id: 'approve', permission: 'refunds:approve', title: $localize`:@@platform-billing-approve-refund:Approve refund`, path: transition('refunds', 'decision'), body: { approve: true },
+    confirmation: $localize`:@@platform-billing-confirm-eligibility-and-the-amount-against-the-original-payment:Confirm eligibility and the amount against the original payment.` },
+  reject: { id: 'reject', permission: 'refunds:approve', title: $localize`:@@platform-billing-reject-refund:Reject refund`, path: transition('refunds', 'decision'), body: { approve: false },
+    confirmation: $localize`:@@platform-billing-reject-this-request-and-release-its-reserved-refund-amount:Reject this request and release its reserved refund amount.` },
+  execute: { id: 'execute', permission: 'refunds:execute', title: $localize`:@@platform-billing-record-refund-completion:Record refund completion`, path: transition('refunds', 'execute'), fields: [evidence],
+    confirmation: $localize`:@@platform-billing-use-the-evidence-of-the-completed-bank-or-provider-transfer-for-this-refund:Use the evidence of the completed bank or provider transfer for this refund.` },
+  match: { id: 'match', permission: 'reconciliation:execute', title: $localize`:@@platform-billing-reconcile-entry:Reconcile entry`, path: collection('reconciliation'), fields: [identifier('paymentId', $localize`:@@platform-billing-confirmed-payment-id:Confirmed payment ID`)],
+    confirmation: $localize`:@@platform-billing-check-the-company-amount-and-external-movement-reference-before-matching:Check the company, amount and external movement reference before matching.` },
+  dispute: { id: 'dispute', permission: 'reconciliation:execute', title: $localize`:@@platform-billing-record-discrepancy:Record discrepancy`, path: transition('bank-entries', 'review'), fields: [reason] },
+  reverse: { id: 'reverse', permission: 'reconciliation:reverse', title: $localize`:@@platform-billing-reverse-reconciliation:Reverse reconciliation`, path: transition('reconciliation', 'reverse'), fields: [reason],
+    confirmation: $localize`:@@platform-billing-the-movement-returns-to-the-unmatched-queue-the-original-match-and-the-reve:The movement returns to the unmatched queue. The original match and the reversal reason remain in the audit history.` },
+  cancel: { id: 'cancel', permission: 'schedules:manage', title: $localize`:@@platform-billing-cancel-schedule:Cancel schedule`, path: transition('schedules', 'cancel'), confirmation: $localize`:@@platform-billing-future-invoices-for-this-schedule-will-stop:Future invoices for this schedule will stop.` },
+  retry: { id: 'retry', permission: 'schedules:manage', title: $localize`:@@platform-billing-retry-failed-event:Retry failed event`, path: transition('events', 'retry'), confirmation: $localize`:@@platform-billing-this-places-the-event-back-in-the-processing-queue:This places the event back in the processing queue.` },
 } satisfies Record<string, BillingAction>;
 
 export function actionsFor(record: BillingRecord, actor?: string): BillingAction[] {
@@ -144,7 +144,7 @@ export function actionBody(action: BillingAction, values: FormValues, lines: Bil
   const body: Record<string, unknown> = { ...action.body };
   for (const field of action.fields ?? []) {
     const value = values[field.name];
-    if (value === null || value === undefined || String(value).trim() === '') throw new Error('Complete the required fields.');
+    if (value === null || value === undefined || String(value).trim() === '') throw new Error($localize`:@@platform-billing-complete-the-required-fields:Complete the required fields.`);
     body[field.name] = field.type === 'date' ? atLuanda(String(value), field.name === 'dueAt' || field.name === 'validUntil')
       : typeof value === 'string' ? value.trim() : value;
   }
@@ -154,7 +154,7 @@ export function actionBody(action: BillingAction, values: FormValues, lines: Bil
       && amountPattern.test(line.discount) && Number(line.discount) <= Number(line.unitPrice) * Number(line.quantity)
       && Number.isInteger(line.quantity) && Number(line.quantity) > 0
       && Number.isInteger(line.taxBasisPoints) && Number(line.taxBasisPoints) >= 0 && Number(line.taxBasisPoints) <= 10000)) {
-      throw new Error('Check the description, quantity, prices and tax version of each line.');
+      throw new Error($localize`:@@platform-billing-check-the-description-quantity-prices-and-tax-version-of-each-line:Check the description, quantity, prices and tax version of each line.`);
     }
     body['lines'] = lines.map(line => ({ ...line, description: line.description.trim(), taxRuleVersion: line.taxRuleVersion.trim() }));
   }
@@ -168,12 +168,12 @@ export function actionBody(action: BillingAction, values: FormValues, lines: Bil
   }
   if (action.id === 'statement') {
     const source = String(body['entries']).split(/\r?\n/).filter(line => line.trim());
-    if (source.length > 1000) throw new Error('Import up to 1,000 movements per statement.');
+    if (source.length > 1000) throw new Error($localize`:@@platform-billing-import-up-to-1-000-movements-per-statement:Import up to 1,000 movements per statement.`);
     body['entries'] = source.map((line, index) => {
       const [reference, amount, currency, date, extra] = line.split(/[,\t]/).map(value => value.trim());
       if (!reference || reference.length > 200 || !amountPattern.test(amount) || !/^[A-Z]{3}$/.test(currency)
         || !/^\d{4}-\d{2}-\d{2}$/.test(date) || extra !== undefined) {
-        throw new Error('Check the reference, amount, currency and ISO date on line ' + (index + 1) + '.');
+        throw new Error($localize`:@@platform-billing-check-the-reference-amount-currency-and-iso-date-on-line:Check the reference, amount, currency and ISO date on line ${index + 1}:INTERPOLATION:.`);
       }
       return { reference, amount, currency, occurredAt: atLuanda(date) };
     });

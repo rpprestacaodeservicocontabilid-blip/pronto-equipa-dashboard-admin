@@ -8,6 +8,8 @@ import { intervals, label, Limit, metrics, Plan, PlanInput, planTypes, Price, Ro
   templateUrl: './plan-editor.component.html', styleUrl: './subscriptions.css',
 })
 export class PlanEditorComponent implements OnInit {
+  protected readonly versionDraftTitle = $localize`:@@subscriptions-create-version-draft:Create version draft`;
+  protected readonly createPlanTitle = $localize`:@@subscriptions-create-commercial-plan:Create commercial plan`;
   @Input() plan: Plan | null = null;
   @Input() catalogue: Row[] = [];
   @Input() busy = false;
@@ -40,7 +42,7 @@ export class PlanEditorComponent implements OnInit {
     const prices: Price[] = this.draft.prices.map(price => ({ currency: price.currency.trim().toUpperCase(),
       interval: price.interval, amount: price.amount.trim(), ...(price.interval === 'CUSTOM' ? { customDays: price.customDays } : {}) }));
     if (new Set(prices.map(price => price.interval)).size !== prices.length) {
-      this.error = 'Use one price per billing interval.'; return;
+      this.error = $localize`:@@subscriptions-error-one-price-per-interval:Use one price per billing interval.`; return;
     }
     this.error = '';
     this.submitted.emit({ ...this.draft, code: this.draft.code.trim().toUpperCase(), name: this.draft.name.trim(),

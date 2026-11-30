@@ -75,14 +75,14 @@ export class LoanDashboardComponent implements OnInit {
     }), takeUntilDestroyed(this.destroy)).subscribe(result => {
       this.busy.set(false);
       this.data.set(result.data);
-      if (result.errors.length) this.error.set('Some indicators are unavailable. ' + result.errors[0]);
+      if (result.errors.length) this.error.set($localize`:@@loans-some-indicators-are-unavailable:Some indicators are unavailable.` + ' ' + result.errors[0]);
     });
     this.apply();
   }
 
   protected apply() {
     if (this.loadingTrend()) return;
-    if (!/^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(this.month)) { this.dateError.set('Select a valid month.'); return; }
+    if (!/^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(this.month)) { this.dateError.set($localize`:@@loans-select-a-valid-month:Select a valid month.`); return; }
     this.dateError.set('');
     if (this.appliedMonth !== this.month) this.trend.set(null);
     this.appliedMonth = this.month;
@@ -123,21 +123,21 @@ export class LoanDashboardComponent implements OnInit {
   protected metrics(data: Dashboard) {
     const result: { title: string; value: number | string; path: string; query?: Record<string, string> }[] = [];
     if (this.can('reports.read')) result.push(
-      { title: 'Loans in collection', value: data.summary?.activeLoans ?? '—', path: this.can('loans.read') ? 'active' : 'reports' },
-      { title: 'Outstanding principal', value: money(data.summary?.outstandingPrincipal, data.summary?.currency), path: 'reports',
+      { title: $localize`:@@loans-loans-in-collection:Loans in collection`, value: data.summary?.activeLoans ?? '—', path: this.can('loans.read') ? 'active' : 'reports' },
+      { title: $localize`:@@loans-outstanding-principal:Outstanding principal`, value: money(data.summary?.outstandingPrincipal, data.summary?.currency), path: 'reports',
         query: { report: 'outstanding' } },
-      { title: 'Overdue installments', value: data.overdue ?? '—', path: 'overdue' },
+      { title: $localize`:@@loans-overdue-installments:Overdue installments`, value: data.overdue ?? '—', path: 'overdue' },
     );
     if (this.can('deductions.read')) result.push({
-      title: 'Deductions confirmed in selected month', value: money(data.deductions), path: 'deductions',
+      title: $localize`:@@loans-deductions-confirmed-in-selected-month:Deductions confirmed in selected month`, value: money(data.deductions), path: 'deductions',
       query: { from: this.monthBegin, to: this.monthEnd, confirmed: 'true' },
     });
-    if (this.can('applications.read')) result.push({ title: 'Pending applications', value: data.approvals ?? '—', path: 'approvals' });
+    if (this.can('applications.read')) result.push({ title: $localize`:@@loans-pending-applications:Pending applications`, value: data.approvals ?? '—', path: 'approvals' });
     if (this.can('loans.read')) result.push(
-      { title: 'Awaiting disbursement', value: data.disbursements ?? '—',
+      { title: $localize`:@@loans-awaiting-disbursement:Awaiting disbursement`, value: data.disbursements ?? '—',
         path: this.can('disbursements.read') || this.can('disbursements.request') ? 'disbursements' : 'active',
         query: { status: 'PENDING_DISBURSEMENT' } },
-      { title: 'Suspended collections', value: data.suspended ?? '—', path: 'active', query: { status: 'SUSPENDED' } },
+      { title: $localize`:@@loans-suspended-collections:Suspended collections`, value: data.suspended ?? '—', path: 'active', query: { status: 'SUSPENDED' } },
     );
     return result;
   }

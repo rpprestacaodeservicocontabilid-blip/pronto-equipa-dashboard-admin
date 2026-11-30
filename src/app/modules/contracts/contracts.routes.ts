@@ -33,17 +33,17 @@ const workspace = () => import('./presentation/workspace/contracts-workspace.com
 
 export const CONTRACTS_ROUTES: Routes = [
   {
-    path: '', pathMatch: 'full', title: $localize`:@@ui-dgxfdq:Select company` + ' | PRONTOEQUIPAS',
-    data: { workspace: { label: $localize`:@@ui-jpjysw:Contracts`, path: '/contracts' } },
+    path: '', pathMatch: 'full', title: $localize`:@@contracts-select-company:Select company` + ' | PRONTOEQUIPAS',
+    data: { workspace: { label: $localize`:@@contracts-module-name:Contracts`, path: '/contracts' } },
     loadComponent: () => import('../../shared/components/common/company-workspace/company-workspace-picker.component')
       .then(module => module.CompanyWorkspacePickerComponent),
   },
   {
-    path: ':companyId', pathMatch: 'full', title: $localize`:@@ui-jpjysw:Contracts` + ' | PRONTOEQUIPAS',
+    path: ':companyId', pathMatch: 'full', title: $localize`:@@contracts-module-name:Contracts` + ' | PRONTOEQUIPAS',
     loadComponent: workspace, resolve: { access: resolveCompany },
   },
   {
-    path: ':companyId/new', title: $localize`:@@ui-1i4a7n1:New contract` + ' | PRONTOEQUIPAS',
+    path: ':companyId/new', title: $localize`:@@contracts-new-contract:New contract` + ' | PRONTOEQUIPAS',
     loadComponent: workspace, resolve: { access: resolveCompany }, data: { mode: 'create' },
   },
   {

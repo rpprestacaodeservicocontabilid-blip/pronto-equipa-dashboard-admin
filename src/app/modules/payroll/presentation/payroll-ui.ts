@@ -7,11 +7,15 @@ import { apiErrorMessage } from '../../../core/api/api-error';
 
 export type PayrollLoad<T> = { data: T } | { error: string } | null;
 
-export function payrollQuery<Q, T>(query: Signal<Q>, load: (value: Q) => Observable<T>) {
+export function payrollQuery<Q, T>(
+  query: Signal<Q>,
+  load: (value: Q) => Observable<T>,
+  describeError = apiErrorMessage,
+): Signal<PayrollLoad<T>> {
   return toSignal(toObservable(query).pipe(
     switchMap(value => load(value).pipe(
       map(data => ({ data })),
-      catchError(error => of({ error: apiErrorMessage(error) })),
+      catchError(error => of({ error: describeError(error) })),
       startWith(null),
     )),
   ), { initialValue: null });

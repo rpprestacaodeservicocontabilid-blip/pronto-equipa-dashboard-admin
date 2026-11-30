@@ -19,24 +19,24 @@ interface Metric { label: string; path: string; value: number | string; status?:
   standalone: true,
   imports: [FormsModule, RouterLink, ComponentCardComponent, OrganizationFilterComponent],
   template: `
-    <app-component-card title="Dashboard filters">
+    <app-component-card title="Dashboard filters" i18n-title="@@salary-structure-dashboard-filters">
       <form class="space-y-4" (ngSubmit)="apply()">
         <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          <label class="field">Reference date<input class="control" type="date" name="day" [(ngModel)]="date" required /></label>
+          <label class="field"><ng-container i18n="@@salary-structure-reference-date">Reference date</ng-container><input class="control" type="date" name="day" [(ngModel)]="date" required /></label>
           @if (peopleMetrics && context.permissions.includes('employees.read')) {
-            <label class="field">Current job title<input class="control" name="job" maxlength="100" [(ngModel)]="job" /></label>
-            <label class="field">Current professional category<input class="control" name="category" maxlength="100" [(ngModel)]="category" /></label>
+            <label class="field"><ng-container i18n="@@salary-structure-current-job-title">Current job title</ng-container><input class="control" name="job" maxlength="100" [(ngModel)]="job" /></label>
+            <label class="field"><ng-container i18n="@@salary-structure-current-professional-category">Current professional category</ng-container><input class="control" name="category" maxlength="100" [(ngModel)]="category" /></label>
           }
         </div>
         @if (peopleMetrics && context.permissions.includes('organization:read')) {
           <app-organization-filter [company]="company" (scopeChange)="departments = $event" />
         }
-        @if (peopleMetrics) { <p class="text-sm text-gray-600 dark:text-gray-400">Organization filters apply to employee assignments and revisions.</p> }
-        <button class="action action-primary" type="submit">Refresh indicators</button>
+        @if (peopleMetrics) { <p class="text-sm text-gray-600 dark:text-gray-400" i18n="@@salary-structure-organization-filter-scope">Organization filters apply to employee assignments and revisions.</p> }
+        <button class="action action-primary" type="submit" i18n="@@salary-structure-refresh-indicators">Refresh indicators</button>
       </form>
       @if (error()) { <p class="feedback" role="alert">{{ error() }}</p> }
     </app-component-card>
-    @if (busy()) { <p class="text-sm text-gray-600 dark:text-gray-400" role="status">Loading salary indicators…</p> }
+    @if (busy()) { <p class="text-sm text-gray-600 dark:text-gray-400" role="status" i18n="@@salary-structure-loading-indicators">Loading salary indicators…</p> }
     @if (metrics(); as cards) {
       <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         @for (card of cards; track card.label) {
@@ -47,7 +47,7 @@ interface Metric { label: string; path: string; value: number | string; status?:
         }
       </div>
       @if (cards.some(unavailable)) {
-        <p class="text-sm text-gray-600 dark:text-gray-400" role="status">Some indicators are unavailable. Refresh to try again.</p>
+        <p class="text-sm text-gray-600 dark:text-gray-400" role="status" i18n="@@salary-structure-some-indicators-unavailable">Some indicators are unavailable. Refresh to try again.</p>
       }
     }
   `,
@@ -75,12 +75,12 @@ export class SalaryDashboardComponent implements OnInit {
       this.busy.set(true);
       this.metrics.set(null);
       return this.scope(date).pipe(switchMap(employees => this.load(date, employees)),
-        catchError(() => { this.error.set('Unable to apply the organization filters.'); return of([]); }));
+      catchError(() => { this.error.set($localize`:@@salary-structure-organization-filter-error:Unable to apply the organization filters.`); return of([]); }));
     }), takeUntilDestroyed(this.destroy)).subscribe(metrics => { this.metrics.set(metrics); this.busy.set(false); });
     this.apply();
   }
   protected apply() {
-    if (!validDate(this.date)) { this.error.set('Select a valid date.'); return; }
+    if (!validDate(this.date)) { this.error.set($localize`:@@salary-structure-valid-date:Select a valid date.`); return; }
     this.error.set('');
     this.dates.next(this.date);
   }
@@ -92,8 +92,8 @@ export class SalaryDashboardComponent implements OnInit {
       catchError(() => of([{ label, path, value: '—', status }])),
     );
     if (this.can('read')) {
-      metrics.push(record('components', 'Active component records', this.api.page(this.company, 'components', { status: 'ACTIVE' }, 1, 1).pipe(map(page => page.total))));
-      metrics.push(record('tables', 'Published salary tables', this.catalogs('tables').pipe(map(rows => rows.filter(row =>
+      metrics.push(record('components', $localize`:@@salary-structure-active-component-records:Active component records`, this.api.page(this.company, 'components', { status: 'ACTIVE' }, 1, 1).pipe(map(page => page.total))));
+      metrics.push(record('tables', $localize`:@@salary-structure-published-salary-tables:Published salary tables`, this.catalogs('tables').pipe(map(rows => rows.filter(row =>
         row.versions.some(version => ['PUBLISHED', 'SUPERSEDED'].includes(version.status) && effective(version, date))).length))));
       metrics.push(this.catalogs('structures').pipe(map(rows => {
         const expiry = new Date(date + 'T00:00:00Z');
@@ -105,10 +105,14 @@ export class SalaryDashboardComponent implements OnInit {
           rows.filter(row => row.versions.some(version => version.status === 'SCHEDULED' && version.effectiveFrom > date)).length,
           rows.filter(row => row.versions.some(version => valid(version.status) && effective(version, date) && version.effectiveTo && version.effectiveTo <= end)).length,
         ];
-      }), catchError(() => of(['—', '—', '—'])), map(values => ['Effective pay structures', 'Future structures', 'Structures expiring within 30 days']
+      }), catchError(() => of(['—', '—', '—'])), map(values => [
+        $localize`:@@salary-structure-effective-pay-structures:Effective pay structures`,
+        $localize`:@@salary-structure-future-structures:Future structures`,
+        $localize`:@@salary-structure-structures-expiring:Structures expiring within 30 days`,
+      ]
         .map((label, index) => ({ label, path: 'structures', value: values[index] })))));
     }
-    if (this.can('assignments:read')) metrics.push(record('assignments', 'Employees with effective assignments',
+    if (this.can('assignments:read')) metrics.push(record('assignments', $localize`:@@salary-structure-employees-effective-assignments:Employees with effective assignments`,
       this.api.all(page => this.api.page<Assignment>(this.company, 'assignments', { status: 'ACTIVE' }, page, 100)).pipe(
         map(rows => new Set(rows.filter(row => effective(row, date) && (!employees || employees.has(row.employeeId))).map(row => row.employeeId)).size),
       )));
@@ -117,9 +121,9 @@ export class SalaryDashboardComponent implements OnInit {
         ? this.api.all(page => this.api.page<Revision>(this.company, 'revisions', { status: 'PENDING_APPROVAL' }, page, 100)).pipe(
           map(rows => rows.filter(row => employees.has(row.employeeId)).length))
         : this.api.page(this.company, 'revisions', { status: 'PENDING_APPROVAL' }, 1, 1).pipe(map(page => page.total));
-      metrics.push(record('revisions', 'Pending approvals',
+      metrics.push(record('revisions', $localize`:@@salary-structure-pending-approvals:Pending approvals`,
         pending, 'PENDING_APPROVAL'));
-      metrics.push(record('revisions', 'Future approved or applied revisions',
+      metrics.push(record('revisions', $localize`:@@salary-structure-future-approved-revisions:Future approved or applied revisions`,
         forkJoin(['APPROVED', 'APPLIED'].map(status => this.api.all(page =>
           this.api.page<Revision>(this.company, 'revisions', { status }, page, 100)))).pipe(
           map(results => results.flat().filter(row => row.effectiveFrom > date && (!employees || employees.has(row.employeeId))).length),

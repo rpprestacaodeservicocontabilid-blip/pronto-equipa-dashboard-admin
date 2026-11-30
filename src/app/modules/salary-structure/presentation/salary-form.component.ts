@@ -15,6 +15,8 @@ import { SalaryForm, Values, initialValues, string, validate } from './salary-fo
   templateUrl: './salary-form.component.html',
 })
 export class SalaryFormComponent implements OnInit {
+  protected readonly processingLabel = $localize`:@@salary-structure-processing:Processing…`;
+  protected readonly saveLabel = $localize`:@@salary-structure-save:Save`;
   @Input({ required: true }) context!: CompanyWorkspace;
   @Input({ required: true }) definition!: SalaryForm;
   @Output() readonly completed = new EventEmitter<unknown>();

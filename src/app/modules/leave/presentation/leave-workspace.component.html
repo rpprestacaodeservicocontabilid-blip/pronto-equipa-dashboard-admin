@@ -1,21 +1,21 @@
 <div class="workspace-ui space-y-5">
-  <app-page-breadcrumb pageTitle="Leave management" homeLink="/leave" />
+  <app-page-breadcrumb i18n-pageTitle="@@leave-leave-management" pageTitle="Leave management" homeLink="/leave" />
   @let result = access();
   @if ('error' in result) {
     <p role="alert" class="feedback">{{ result.error }}</p>
-    <a class="action" routerLink="/leave">Select another company</a>
+    <a class="action" routerLink="/leave"><ng-container i18n="@@leave-select-another-company">Select another company</ng-container></a>
   } @else {
     @let context = result.context;
     @let company = context.company.id;
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <div><p class="text-sm text-gray-600 dark:text-gray-400">Active company</p>
+      <div><p class="text-sm text-gray-600 dark:text-gray-400"><ng-container i18n="@@leave-active-company">Active company</ng-container></p>
         <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100">{{ context.company.name }}</h2></div>
-      <a class="action" routerLink="/leave">Switch company</a>
+      <a class="action" routerLink="/leave"><ng-container i18n="@@leave-switch-company">Switch company</ng-container></a>
     </div>
     <div>
       <div class="min-w-0">
         @if (!hasAccess(context.permissions, section())) {
-          <p role="alert" class="feedback">Your company role does not allow access to this leave section.</p>
+          <p role="alert" class="feedback"><ng-container i18n="@@leave-your-company-role-does-not-allow-access-to-this">Your company role does not allow access to this leave section.</ng-container></p>
         } @else {
           @for (scope of [company + ':' + section() + ':' + id() + ':' + context.permissions.join(',')]; track scope) {
             @switch (section()) {

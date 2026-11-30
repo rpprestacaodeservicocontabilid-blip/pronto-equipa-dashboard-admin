@@ -1,53 +1,53 @@
 <app-page-breadcrumb [pageTitle]="section.title" />
 
 <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
-  <a class="pr-link text-sm" routerLink="/reports/overview">Platform reports</a>
-  @if (section.view === 'executions') { <a class="pr-button" routerLink="/reports/analysis">Run a report</a> }
-  @if (section.view === 'exports') { <a class="pr-secondary" routerLink="/reports/executions">Open execution history</a> }
+  <a class="pr-link text-sm" routerLink="/reports/overview" i18n="@@reports-platform-title">Platform reports</a>
+  @if (section.view === 'executions') { <a class="pr-button" routerLink="/reports/analysis" i18n="@@reports-run-report">Run a report</a> }
+  @if (section.view === 'exports') { <a class="pr-secondary" routerLink="/reports/executions" i18n="@@reports-open-execution-history">Open execution history</a> }
 </div>
 @if (notice()) { <p class="mb-4 rounded-lg border border-success-200 bg-success-50 p-3 text-sm text-success-700 dark:border-success-500/30 dark:bg-success-500/10 dark:text-success-300" role="status">{{ notice() }}</p> }
 @if (actionError()) { <p class="pr-error mb-4" role="alert">{{ actionError() }}</p> }
 @if (catalogueError()) { <p class="pr-error mb-4" role="alert">{{ catalogueError() }}</p> }
 
 @if (section.view === 'templates' && catalog().length) {
-  <app-component-card class="mb-5" [title]="fromTemplate() ? 'Publish a new version' : 'Save a report template'">
+  <app-component-card class="mb-5" [title]="fromTemplate() ? publishNewVersionLabel : saveTemplateLabel">
     <form #templateEdit="ngForm" (ngSubmit)="saveTemplate()" class="space-y-4">
       <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        <label class="pr-label">Template title<input class="pr-input" name="title" required minlength="2" maxlength="100" [(ngModel)]="templateForm.title"></label>
-        <label class="pr-label">Report<select class="pr-input" name="code" [(ngModel)]="templateForm.code">
+        <label class="pr-label"><ng-container i18n="@@reports-template-title">Template title</ng-container><input class="pr-input" name="title" required minlength="2" maxlength="100" [(ngModel)]="templateForm.title"></label>
+        <label class="pr-label"><ng-container i18n="@@reports-report">Report</ng-container><select class="pr-input" name="code" [(ngModel)]="templateForm.code">
           @for (item of catalog(); track item.code) { <option [ngValue]="item.code">{{ item.title }}</option> }
         </select></label>
         <app-report-company-picker [disabled]="!companyFilter(templateForm.code)" [(companyId)]="templateForm.scope.companyId" />
-        <label class="pr-label">From<input class="pr-input" type="date" name="from" required [(ngModel)]="templateForm.scope.from"></label>
-        <label class="pr-label">Through<input class="pr-input" type="date" name="to" required [(ngModel)]="templateForm.scope.to"></label>
-        <label class="pr-label">Group by<select class="pr-input" name="grouping" [(ngModel)]="templateForm.scope.grouping"><option value="month">Month</option><option value="day">Day</option></select></label>
+        <label class="pr-label"><ng-container i18n="@@reports-from">From</ng-container><input class="pr-input" type="date" name="from" required [(ngModel)]="templateForm.scope.from"></label>
+        <label class="pr-label"><ng-container i18n="@@reports-through">Through</ng-container><input class="pr-input" type="date" name="to" required [(ngModel)]="templateForm.scope.to"></label>
+        <label class="pr-label"><ng-container i18n="@@reports-group-by">Group by</ng-container><select class="pr-input" name="grouping" [(ngModel)]="templateForm.scope.grouping"><option value="month" i18n="@@reports-month">Month</option><option value="day" i18n="@@reports-day">Day</option></select></label>
       </div>
       <div class="flex flex-wrap gap-2">
-        <button class="pr-button" type="submit" [disabled]="templateEdit.invalid || writing()">{{ fromTemplate() ? 'Publish new version' : 'Publish template' }}</button>
-        @if (fromTemplate()) { <button class="pr-secondary" type="button" [disabled]="writing()" (click)="edit(null)">Cancel editing</button> }
+        <button class="pr-button" type="submit" [disabled]="templateEdit.invalid || writing()">{{ fromTemplate() ? publishNewVersionLabel : publishTemplateLabel }}</button>
+        @if (fromTemplate()) { <button class="pr-secondary" type="button" [disabled]="writing()" (click)="edit(null)" i18n="@@reports-cancel-editing">Cancel editing</button> }
       </div>
     </form>
   </app-component-card>
 }
 
 @if (section.view === 'schedules' && catalog().length) {
-  <app-component-card class="mb-5" [title]="editingSchedule() ? 'Edit schedule' : 'Create a schedule'">
-    <p class="pr-muted mb-4">Runs start at 06:00 Luanda time and use the previous complete day, week or month.</p>
+  <app-component-card class="mb-5" [title]="editingSchedule() ? editScheduleLabel : createScheduleLabel">
+    <p class="pr-muted mb-4" i18n="@@reports-schedule-time-note">Runs start at 06:00 Luanda time and use the previous complete day, week or month.</p>
     <form #scheduleEdit="ngForm" (ngSubmit)="saveSchedule()" class="space-y-4">
       <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        <label class="pr-label">Schedule title<input class="pr-input" name="title" required minlength="2" maxlength="100" [(ngModel)]="scheduleForm.title"></label>
-        <label class="pr-label">Report<select class="pr-input" name="code" [(ngModel)]="scheduleForm.code">
+        <label class="pr-label"><ng-container i18n="@@reports-schedule-title">Schedule title</ng-container><input class="pr-input" name="title" required minlength="2" maxlength="100" [(ngModel)]="scheduleForm.title"></label>
+        <label class="pr-label"><ng-container i18n="@@reports-report">Report</ng-container><select class="pr-input" name="code" [(ngModel)]="scheduleForm.code">
           @for (item of catalog(); track item.code) { <option [ngValue]="item.code">{{ item.title }}</option> }
         </select></label>
         <app-report-company-picker [disabled]="!companyFilter(scheduleForm.code)" [(companyId)]="scheduleForm.companyId" />
-        <label class="pr-label">Frequency<select class="pr-input" name="cadence" [(ngModel)]="scheduleForm.cadence">
-          <option value="DAILY">Daily</option><option value="WEEKLY">Weekly on Monday</option><option value="MONTHLY">Monthly on the first day</option>
+        <label class="pr-label"><ng-container i18n="@@reports-frequency">Frequency</ng-container><select class="pr-input" name="cadence" [(ngModel)]="scheduleForm.cadence">
+          <option value="DAILY" i18n="@@reports-daily-label">Daily</option><option value="WEEKLY" i18n="@@reports-weekly-monday">Weekly on Monday</option><option value="MONTHLY" i18n="@@reports-monthly-first">Monthly on the first day</option>
         </select></label>
-        <label class="pr-label">Group results by<select class="pr-input" name="grouping" [(ngModel)]="scheduleForm.grouping"><option value="day">Day</option><option value="month">Month</option></select></label>
+        <label class="pr-label"><ng-container i18n="@@reports-group-results">Group results by</ng-container><select class="pr-input" name="grouping" [(ngModel)]="scheduleForm.grouping"><option value="day" i18n="@@reports-day">Day</option><option value="month" i18n="@@reports-month">Month</option></select></label>
       </div>
       <div class="flex flex-wrap gap-2">
-        <button class="pr-button" type="submit" [disabled]="scheduleEdit.invalid || writing()">{{ editingSchedule() ? 'Save schedule' : 'Create schedule' }}</button>
-        @if (editingSchedule()) { <button class="pr-secondary" type="button" [disabled]="writing()" (click)="editSchedule(null)">Cancel editing</button> }
+        <button class="pr-button" type="submit" [disabled]="scheduleEdit.invalid || writing()">{{ editingSchedule() ? saveScheduleLabel : createScheduleLabel }}</button>
+        @if (editingSchedule()) { <button class="pr-secondary" type="button" [disabled]="writing()" (click)="editSchedule(null)" i18n="@@reports-cancel-editing">Cancel editing</button> }
       </div>
     </form>
   </app-component-card>
@@ -62,18 +62,18 @@
         <div>
           <span class="pr-badge" [attr.data-status]="item.status">{{ label(item.status) }}</span>
           <p class="pr-muted mt-2">{{ item.scope.from }} to {{ item.scope.to }} · {{ item.scope.companyId ? 'Company #' + item.scope.companyId : 'All companies' }} · Definition version {{ item.version }}</p>
-          <p class="pr-muted mt-1">Created {{ item.createdAt | date:'medium':'+0100' }} @if (item.durationMs !== undefined) { · {{ item.durationMs | number }} ms }</p>
+          <p class="pr-muted mt-1"><ng-container i18n="@@reports-created">Created</ng-container> {{ item.createdAt | date:'medium':'+0100' }} @if (item.durationMs !== undefined) { · {{ item.durationMs | number }} ms }</p>
         </div>
         <div class="flex flex-wrap items-end gap-2">
           @if (item.status === 'COMPLETED') {
-            <label class="pr-label">Export format<select class="pr-input" [(ngModel)]="format">
+            <label class="pr-label"><ng-container i18n="@@reports-export-format">Export format</ng-container><select class="pr-input" [(ngModel)]="format">
               @for (type of formats; track type) { <option [ngValue]="type">{{ label(type) }}</option> }
             </select></label>
-            <button class="pr-button" type="button" [disabled]="writing()" (click)="prepareExport(item)">Create and download</button>
+            <button class="pr-button" type="button" [disabled]="writing()" (click)="prepareExport(item)" i18n="@@reports-create-download">Create and download</button>
           }
-          @if (item.status === 'FAILED') { <button class="pr-button" type="button" [disabled]="writing()" (click)="retry(item)">Retry execution</button> }
-          @if (item.status === 'QUEUED' || item.status === 'RUNNING') { <button class="pr-secondary" type="button" (click)="select(item.id)">Refresh status</button> }
-          <a class="pr-secondary" routerLink="/reports/executions">Close result</a>
+          @if (item.status === 'FAILED') { <button class="pr-button" type="button" [disabled]="writing()" (click)="retry(item)" i18n="@@reports-retry-execution">Retry execution</button> }
+          @if (item.status === 'QUEUED' || item.status === 'RUNNING') { <button class="pr-secondary" type="button" (click)="select(item.id)" i18n="@@reports-refresh-status">Refresh status</button> }
+          <a class="pr-secondary" routerLink="/reports/executions" i18n="@@reports-close-result">Close result</a>
         </div>
       </div>
       @if (item.failure) { <p class="pr-error">{{ label(item.failure) }}</p> }
@@ -87,13 +87,13 @@
     <button class="pr-secondary" type="button" (click)="load()">Reload data</button>
   </div>
 } @else if (busy()) {
-  <p class="pr-muted py-5" role="status">Loading report records…</p>
+  <p class="pr-muted py-5" role="status" i18n="@@reports-loading-records">Loading report records…</p>
 } @else {
   @switch (section.view) {
     @case ('executions') {
-      <app-component-card title="Recent executions">
+      <app-component-card title="Recent executions" i18n-title="@@reports-recent-executions">
         <div class="overflow-x-auto"><table class="pr-table w-full">
-          <thead><tr><th scope="col">Report</th><th scope="col">Status</th><th scope="col">Scope</th><th scope="col">Groups</th><th scope="col">Duration</th><th scope="col">Created</th><th scope="col">Action</th></tr></thead>
+          <thead><tr><th scope="col" i18n="@@reports-report">Report</th><th scope="col" i18n="@@reports-status">Status</th><th scope="col" i18n="@@reports-scope">Scope</th><th scope="col" i18n="@@reports-groups">Groups</th><th scope="col" i18n="@@reports-duration">Duration</th><th scope="col" i18n="@@reports-created">Created</th><th scope="col" i18n="@@reports-action">Action</th></tr></thead>
           <tbody>
             @for (item of executions(); track item.id) {
               <tr>
@@ -103,17 +103,17 @@
                 <td>{{ item.rowCount | number }}</td>
                 <td class="whitespace-nowrap">{{ item.durationMs === undefined ? '—' : item.durationMs + ' ms' }}</td>
                 <td class="whitespace-nowrap">{{ item.createdAt | date:'mediumDate':'+0100' }}</td>
-                <td><a class="pr-link" routerLink="/reports/executions" [queryParams]="{ id: item.id }" [attr.aria-label]="'Open ' + title(item.code) + ' execution'">Open</a></td>
+                <td><a class="pr-link" routerLink="/reports/executions" [queryParams]="{ id: item.id }" [attr.aria-label]="'Open ' + title(item.code) + ' execution'" i18n="@@reports-open">Open</a></td>
               </tr>
-            } @empty { <tr><td colspan="7">Your report executions will appear here.</td></tr> }
+            } @empty { <tr><td colspan="7" i18n="@@reports-no-executions-account">Your report executions will appear here.</td></tr> }
           </tbody>
         </table></div>
       </app-component-card>
     }
     @case ('exports') {
-      <app-component-card title="Export history">
+      <app-component-card title="Export history" i18n-title="@@reports-export-history">
         <div class="overflow-x-auto"><table class="pr-table w-full">
-          <thead><tr><th scope="col">File</th><th scope="col">Format</th><th scope="col">Status</th><th scope="col">Available until</th><th scope="col">Action</th></tr></thead>
+          <thead><tr><th scope="col" i18n="@@reports-file">File</th><th scope="col" i18n="@@reports-format">Format</th><th scope="col" i18n="@@reports-status">Status</th><th scope="col" i18n="@@reports-available-until">Available until</th><th scope="col" i18n="@@reports-action">Action</th></tr></thead>
           <tbody>
             @for (item of exports(); track item.id) {
               <tr>
@@ -121,12 +121,12 @@
                 <td><span class="pr-badge" [attr.data-status]="item.status">{{ label(item.status) }}</span></td>
                 <td class="whitespace-nowrap">{{ item.dueAt | date:'medium':'+0100' }}</td>
                 <td>@if (item.status === 'READY') {
-                  <button class="pr-link" type="button" [disabled]="writing()" (click)="download(item)">Download</button>
+                  <button class="pr-link" type="button" [disabled]="writing()" (click)="download(item)" i18n="@@reports-download">Download</button>
                 } @else {
-                  <a class="pr-link" routerLink="/reports/executions" [queryParams]="{ id: item.executionId }">Open execution</a>
+                  <a class="pr-link" routerLink="/reports/executions" [queryParams]="{ id: item.executionId }" i18n="@@reports-open-execution">Open execution</a>
                 }</td>
               </tr>
-            } @empty { <tr><td colspan="5">Create an export from a completed execution.</td></tr> }
+            } @empty { <tr><td colspan="5" i18n="@@reports-create-export-hint">Create an export from a completed execution.</td></tr> }
           </tbody>
         </table></div>
       </app-component-card>

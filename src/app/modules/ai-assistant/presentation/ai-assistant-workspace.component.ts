@@ -1,26 +1,27 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
-import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { DatePipe, DecimalPipe, formatDate } from '@angular/common';
+import { Component, DestroyRef, LOCALE_ID, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, map, Observable, of, Subject, switchMap } from 'rxjs';
-import { apiErrorMessage } from '../../../core/api/api-error';
+import { aiErrorMessage } from './ai-error';
 import { ComponentCardComponent } from '../../../shared/components/common/component-card/component-card.component';
 import { PageBreadcrumbComponent } from '../../../shared/components/common/page-breadcrumb/page-breadcrumb.component';
 import { AiPage, AiRow, AiValue } from '../domain/ai-assistant.models';
-import { AiSection } from '../domain/ai-assistant.navigation';
+import { AI_TITLE, AiSection } from '../domain/ai-assistant.navigation';
 import { AiAssistantApi } from '../infrastructure/ai-assistant-api';
+import { aiCodeLabel } from './ai-labels';
 import { AiCompanyPickerComponent } from './ai-company-picker.component';
 import { AiEditorComponent, AiEditKind } from './ai-editor.component';
 
 interface Scope { companyId: number | null; period: string }
 type WorkspaceData = AiPage<AiRow> | Record<string, number | null> | null;
 const metrics = [
-  ['activeProviders', 'Active providers'], ['activeModels', 'Active models'],
-  ['publishedPrompts', 'Published prompts'], ['activeTools', 'Registered active tools'],
-  ['activeConversations', 'Active conversations'], ['processed', 'Completed requests'],
-  ['failed', 'Failed requests'], ['tokens', 'Tokens used'], ['tools', 'Tool executions'],
-  ['approvals', 'Pending approvals'], ['incidents', 'Safety incidents'], ['averageLatencyMs', 'Average latency (ms)'],
+  ['activeProviders', $localize`:@@ai-assistant-active-providers:Active providers`], ['activeModels', $localize`:@@ai-assistant-active-models:Active models`],
+  ['publishedPrompts', $localize`:@@ai-assistant-published-prompts:Published prompts`], ['activeTools', $localize`:@@ai-assistant-registered-active-tools:Registered active tools`],
+  ['activeConversations', $localize`:@@ai-assistant-active-conversations:Active conversations`], ['processed', $localize`:@@ai-assistant-completed-requests:Completed requests`],
+  ['failed', $localize`:@@ai-assistant-failed-requests:Failed requests`], ['tokens', $localize`:@@ai-assistant-tokens-used:Tokens used`], ['tools', $localize`:@@ai-assistant-tool-executions:Tool executions`],
+  ['approvals', $localize`:@@ai-assistant-pending-approvals:Pending approvals`], ['incidents', $localize`:@@ai-assistant-safety-incidents:Safety incidents`], ['averageLatencyMs', $localize`:@@ai-assistant-average-latency-ms:Average latency (ms)`],
 ] as const;
 const periodPattern = /^(19|20|21)\d{2}-(0[1-9]|1[0-2])$/;
 const currentPeriod = () => new Date(Date.now() + 3600000).toISOString().slice(0, 7);
@@ -38,7 +39,12 @@ export class AiAssistantWorkspaceComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly destroy = inject(DestroyRef);
   protected readonly section = this.route.snapshot.data['section'] as AiSection;
+  private readonly locale = inject(LOCALE_ID);
+  protected readonly title = AI_TITLE;
   protected readonly metrics = metrics;
+  protected readonly status = aiCodeLabel;
+  protected readonly yes = $localize`:@@ai-assistant-yes:Yes`;
+  protected readonly no = $localize`:@@ai-assistant-no:No`;
   protected readonly page = signal<AiPage<AiRow> | null>(null);
   protected readonly dashboard = signal<Record<string, number | null>>({});
   protected readonly busy = signal(false);
@@ -64,7 +70,7 @@ export class AiAssistantWorkspaceComponent implements OnInit {
           : this.api.list(this.section, page, companyId, period);
         return request.pipe(
           map(data => ({ data, error: '' })),
-          catchError(error => of({ data: null, error: apiErrorMessage(error) })),
+          catchError(error => of({ data: null, error: aiErrorMessage(error) })),
         );
       }),
       takeUntilDestroyed(this.destroy),
@@ -116,7 +122,19 @@ export class AiAssistantWorkspaceComponent implements OnInit {
       : Array.isArray(value) ? value.join(', ') || '—' : String(value);
   }
 
-  protected status(value: AiValue | undefined) {
-    return this.text(value).replaceAll('_', ' ').toLowerCase();
+  protected month(value: AiValue | undefined): string {
+    return typeof value === 'string' && periodPattern.test(value)
+      ? formatDate(value + '-01', 'MMMM y', this.locale, 'UTC') : this.text(value);
+  }
+
+  protected rowActionLabel(row: AiRow): string | null {
+    switch (this.section.path) {
+      case 'providers': return $localize`:@@ai-assistant-edit-provider-name:Edit provider ${this.text(row['name'])}:NAME:`;
+      case 'models': return $localize`:@@ai-assistant-edit-model-name:Edit model ${this.text(row['displayName'])}:NAME:`;
+      case 'prompts': return $localize`:@@ai-assistant-review-version:Review ${this.text(row['templateCode'])}:TEMPLATE: version ${this.text(row['version'])}:VERSION:`;
+      case 'tools': return $localize`:@@ai-assistant-disable-tool-name:Disable tool ${this.text(row['name'])}:NAME:`;
+      case 'incidents': return $localize`:@@ai-assistant-update-incident-id:Update incident ${row.id}:ID:`;
+      default: return null;
+    }
   }
 }

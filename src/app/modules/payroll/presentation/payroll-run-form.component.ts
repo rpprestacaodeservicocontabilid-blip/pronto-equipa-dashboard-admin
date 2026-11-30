@@ -28,6 +28,8 @@ export class PayrollRunFormComponent {
   private readonly initialOriginal = payrollQueryParam('original');
   protected readonly date = payrollDate;
   protected readonly titles = RUN_TITLES;
+  protected readonly creatingLabel = $localize`:@@payroll-creating:Creating…`;
+  protected readonly createRunLabel = $localize`:@@payroll-create-run:Create payroll run`;
   protected readonly root = computed(() => ['/payroll', this.context().company.id, this.section().path]);
   protected readonly choices = computed(() => (this.section().create ?? [])
     .filter(type => canCreatePayrollRun(type, this.context().permissions)));
@@ -120,7 +122,7 @@ export class PayrollRunFormComponent {
       expand(result => result.pagination.page < result.pagination.totalPages && result.pagination.page * result.pagination.limit < 5000
         ? this.api.employees(company, result.pagination.page + 1, '', true) : EMPTY),
       reduce((all, result) => {
-        if (result.pagination.total > 5000) throw new Error('There are more than 5,000 active employees. Choose employees for separate batches.');
+        if (result.pagination.total > 5000) throw new Error($localize`:@@payroll-too-many-active-employees:There are more than 5,000 active employees. Choose employees for separate batches.`);
         all.push(...result.data);
         return all;
       }, [] as PayrollEmployee[]),

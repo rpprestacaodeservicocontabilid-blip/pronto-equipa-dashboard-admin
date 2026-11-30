@@ -31,10 +31,10 @@ export function checkedSegments(segments: Segment[]) {
   const ordered = segments.map(({ startDate, endDate }) => ({ startDate, endDate }))
     .sort((a, b) => a.startDate.localeCompare(b.startDate));
   if (!ordered.length || ordered.length > 20 || ordered.some(period => !validRange(period.startDate, period.endDate))) {
-    throw new Error('Enter between 1 and 20 valid leave periods.');
+    throw new Error($localize`:@@leave-enter-between-1-and-20-valid-leave-periods:Enter between 1 and 20 valid leave periods.`);
   }
   if (ordered.some((period, index) => index > 0 && overlap(period, ordered[index - 1]))) {
-    throw new Error('Periods in the same request cannot overlap.');
+    throw new Error($localize`:@@leave-periods-in-the-same-request-cannot-overlap:Periods in the same request cannot overlap.`);
   }
   return ordered;
 }
@@ -50,5 +50,5 @@ export function availableActions(request: LeaveRequest, grants: string[], actorI
 }
 
 export function employeeLabel(employee: EmployeeReference | undefined, id: string) {
-  return employee ? employee.firstName + ' ' + employee.lastName : 'Employee · ' + id.slice(0, 8);
+  return employee ? employee.firstName + ' ' + employee.lastName : $localize`:@@leave-employee-reference:Employee · ${id.slice(0, 8)}:ID:`;
 }

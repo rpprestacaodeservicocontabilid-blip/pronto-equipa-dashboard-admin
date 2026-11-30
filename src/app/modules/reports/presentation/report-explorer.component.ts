@@ -20,6 +20,10 @@ import { ReportResultTableComponent } from './report-result-table.component';
   styleUrl: './platform-reports.css',
 })
 export class ReportExplorerComponent {
+  protected readonly loadingLabel = $localize`:@@reports-loading:Loading…`;
+  protected readonly savingLabel = $localize`:@@reports-saving:Saving…`;
+  protected readonly applyFiltersLabel = $localize`:@@reports-apply-filters:Apply filters`;
+  protected readonly runSaveLabel = $localize`:@@reports-run-save:Run and save report`;
   private readonly api = inject(PlatformReportsApi);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -92,7 +96,7 @@ export class ReportExplorerComponent {
     if (!input.scope.from || !input.scope.to || input.scope.from > input.scope.to) {
       this.applied.set(null);
       this.result.set(null);
-      this.error.set('Enter a start date and an end date in order.');
+      this.error.set($localize`:@@reports-enter-start-end:Enter a start date and an end date in order.`);
       return;
     }
     this.busy.set(true);

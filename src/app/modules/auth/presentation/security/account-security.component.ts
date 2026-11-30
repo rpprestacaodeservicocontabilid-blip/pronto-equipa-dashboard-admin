@@ -11,12 +11,29 @@ import { PageBreadcrumbComponent } from '../../../../shared/components/common/pa
 import { ComponentCardComponent } from '../../../../shared/components/common/component-card/component-card.component';
 import { AuthInputDirective } from '../components/auth-input.directive';
 type SecurityAction = 'current' | 'other' | 'unlink';
+const sessionStatuses: Readonly<Record<string, string>> = {
+  ACTIVE: $localize`:@@account-label-active:Active`,
+  REVOKED: $localize`:@@account-label-revoked:Revoked`,
+  EXPIRED: $localize`:@@account-label-expired:Expired`,
+};
+
 @Component({
   selector: 'app-account-security', standalone: true,
   imports: [FormsModule, DatePipe, PageBreadcrumbComponent, ComponentCardComponent, AuthInputDirective],
   templateUrl: './account-security.component.html',
 })
 export class AccountSecurityComponent implements OnInit {
+  protected sessionLabel(status: string): string {
+    return sessionStatuses[status] ?? status;
+  }
+
+  protected readonly localized = {
+    "account-disconnect-your-google-account": $localize`:@@account-disconnect-your-google-account:Disconnect your Google account?`,
+    "account-revoke-all-other-sessions-this-session-will-stay-active": $localize`:@@account-revoke-all-other-sessions-this-session-will-stay-active:Revoke all other sessions? This session will stay active.`,
+    "account-revoke-the-selected-session-that-session-will-be-signed-out": $localize`:@@account-revoke-the-selected-session-that-session-will-be-signed-out:Revoke the selected session? That session will be signed out.`,
+    "account-none": $localize`:@@account-none:None`,
+  };
+
   readonly auth = inject(AuthService);
   private readonly account = inject(AccountService);
   readonly google = inject(GoogleOAuthService);
@@ -38,7 +55,7 @@ export class AccountSecurityComponent implements OnInit {
   load() { return this.run(async () => { this.session.set(await firstValueFrom(this.account.currentSession())); }); }
   changePassword() {
     return this.run(async () => {
-      if (this.newPassword !== this.confirmPassword) throw new Error('Passwords do not match.');
+      if (this.newPassword !== this.confirmPassword) throw new Error($localize`:@@account-passwords-do-not-match:Passwords do not match.`);
       await firstValueFrom(this.auth.changePassword({ currentPassword: this.currentPassword, newPassword: this.newPassword }));
       this.currentPassword = ''; this.newPassword = ''; this.confirmPassword = '';
     });
@@ -49,14 +66,14 @@ export class AccountSecurityComponent implements OnInit {
     return this.run(async () => {
       if (action === 'current') {
         const id = this.session()?.sessionId;
-        if (!id) throw new Error('Refresh the current session first.');
+        if (!id) throw new Error($localize`:@@account-refresh-the-current-session-first:Refresh the current session first.`);
         await firstValueFrom(this.auth.revokeSession(id));
       } else if (action === 'other') {
         await firstValueFrom(this.account.revokeOtherSessions());
-        this.notice.set('All other sessions have been revoked. This session remains active.');
+        this.notice.set($localize`:@@account-all-other-sessions-have-been-revoked-this-session-remains-active:All other sessions have been revoked. This session remains active.`);
       } else {
         await firstValueFrom(this.account.unlinkGoogle());
-        this.notice.set('Google account disconnected.');
+        this.notice.set($localize`:@@account-google-account-disconnected:Google account disconnected.`);
       }
       this.pending.set(null);
     });
@@ -65,7 +82,7 @@ export class AccountSecurityComponent implements OnInit {
     return this.run(async () => {
       const code = await this.google.authorize();
       await firstValueFrom(this.account.linkGoogle(code));
-      this.notice.set('Google account connected.');
+      this.notice.set($localize`:@@account-google-account-connected:Google account connected.`);
     });
   }
   checkPermission() {
@@ -73,7 +90,7 @@ export class AccountSecurityComponent implements OnInit {
     return this.run(async () => {
       const permission = this.permission.trim();
       const result = await firstValueFrom(this.account.checkPermission(Number(this.auth.claims()!.sub), permission, this.companyId ?? undefined));
-      this.permissionResult.set(`${permission}: ${result.allowed ? 'Allowed' : 'Not allowed'}`);
+      this.permissionResult.set(`${permission}: ${result.allowed ? $localize`:@@account-allowed:Allowed` : $localize`:@@account-not-allowed:Not allowed`}`);
     });
   }
 }

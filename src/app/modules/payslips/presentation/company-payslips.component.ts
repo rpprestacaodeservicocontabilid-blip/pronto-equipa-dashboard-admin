@@ -1,10 +1,11 @@
-import { CurrencyPipe, DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
-import { Component, DestroyRef, PendingTasks, inject, signal } from '@angular/core';
+import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
+import { Component, DestroyRef, LOCALE_ID, PendingTasks, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Observable, firstValueFrom, forkJoin, skip, takeUntil } from 'rxjs';
 import { apiErrorMessage } from '../../../core/api/api-error';
+import { money } from '../../../shared/utils/format-money';
 import { CompanyWorkspace } from '../../../core/api/company-workspace-api';
 import { ComponentCardComponent } from '../../../shared/components/common/component-card/component-card.component';
 import { PageBreadcrumbComponent } from '../../../shared/components/common/page-breadcrumb/page-breadcrumb.component';
@@ -18,15 +19,33 @@ import { PayslipIssuanceComponent } from './payslip-issuance.component';
 
 @Component({
   standalone: true,
-  imports: [FormsModule, RouterLink, CurrencyPipe, DatePipe, DecimalPipe, NgTemplateOutlet, ComponentCardComponent,
+  imports: [FormsModule, RouterLink, DatePipe, DecimalPipe, NgTemplateOutlet, ComponentCardComponent,
     PageBreadcrumbComponent, PayslipIssuanceComponent],
   templateUrl: './company-payslips.component.html',
   styleUrl: './payslip-supervision.css',
 })
 export class CompanyPayslipsComponent {
+  protected readonly moduleTitle = $localize`:@@company-payslips-module-name:Company payslips`;
+  protected readonly myPayslipsLabel = $localize`:@@company-payslips-my-published-payslips:My published payslips`;
+  protected readonly payslipsLabel = $localize`:@@payslips-module-name:Payslips`;
+  protected readonly closeFormLabel = $localize`:@@payslips-close-form:Close form`;
+  protected readonly newBatchLabel = $localize`:@@payslips-new-batch:New batch`;
+  protected readonly loadingLabel = $localize`:@@payslips-loading:Loading…`;
+  protected readonly noBatchesLabel = $localize`:@@payslips-no-batches:No batches.`;
+  protected readonly startGenerationLabel = $localize`:@@company-payslips-start-generation:Start generation`;
+  protected readonly resumeGenerationLabel = $localize`:@@company-payslips-resume-generation:Resume generation`;
+  protected readonly receiptDetailsLabel = $localize`:@@payslips-receipt-details:Payslip details`;
+  protected readonly earningsLabel = $localize`:@@payslips-earnings:Earnings`;
+  protected readonly deductionsLabel = $localize`:@@payslips-deductions:Deductions`;
+  protected readonly closeCorrectionLabel = $localize`:@@company-payslips-close-correction:Close correction form`;
+  protected readonly createCorrectionLabel = $localize`:@@company-payslips-create-correction:Create correction`;
+  protected readonly noPayslipsLabel = $localize`:@@payslips-no-payslips-selection:No payslips for this selection.`;
+  protected readonly defaultPdfTitle = $localize`:@@payslips-default-pdf-title:RECIBO DE VENCIMENTO`;
   private readonly api = inject(CompanyPayslipsApi);
   private readonly route = inject(ActivatedRoute);
   private readonly destroy = inject(DestroyRef);
+  private readonly locale = inject(LOCALE_ID);
+  protected readonly amount = (value: string | number, currency: string) => money(value, currency, this.locale);
   private readonly pending = inject(PendingTasks);
   private generation = 0;
   private issueKey?: { result: string; version: string; key: string };
@@ -61,7 +80,7 @@ export class CompanyPayslipsComponent {
   protected templateCode = '';
   protected templateName = '';
   protected version = '';
-  protected title = 'RECIBO DE VENCIMENTO';
+  protected title = this.defaultPdfTitle;
   protected allowDownload = true;
   protected reportFormat = 'CSV';
   protected reportType = 'summary';
@@ -76,12 +95,16 @@ export class CompanyPayslipsComponent {
       const section = (data['section'] as CompanyPayslipSection | undefined)
         ?? companyPayslipSections.find(option => this.allowed(...option.grants));
       if (!section || !this.allowed(...section.grants)) {
-        this.denied.set('Your company permissions do not include this payslip workspace.');
+        this.denied.set($localize`:@@company-payslips-no-workspace-permission:Your company permissions do not include this payslip workspace.`);
         return;
       }
       this.section.set(section);
       this.refresh();
     });
+  }
+
+  protected issuedSummary(type: string, date: string | null) {
+    return $localize`:@@company-payslips-issued-summary:${this.label(type)}:TYPE: · Issued on ${date ?? '—'}:DATE:`;
   }
 
   protected allowed(...grants: string[]) { return hasPayslipGrants(this.company()?.permissions ?? [], ...grants); }
@@ -110,7 +133,7 @@ export class CompanyPayslipsComponent {
   protected list(page: number) {
     const section = this.section();
     const worker = this.employee.trim();
-    if (!this.own() && worker && !uuid.test(worker)) { this.error.set('Enter a valid worker ID.'); return; }
+    if (!this.own() && worker && !uuid.test(worker)) { this.error.set($localize`:@@payslips-error-worker-id:Enter a valid worker ID.`); return; }
     void this.perform(async id => {
       this.clearReceipt();
       this.directory.set(await this.request(this.api.list(id, this.own() ? { page, limit: 25 } : {
@@ -133,12 +156,12 @@ export class CompanyPayslipsComponent {
         case 'publish':
           this.receipt.set(await this.request(this.api.publish(id, row.id)));
           this.directory.update(page => page ? { ...page, data: page.data.map(item => item.id === row.id ? { ...item, status: 'PUBLISHED' } : item) } : null);
-          this.notice.set('Payslip published to the employee portal.');
+          this.notice.set($localize`:@@company-payslips-notice-published:Payslip published to the employee portal.`);
           break;
         case 'copy':
           this.clearReceipt();
           this.receipt.set(await this.request(this.api.copy(id, row.id)));
-          this.notice.set('Duplicate copy issued.');
+          this.notice.set($localize`:@@company-payslips-notice-duplicate-issued:Duplicate copy issued.`);
           break;
         case 'history': this.events.set((await this.request(this.api.history(id, row.id))).events); break;
         case 'corrections': this.corrections.set(await this.request(this.api.corrections(id, row.id))); break;
@@ -150,7 +173,7 @@ export class CompanyPayslipsComponent {
   protected file(row: CompanyReceipt, action: 'download' | 'print') {
     if (this.busy()) return;
     const tab = action === 'print' ? window.open('about:blank', '_blank') : null;
-    if (action === 'print' && !tab) { this.error.set('Allow pop-ups to open the printable PDF.'); return; }
+    if (action === 'print' && !tab) { this.error.set($localize`:@@payslips-error-enable-popups:Allow pop-ups to open the printable PDF.`); return; }
     if (tab) tab.opener = null;
     void this.perform(async id => {
       try {
@@ -172,7 +195,7 @@ export class CompanyPayslipsComponent {
       }
       this.clearReceipt();
       this.receipt.set(await this.request(this.api.issue(id, input, this.issueKey.key)));
-      this.notice.set('Payroll document recorded.');
+      this.notice.set($localize`:@@company-payslips-notice-document-recorded:Payroll document recorded.`);
     });
   }
 
@@ -182,7 +205,7 @@ export class CompanyPayslipsComponent {
       this.correcting.set(false);
       this.clearReceipt();
       this.receipt.set(await this.request(this.api.receipt(id, correction.correctionPayslipId)));
-      this.notice.set('Correction issued and linked to the original receipt.');
+      this.notice.set($localize`:@@company-payslips-notice-correction-issued:Correction issued and linked to the original receipt.`);
     });
   }
 
@@ -190,7 +213,7 @@ export class CompanyPayslipsComponent {
     void this.perform(async id => {
       const batch = await this.request(this.api.createBatch(id, input));
       this.creatingBatch.set(false);
-      this.notice.set('Batch created. Start generation from its details.');
+      this.notice.set($localize`:@@company-payslips-notice-batch-created:Batch created. Start generation from its details.`);
       await this.loadBatch(id, batch.id);
       this.batches.set(await this.request(this.api.batches(id)));
     });
@@ -201,7 +224,9 @@ export class CompanyPayslipsComponent {
   protected batchAction(row: CompanyBatch, action: 'generate' | 'retry-failed' | 'publish') {
     void this.perform(async id => {
       const output = await this.request(this.api.batchAction(id, row.id, action));
-      this.notice.set(action === 'publish' ? (output.published ?? 0) + ' payslips published.' : 'Batch generation requested.');
+      this.notice.set(action === 'publish'
+        ? $localize`:@@company-payslips-notice-batch-published:${output.published ?? 0}:INTERPOLATION: payslips published.`
+        : $localize`:@@company-payslips-notice-generation-requested:Batch generation requested.`);
       await this.loadBatch(id, row.id);
       this.batches.set(await this.request(this.api.batches(id)));
     });
@@ -230,7 +255,7 @@ export class CompanyPayslipsComponent {
       await this.request(this.api.createVersion(id, row.id, this.version.trim(), this.title.trim()));
       this.version = '';
       this.template.set(await this.request(this.api.template(id, row.id)));
-      this.notice.set('Draft template version saved.');
+      this.notice.set($localize`:@@company-payslips-notice-template-draft-saved:Draft template version saved.`);
     });
   }
 
@@ -240,7 +265,7 @@ export class CompanyPayslipsComponent {
       await this.request(this.api.publishVersion(id, version.id));
       this.template.set(await this.request(this.api.template(id, row.id)));
       this.preview.set(null);
-      this.notice.set('Template version published and available for issuance.');
+      this.notice.set($localize`:@@company-payslips-notice-template-published:Template version published and available for issuance.`);
     });
   }
 
@@ -252,19 +277,19 @@ export class CompanyPayslipsComponent {
         allowWorkerDownload: this.allowDownload, retentionDays: current.retentionDays,
         notifyWorkerOnPublish: current.notifyWorkerOnPublish, requireManualPublication: current.requireManualPublication,
       })));
-      this.notice.set('Employee download policy updated.');
+      this.notice.set($localize`:@@company-payslips-notice-download-policy-updated:Employee download policy updated.`);
     });
   }
 
   protected linkWorker() {
     const actor = this.userId;
     if (!uuid.test(this.employee.trim()) || actor == null || !Number.isSafeInteger(actor) || actor < 1) {
-      this.error.set('Enter a valid worker ID and user ID.');
+      this.error.set($localize`:@@company-payslips-error-worker-and-user:Enter a valid worker ID and user ID.`);
       return;
     }
     void this.perform(async id => {
       await this.request(this.api.link(id, this.employee.trim(), actor));
-      this.notice.set('Employee portal access linked.');
+      this.notice.set($localize`:@@company-payslips-notice-portal-linked:Employee portal access linked.`);
     });
   }
 
@@ -300,7 +325,7 @@ export class CompanyPayslipsComponent {
     this.progress.set(null); this.creatingBatch.set(false); this.templates.set([]); this.template.set(null); this.preview.set(null);
     this.summary.set(null); this.policy.set(null); this.employee = ''; this.userId = null; this.filterStatus = '';
     this.filterType = ''; this.issueKey = undefined; this.templateCode = ''; this.templateName = ''; this.version = '';
-    this.title = 'RECIBO DE VENCIMENTO'; this.reportFormat = 'CSV'; this.reportType = 'summary';
+    this.title = this.defaultPdfTitle; this.reportFormat = 'CSV'; this.reportType = 'summary';
   }
 
   private download(blob: Blob, filename: string) {
@@ -326,7 +351,7 @@ export class CompanyPayslipsComponent {
     const done = this.pending.add();
     this.busy.set(true); this.error.set(''); this.notice.set('');
     try { await task(id); }
-    catch (error) { if (!this.destroy.destroyed && generation === this.generation) this.error.set(apiErrorMessage(error)); }
+    catch (error) { if (!this.destroy.destroyed && generation === this.generation) this.error.set(apiErrorMessage(error, () => $localize`:@@company-payslips-request-failed:The payslip operation could not be completed. Refresh the records and check the current status.`)); }
     finally { if (!this.destroy.destroyed && generation === this.generation) this.busy.set(false); done(); }
   }
 }

@@ -5,10 +5,10 @@
     (cancelled)="pending.set(null)" (saved)="confirmed($event)" />
 }
 
-<app-component-card i18n-title="@@ui-345x4c" title="Filters">
+<app-component-card i18n-title="@@loans-filters" title="Filters">
   <form (ngSubmit)="apply()" class="space-y-4">
     @if (mode === 'reports') {
-      <label class="field max-w-sm">Report
+      <label class="field max-w-sm"><ng-container i18n="@@loans-report">Report</ng-container>
         <select class="control" name="report" [disabled]="exporting()" [ngModel]="report" (ngModelChange)="chooseReport($event)">
           @for (option of reports; track option.report) { <option [ngValue]="option.report">{{ option.title }}</option> }
         </select>
@@ -17,20 +17,20 @@
     @if (report !== 'summary') {
       <fieldset class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" [disabled]="exporting()">
         @if (!byEmployee) {
-          <label class="field">Loan ID <input class="control" name="loan" [(ngModel)]="filters.loanId" maxlength="36" /></label>
+          <label class="field"><ng-container i18n="@@loans-loan-id">Loan ID</ng-container> <input class="control" name="loan" [(ngModel)]="filters.loanId" maxlength="36" /></label>
         }
         @if (report === 'deductions') {
-          <label class="field"><ng-container i18n="@@ui-3pd73">Status</ng-container><select class="control" name="status" [(ngModel)]="filters.status">
-            <option value="">All statuses</option>
-            <option value="APPLIED">Confirmed and partial</option>
+          <label class="field"><ng-container i18n="@@loans-status">Status</ng-container><select class="control" name="status" [(ngModel)]="filters.status">
+            <option value=""><ng-container i18n="@@loans-all-statuses">All statuses</ng-container></option>
+            <option value="APPLIED"><ng-container i18n="@@loans-confirmed-and-partial">Confirmed and partial</ng-container></option>
             @for (status of states; track status) { <option [value]="status">{{ label(status) }}</option> }
           </select></label>
         }
-        <label class="field">{{ report === 'overdue' ? 'Due' : report === 'granted' ? 'Disbursed' : 'Record date' }} from
+        <label class="field">@if (report === 'overdue') { <ng-container i18n="@@loans-due-from">Due from</ng-container> } @else if (report === 'granted') { <ng-container i18n="@@loans-disbursed-from">Disbursed from</ng-container> } @else { <ng-container i18n="@@loans-record-date-from">Record date from</ng-container> }
           <input type="date" class="control" name="from" [(ngModel)]="filters.from" /></label>
-        <label class="field">Through <input type="date" class="control" name="to" [(ngModel)]="filters.to" /></label>
-        <label class="field">Minimum (Kz) <input class="control" name="min" maxlength="16" inputmode="decimal" [(ngModel)]="filters.min" /></label>
-        <label class="field">Maximum (Kz) <input class="control" name="max" maxlength="16" inputmode="decimal" [(ngModel)]="filters.max" /></label>
+        <label class="field"><ng-container i18n="@@loans-through">Through</ng-container> <input type="date" class="control" name="to" [(ngModel)]="filters.to" /></label>
+        <label class="field"><ng-container i18n="@@loans-minimum-kz">Minimum (Kz)</ng-container> <input class="control" name="min" maxlength="16" inputmode="decimal" [(ngModel)]="filters.min" /></label>
+        <label class="field"><ng-container i18n="@@loans-maximum-kz">Maximum (Kz)</ng-container> <input class="control" name="max" maxlength="16" inputmode="decimal" [(ngModel)]="filters.max" /></label>
       </fieldset>
       @if (byEmployee) {
         <div class="max-w-sm">
@@ -41,41 +41,41 @@
           <app-organization-filter [company]="company" [disabled]="exporting()" (scopeChange)="scope = $event" />
         }
       }
-      <button type="submit" class="action action-primary" [disabled]="busy() || exporting()"><ng-container i18n="@@ui-1ml4h1c">Apply filters</ng-container></button>
+      <button type="submit" class="action action-primary" [disabled]="busy() || exporting()"><ng-container i18n="@@loans-apply-filters">Apply filters</ng-container></button>
     }
     @if (filterError()) { <p class="feedback" role="alert">{{ filterError() }}</p> }
   </form>
 </app-component-card>
 
-@if (busy()) { <p class="text-sm text-gray-600 dark:text-gray-400" role="status">Loading financial records…</p> }
+@if (busy()) { <p class="text-sm text-gray-600 dark:text-gray-400" role="status"><ng-container i18n="@@loans-loading-financial-records">Loading financial records…</ng-container></p> }
 @if (error()) {
   <p class="feedback" role="alert">{{ error() }}</p>
-  <button class="action" type="button" (click)="retry()">Try again</button>
+  <button class="action" type="button" (click)="retry()"><ng-container i18n="@@loans-try-again">Try again</ng-container></button>
 }
 @if (data(); as view) {
   <app-component-card [title]="title">
     @if (view.summary; as summary) {
       <dl class="grid gap-4 text-sm text-gray-700 sm:grid-cols-2 xl:grid-cols-4 dark:text-gray-300">
-        <div><dt class="font-semibold">Active and suspended</dt><dd>{{ summary.activeLoans }}</dd></div>
-        <div><dt class="font-semibold">Outstanding principal</dt><dd>{{ money(summary.outstandingPrincipal, summary.currency) }}</dd></div>
-        <div><dt class="font-semibold">Outstanding interest</dt><dd>{{ money(summary.outstandingInterest, summary.currency) }}</dd></div>
-        <div><dt class="font-semibold">Outstanding total</dt><dd>{{ money(summary.outstandingTotal, summary.currency) }}</dd></div>
+        <div><dt class="font-semibold"><ng-container i18n="@@loans-active-and-suspended">Active and suspended</ng-container></dt><dd>{{ summary.activeLoans }}</dd></div>
+        <div><dt class="font-semibold"><ng-container i18n="@@loans-outstanding-principal">Outstanding principal</ng-container></dt><dd>{{ money(summary.outstandingPrincipal, summary.currency) }}</dd></div>
+        <div><dt class="font-semibold"><ng-container i18n="@@loans-outstanding-interest">Outstanding interest</ng-container></dt><dd>{{ money(summary.outstandingInterest, summary.currency) }}</dd></div>
+        <div><dt class="font-semibold"><ng-container i18n="@@loans-outstanding-total">Outstanding total</ng-container></dt><dd>{{ money(summary.outstandingTotal, summary.currency) }}</dd></div>
       </dl>
     } @else {
       @if (report === 'overdue') {
-        <p class="text-sm text-gray-600 dark:text-gray-400">Scheduled amounts show the original installment value. Open a loan to see confirmed payments and its reconciled balance.</p>
+        <p class="text-sm text-gray-600 dark:text-gray-400"><ng-container i18n="@@loans-scheduled-amounts-show-the-original-installment-value-open-a-loan-to-see-confirmed-payments-and-its-reconciled-balance">Scheduled amounts show the original installment value. Open a loan to see confirmed payments and its reconciled balance.</ng-container></p>
       }
       @if (report === 'deductions' && can('deductions.request') && can('loans.read')) {
-        <a class="action" [routerLink]="filters.loanId ? ['/loans', company, 'installments', filters.loanId] : ['/loans', company, 'installments']">Find a loan to request a deduction</a>
+        <a class="action" [routerLink]="filters.loanId ? ['/loans', company, 'installments', filters.loanId] : ['/loans', company, 'installments']"><ng-container i18n="@@loans-find-a-loan-to-request-a-deduction">Find a loan to request a deduction</ng-container></a>
       }
       <div class="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-800">
         <table class="w-full min-w-[40rem] text-start text-sm text-gray-700 dark:text-gray-300">
           <thead class="table-heading"><tr>
-            <th scope="col">Loan</th><th scope="col">{{ byEmployee ? 'Employee ID' : 'Installment' }}</th><th scope="col"><ng-container i18n="@@ui-3pd73">Status</ng-container></th>
-            <th scope="col">{{ report === 'deductions' ? 'Requested' : report === 'overdue' ? 'Scheduled' : 'Granted' }}</th>
-            <th scope="col">{{ report === 'deductions' ? 'Confirmed' : report === 'overdue' ? 'Days overdue' : 'Balance' }}</th>
-            <th scope="col">{{ report === 'deductions' ? 'Payroll run' : report === 'overdue' ? 'Due date' : 'Record date' }}</th>
-            @if (report === 'deductions' && can('deductions.confirm')) { <th scope="col"><span class="sr-only"><ng-container i18n="@@ui-1rx51qc">Actions</ng-container></span></th> }
+            <th scope="col"><ng-container i18n="@@loans-loan">Loan</ng-container></th><th scope="col">@if (byEmployee) { <ng-container i18n="@@loans-employee-id">Employee ID</ng-container> } @else { <ng-container i18n="@@loans-installment">Installment</ng-container> }</th><th scope="col"><ng-container i18n="@@loans-status">Status</ng-container></th>
+            <th scope="col">@if (report === 'deductions') { <ng-container i18n="@@loans-requested">Requested</ng-container> } @else if (report === 'overdue') { <ng-container i18n="@@loans-scheduled">Scheduled</ng-container> } @else { <ng-container i18n="@@loans-granted">Granted</ng-container> }</th>
+            <th scope="col">@if (report === 'deductions') { <ng-container i18n="@@loans-confirmed">Confirmed</ng-container> } @else if (report === 'overdue') { <ng-container i18n="@@loans-days-overdue">Days overdue</ng-container> } @else { <ng-container i18n="@@loans-balance">Balance</ng-container> }</th>
+            <th scope="col">@if (report === 'deductions') { <ng-container i18n="@@loans-payroll-run">Payroll run</ng-container> } @else if (report === 'overdue') { <ng-container i18n="@@loans-due-date">Due date</ng-container> } @else { <ng-container i18n="@@loans-record-date">Record date</ng-container> }</th>
+            @if (report === 'deductions' && can('deductions.confirm')) { <th scope="col"><span class="sr-only"><ng-container i18n="@@loans-actions">Actions</ng-container></span></th> }
           </tr></thead>
           <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
             @for (row of visible(view); track row.id) {
@@ -92,7 +92,7 @@
                   @if (can('deductions.confirm')) {
                     <td class="table-cell">
                       @if (row.status === 'REQUESTED') {
-                        <button class="action" type="button" [disabled]="!!pending() || exporting()" (click)="pending.set(row)">Reconcile</button>
+                        <button class="action" type="button" [disabled]="!!pending() || exporting()" (click)="pending.set(row)"><ng-container i18n="@@loans-reconcile">Reconcile</ng-container></button>
                       }
                     </td>
                   }
@@ -113,23 +113,23 @@
                   <td class="table-cell whitespace-nowrap">{{ (report === 'settled' ? row.updatedAt : row.disbursedAt ?? row.createdAt).slice(0, 10) }}</td>
                 }
               </tr>
-            } @empty { <tr><td colspan="7" class="table-cell">No financial records match the filters.</td></tr> }
+            } @empty { <tr><td colspan="7" class="table-cell"><ng-container i18n="@@loans-no-financial-records-match-the-filters">No financial records match the filters.</ng-container></td></tr> }
           </tbody>
         </table>
       </div>
       <div class="flex flex-wrap items-center justify-between gap-2">
         <p class="text-sm text-gray-600 dark:text-gray-400">{{ view.total }} records · Page {{ page }}</p>
         <div class="flex gap-2">
-          <button class="action" type="button" [disabled]="page <= 1 || exporting()" (click)="go(page - 1)"><ng-container i18n="@@ui-1t5jxvs">Previous</ng-container></button>
-          <button class="action" type="button" [disabled]="page * pageSize >= view.total || exporting()" (click)="go(page + 1)"><ng-container i18n="@@ui-1padbm0">Next</ng-container></button>
+          <button class="action" type="button" [disabled]="page <= 1 || exporting()" (click)="go(page - 1)"><ng-container i18n="@@loans-previous">Previous</ng-container></button>
+          <button class="action" type="button" [disabled]="page * pageSize >= view.total || exporting()" (click)="go(page + 1)"><ng-container i18n="@@loans-next">Next</ng-container></button>
         </div>
       </div>
     }
     @if (can('reports.read') && (view.summary || view.total)) {
       <div class="flex flex-wrap gap-2">
-        <button class="action" type="button" [disabled]="exporting()" (click)="export(view, 'excel')">Export Excel</button>
-        <button class="action" type="button" [disabled]="exporting()" (click)="export(view, 'pdf')">Print / PDF</button>
-        @if (exporting()) { <p role="status" class="self-center text-sm text-gray-600 dark:text-gray-400">Preparing report…</p> }
+        <button class="action" type="button" [disabled]="exporting()" (click)="export(view, 'excel')"><ng-container i18n="@@loans-export-excel">Export Excel</ng-container></button>
+        <button class="action" type="button" [disabled]="exporting()" (click)="export(view, 'pdf')"><ng-container i18n="@@loans-print-pdf">Print / PDF</ng-container></button>
+        @if (exporting()) { <p role="status" class="self-center text-sm text-gray-600 dark:text-gray-400"><ng-container i18n="@@loans-preparing-report">Preparing report…</ng-container></p> }
       </div>
     }
   </app-component-card>

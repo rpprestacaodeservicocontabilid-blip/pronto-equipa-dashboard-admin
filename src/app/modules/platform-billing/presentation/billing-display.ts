@@ -1,30 +1,31 @@
+import { activeLocale } from '../../../core/i18n/locale';
 import { money } from '../../../shared/utils/format-money';
 import { BillingKind, BillingRecord } from '../domain/billing.models';
 
 export type Column = readonly [string, string];
-const reference: Column = ['number', 'Reference'];
-const company: Column = ['companyName', 'Company'];
-const state: Column = ['status', 'Status'];
-const created: Column = ['createdAt', 'Registered'];
-const value: Column = ['amount', 'Amount'];
-export const ageingLabels = ['Current', '1–30 days', '31–60 days', '61–90 days', 'Over 90 days'];
+const reference: Column = ['number', $localize`:@@platform-billing-reference:Reference`];
+const company: Column = ['companyName', $localize`:@@platform-billing-company-2:Company`];
+const state: Column = ['status', $localize`:@@platform-billing-status:Status`];
+const created: Column = ['createdAt', $localize`:@@platform-billing-registered:Registered`];
+const value: Column = ['amount', $localize`:@@platform-billing-amount:Amount`];
+export const ageingLabels = [$localize`:@@platform-billing-current:Current`, $localize`:@@platform-billing-1-30-days:1–30 days`, $localize`:@@platform-billing-31-60-days:31–60 days`, $localize`:@@platform-billing-61-90-days:61–90 days`, $localize`:@@platform-billing-over-90-days:Over 90 days`];
 export const columns: Record<BillingKind, Column[]> = {
-  INVOICE: [reference, company, ['issuedAt', 'Issued'], ['dueAt', 'Due date'], ['total', 'Total'], ['outstanding', 'Outstanding'], state],
-  PAYMENT: [['reference', 'Reference'], company, ['provider', 'Provider'], value, ['updatedAt', 'Last update'], state],
-  PAYMENT_ALLOCATION: [['paymentId', 'Receipt'], ['invoiceId', 'Invoice'], company, value, ['actor', 'Applied by'], created, state],
-  RECEIPT: [reference, company, ['issuedAt', 'Issued'], value, state],
-  CREDIT_NOTE: [reference, company, ['originalNumber', 'Original invoice'], value, ['issuedAt', 'Issued'], state],
-  REFUND: [['id', 'Reference'], company, value, ['reason', 'Reason'], created, state],
-  SCHEDULE: [['key', 'Schedule'], company, ['nextAt', 'Next invoice'], ['intervalMonths', 'Interval (months)'], ['currency', 'Currency'], state],
-  OUTBOX: [['event', 'Event'], company, ['attempts', 'Attempts'], created, state],
-  ACCOUNT: [['name', 'Billing name'], company, ['taxId', 'Tax ID'], ['email', 'Billing email'], state],
-  ACCOUNT_HISTORY: [['name', 'Billing name'], company, ['taxId', 'Tax ID'], ['email', 'Billing email'], created],
-  STATEMENT: [['key', 'Import reference'], company, ['count', 'Entries'], ['importedBy', 'Imported by'], created, state],
-  BANK_ENTRY: [['reference', 'Bank reference'], company, ['occurredAt', 'Movement date'], value, state],
-  RECONCILIATION: [['entryId', 'Bank entry'], company, ['paymentId', 'Payment'], ['actor', 'Reconciled by'], created, state],
-  TAX_RULE: [['version', 'Version'], company, ['basisPoints', 'Rate'], ['validFrom', 'Effective from'], ['validUntil', 'Effective until'], state],
-  SERIES: [['prefix', 'Series'], company, ['documentType', 'Document type'], ['counter', 'Last number'], ['validationReference', 'Validation reference'], state],
-  AUDIT: [['event', 'Operation'], company, ['actor', 'Actor'], ['target', 'Record reference'], created, state],
+  INVOICE: [reference, company, ['issuedAt', $localize`:@@platform-billing-issued:Issued`], ['dueAt', $localize`:@@platform-billing-due-date:Due date`], ['total', $localize`:@@platform-billing-total:Total`], ['outstanding', $localize`:@@platform-billing-outstanding:Outstanding`], state],
+  PAYMENT: [['reference', $localize`:@@platform-billing-reference:Reference`], company, ['provider', $localize`:@@platform-billing-provider:Provider`], value, ['updatedAt', $localize`:@@platform-billing-last-update:Last update`], state],
+  PAYMENT_ALLOCATION: [['paymentId', $localize`:@@platform-billing-receipt:Receipt`], ['invoiceId', $localize`:@@platform-billing-invoice:Invoice`], company, value, ['actor', $localize`:@@platform-billing-applied-by:Applied by`], created, state],
+  RECEIPT: [reference, company, ['issuedAt', $localize`:@@platform-billing-issued:Issued`], value, state],
+  CREDIT_NOTE: [reference, company, ['originalNumber', $localize`:@@platform-billing-original-invoice:Original invoice`], value, ['issuedAt', $localize`:@@platform-billing-issued:Issued`], state],
+  REFUND: [['id', $localize`:@@platform-billing-reference:Reference`], company, value, ['reason', $localize`:@@platform-billing-reason:Reason`], created, state],
+  SCHEDULE: [['key', $localize`:@@platform-billing-schedule:Schedule`], company, ['nextAt', $localize`:@@platform-billing-next-invoice:Next invoice`], ['intervalMonths', $localize`:@@platform-billing-interval-months:Interval (months)`], ['currency', $localize`:@@platform-billing-currency:Currency`], state],
+  OUTBOX: [['event', $localize`:@@platform-billing-event:Event`], company, ['attempts', $localize`:@@platform-billing-attempts:Attempts`], created, state],
+  ACCOUNT: [['name', $localize`:@@platform-billing-billing-name:Billing name`], company, ['taxId', $localize`:@@platform-billing-tax-id:Tax ID`], ['email', $localize`:@@platform-billing-billing-email:Billing email`], state],
+  ACCOUNT_HISTORY: [['name', $localize`:@@platform-billing-billing-name:Billing name`], company, ['taxId', $localize`:@@platform-billing-tax-id:Tax ID`], ['email', $localize`:@@platform-billing-billing-email:Billing email`], created],
+  STATEMENT: [['key', $localize`:@@platform-billing-import-reference:Import reference`], company, ['count', $localize`:@@platform-billing-entries:Entries`], ['importedBy', $localize`:@@platform-billing-imported-by:Imported by`], created, state],
+  BANK_ENTRY: [['reference', $localize`:@@platform-billing-bank-reference:Bank reference`], company, ['occurredAt', $localize`:@@platform-billing-movement-date:Movement date`], value, state],
+  RECONCILIATION: [['entryId', $localize`:@@platform-billing-bank-entry:Bank entry`], company, ['paymentId', $localize`:@@platform-billing-payment:Payment`], ['actor', $localize`:@@platform-billing-reconciled-by:Reconciled by`], created, state],
+  TAX_RULE: [['version', $localize`:@@platform-billing-version:Version`], company, ['basisPoints', $localize`:@@platform-billing-rate:Rate`], ['validFrom', $localize`:@@platform-billing-effective-from:Effective from`], ['validUntil', $localize`:@@platform-billing-effective-until:Effective until`], state],
+  SERIES: [['prefix', $localize`:@@platform-billing-series:Series`], company, ['documentType', $localize`:@@platform-billing-document-type:Document type`], ['counter', $localize`:@@platform-billing-last-number:Last number`], ['validationReference', $localize`:@@platform-billing-validation-reference:Validation reference`], state],
+  AUDIT: [['event', $localize`:@@platform-billing-operation:Operation`], company, ['actor', $localize`:@@platform-billing-actor:Actor`], ['target', $localize`:@@platform-billing-record-reference:Record reference`], created, state],
 };
 
 export const statuses: Partial<Record<BillingKind, string[]>> = {
@@ -38,25 +39,54 @@ export const statuses: Partial<Record<BillingKind, string[]>> = {
 };
 
 export const detailColumns: Partial<Record<BillingKind, Column[]>> = {
-  INVOICE: [['id', 'Record ID'], ['paid', 'Paid'], ['credited', 'Credit applied'], ['tax', 'Tax'],
-    ['subscriptionId', 'Subscription'], ['originalInvoiceId', 'Original invoice'], ['reason', 'Reason']],
-  PAYMENT: [['id', 'Record ID'], ['invoiceId', 'Initial invoice'], ['allocated', 'Applied'], ['availableToAllocate', 'Available to apply'],
-    ['requestedBy', 'Recorded by'], ['confirmedBy', 'Confirmed by'], ['confirmedAt', 'Confirmed'], ['evidence', 'Evidence']],
-  RECEIPT: [['invoiceId', 'Invoice'], ['paymentId', 'Payment']],
-  CREDIT_NOTE: [['invoiceId', 'Invoice'], ['reason', 'Reason']],
-  REFUND: [['paymentId', 'Payment'], ['requestedBy', 'Requested by'], ['approvedBy', 'Reviewed by'], ['executedBy', 'Completed by'],
-    ['completedAt', 'Completed'], ['evidence', 'Evidence']],
-  ACCOUNT: [['address', 'Billing address'], ['updatedAt', 'Last change']],
-  ACCOUNT_HISTORY: [['address', 'Billing address']],
-  BANK_ENTRY: [['paymentId', 'Payment'], ['reconciliationId', 'Reconciliation'], ['reviewReason', 'Discrepancy'], ['reviewedBy', 'Reviewed by'], ['reviewedAt', 'Reviewed']],
-  RECONCILIATION: [['id', 'Record ID'], ['amount', 'Matched amount'], ['reversalReason', 'Reversal reason'], ['reversedBy', 'Reversed by'], ['reversedAt', 'Reversed']],
-  AUDIT: [['reason', 'Reason']],
-  TAX_RULE: [['legalReference', 'Fiscal reference']],
-  OUTBOX: [['invoiceId', 'Invoice'], ['paymentId', 'Payment']],
-  SCHEDULE: [['subscriptionId', 'Subscription'], ['dueDays', 'Payment term (days)'], ['automatic', 'Automatic']],
+  INVOICE: [['id', $localize`:@@platform-billing-record-id:Record ID`], ['paid', $localize`:@@platform-billing-paid:Paid`], ['credited', $localize`:@@platform-billing-credit-applied:Credit applied`], ['tax', $localize`:@@platform-billing-tax:Tax`],
+    ['subscriptionId', $localize`:@@platform-billing-subscription:Subscription`], ['originalInvoiceId', $localize`:@@platform-billing-original-invoice:Original invoice`], ['reason', $localize`:@@platform-billing-reason:Reason`]],
+  PAYMENT: [['id', $localize`:@@platform-billing-record-id:Record ID`], ['invoiceId', $localize`:@@platform-billing-initial-invoice:Initial invoice`], ['allocated', $localize`:@@platform-billing-applied:Applied`], ['availableToAllocate', $localize`:@@platform-billing-available-to-apply:Available to apply`],
+    ['requestedBy', $localize`:@@platform-billing-recorded-by:Recorded by`], ['confirmedBy', $localize`:@@platform-billing-confirmed-by:Confirmed by`], ['confirmedAt', $localize`:@@platform-billing-confirmed:Confirmed`], ['evidence', $localize`:@@platform-billing-evidence:Evidence`]],
+  RECEIPT: [['invoiceId', $localize`:@@platform-billing-invoice:Invoice`], ['paymentId', $localize`:@@platform-billing-payment:Payment`]],
+  CREDIT_NOTE: [['invoiceId', $localize`:@@platform-billing-invoice:Invoice`], ['reason', $localize`:@@platform-billing-reason:Reason`]],
+  REFUND: [['paymentId', $localize`:@@platform-billing-payment:Payment`], ['requestedBy', $localize`:@@platform-billing-requested-by:Requested by`], ['approvedBy', $localize`:@@platform-billing-reviewed-by:Reviewed by`], ['executedBy', $localize`:@@platform-billing-completed-by:Completed by`],
+    ['completedAt', $localize`:@@platform-billing-completed:Completed`], ['evidence', $localize`:@@platform-billing-evidence:Evidence`]],
+  ACCOUNT: [['address', $localize`:@@platform-billing-billing-address:Billing address`], ['updatedAt', $localize`:@@platform-billing-last-change:Last change`]],
+  ACCOUNT_HISTORY: [['address', $localize`:@@platform-billing-billing-address:Billing address`]],
+  BANK_ENTRY: [['paymentId', $localize`:@@platform-billing-payment:Payment`], ['reconciliationId', $localize`:@@platform-billing-reconciliation:Reconciliation`], ['reviewReason', $localize`:@@platform-billing-discrepancy:Discrepancy`], ['reviewedBy', $localize`:@@platform-billing-reviewed-by:Reviewed by`], ['reviewedAt', $localize`:@@platform-billing-reviewed:Reviewed`]],
+  RECONCILIATION: [['id', $localize`:@@platform-billing-record-id:Record ID`], ['amount', $localize`:@@platform-billing-matched-amount:Matched amount`], ['reversalReason', $localize`:@@platform-billing-reversal-reason:Reversal reason`], ['reversedBy', $localize`:@@platform-billing-reversed-by:Reversed by`], ['reversedAt', $localize`:@@platform-billing-reversed:Reversed`]],
+  AUDIT: [['reason', $localize`:@@platform-billing-reason:Reason`]],
+  TAX_RULE: [['legalReference', $localize`:@@platform-billing-fiscal-reference:Fiscal reference`]],
+  OUTBOX: [['invoiceId', $localize`:@@platform-billing-invoice:Invoice`], ['paymentId', $localize`:@@platform-billing-payment:Payment`]],
+  SCHEDULE: [['subscriptionId', $localize`:@@platform-billing-subscription:Subscription`], ['dueDays', $localize`:@@platform-billing-payment-term-days:Payment term (days)`], ['automatic', $localize`:@@platform-billing-automatic:Automatic`]],
 };
 
-export const statusLabel = (value: string) => value.toLowerCase().replaceAll('_', ' ').replace(/^./, char => char.toUpperCase());
+const labels: Readonly<Record<string, string>> = {
+  DRAFT: $localize`:@@platform-billing-draft:Draft`,
+  ISSUED: $localize`:@@platform-billing-issued:Issued`,
+  PARTIALLY_PAID: $localize`:@@platform-billing-partially-paid:Partially paid`,
+  PAID: $localize`:@@platform-billing-paid:Paid`,
+  PENDING: $localize`:@@platform-billing-pending:Pending`,
+  CONFIRMED: $localize`:@@platform-billing-confirmed:Confirmed`,
+  FAILED: $localize`:@@platform-billing-failed:Failed`,
+  REQUESTED: $localize`:@@platform-billing-requested:Requested`,
+  APPROVED: $localize`:@@platform-billing-approved:Approved`,
+  COMPLETED: $localize`:@@platform-billing-completed:Completed`,
+  REJECTED: $localize`:@@platform-billing-rejected:Rejected`,
+  ACTIVE: $localize`:@@platform-billing-active:Active`,
+  CANCELLED: $localize`:@@platform-billing-cancelled:Cancelled`,
+  RETRY: $localize`:@@platform-billing-retry:Retry`,
+  DEAD: $localize`:@@platform-billing-dead:Dead`,
+  PROCESSED_INTERNAL: $localize`:@@platform-billing-processed-internal:Processed internal`,
+  PUBLISHED: $localize`:@@platform-billing-published:Published`,
+  UNMATCHED: $localize`:@@platform-billing-unmatched:Unmatched`,
+  DISPUTED: $localize`:@@platform-billing-disputed:Disputed`,
+  MATCHED: $localize`:@@platform-billing-matched:Matched`,
+  REVERSED: $localize`:@@platform-billing-reversed:Reversed`,
+  OVERDUE: $localize`:@@platform-billing-overdue:Overdue`,
+  INVOICE: $localize`:@@platform-billing-invoice:Invoice`,
+  RECEIPT: $localize`:@@platform-billing-receipt:Receipt`,
+  CREDIT_NOTE: $localize`:@@platform-billing-credit-note:Credit note`,
+  DEBIT_NOTE: $localize`:@@platform-billing-debit-note:Debit note`,
+};
+
+export const statusLabel = (value: string) => labels[value.toUpperCase()] ?? value.toLowerCase().replaceAll('_', ' ').replace(/^./, char => char.toUpperCase());
 export function statusTone(status: string) {
   if (['PAID', 'CONFIRMED', 'COMPLETED', 'MATCHED', 'ACTIVE', 'PROCESSED_INTERNAL', 'PUBLISHED'].includes(status)) {
     return 'bg-success-50 text-success-700 dark:bg-success-500/15 dark:text-success-400';
@@ -75,7 +105,7 @@ export function openBalance(record: BillingRecord) {
   const result = balance > 0n ? balance : 0n;
   return `${result / 100n}.${String(result % 100n).padStart(2, '0')}`;
 }
-const date = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Luanda', dateStyle: 'medium' });
+const date = new Intl.DateTimeFormat(activeLocale(), { timeZone: 'Africa/Luanda', dateStyle: 'medium' });
 export function cell(record: BillingRecord, key: string): string {
   const value = Object.hasOwn(record, key) ? record[key as keyof BillingRecord] : record.data[key];
   if (key === 'number') return String(value || record.key);
@@ -89,5 +119,5 @@ export function cell(record: BillingRecord, key: string): string {
     const day = new Date(String(value));
     return Number.isFinite(day.getTime()) ? date.format(day) : '—';
   }
-  return typeof value === 'boolean' ? (value ? 'Yes' : 'No') : String(value);
+  return typeof value === 'boolean' ? (value ? $localize`:@@platform-billing-yes:Yes` : $localize`:@@platform-billing-no:No`) : String(value);
 }

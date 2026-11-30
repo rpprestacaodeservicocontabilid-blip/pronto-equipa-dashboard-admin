@@ -39,6 +39,10 @@ const detailKeys: Record<string, readonly string[]> = {
   styleUrl: './audit.css',
 })
 export class AuditManagementComponent implements OnInit {
+  protected viewItem(id: string): string {
+    return $localize`:@@audit-view-item:View ${id}:ID:`;
+  }
+
   private readonly api = inject(AuditApi);
   private readonly route = inject(ActivatedRoute);
   private readonly auth = inject(AuthService);
@@ -59,9 +63,9 @@ export class AuditManagementComponent implements OnInit {
   protected readonly offset = signal(0);
   protected readonly pageSize = 25;
   protected readonly exposedMetrics = [
-    ['openAlerts', 'Open alerts'], ['ingestionLagMs', 'Ingestion lag (ms)'], ['retries', 'Ingestion retries'],
-    ['deadLetters', 'Failed ingest events'], ['pendingOutbox', 'Pending deliveries'],
-    ['deadOutbox', 'Failed deliveries'], ['publishedEvents', 'Published events'], ['pendingExports', 'Pending exports'],
+    ['openAlerts', $localize`:@@audit-open-alerts:Open alerts`], ['ingestionLagMs', $localize`:@@audit-ingestion-lag-ms:Ingestion lag (ms)`], ['retries', $localize`:@@audit-ingestion-retries:Ingestion retries`],
+    ['deadLetters', $localize`:@@audit-failed-ingest-events:Failed ingest events`], ['pendingOutbox', $localize`:@@audit-pending-deliveries:Pending deliveries`],
+    ['deadOutbox', $localize`:@@audit-failed-deliveries:Failed deliveries`], ['publishedEvents', $localize`:@@audit-published-events:Published events`], ['pendingExports', $localize`:@@audit-pending-exports:Pending exports`],
   ] as const;
   protected readonly actions = computed(() => this.rowCommands(this.selected()).filter(action => this.can(action.grant)));
   protected readonly currentDetails = computed(() => {
@@ -151,14 +155,14 @@ export class AuditManagementComponent implements OnInit {
       if (command.feedback === 'verification') {
         const checks = result as AuditChecks;
         const reference = checks.checksum ? ' · ' + checks.checksum : '';
-        if (checks.valid) this.notice.set('Verification passed' + reference + '.');
-        else this.actionError.set('Verification found an integrity problem. Review the verification results.');
+        if (checks.valid) this.notice.set($localize`:@@audit-verification-passed:Verification passed` + reference + '.');
+        else this.actionError.set($localize`:@@audit-verification-found-an-integrity-problem-review-the-verification-results:Verification found an integrity problem. Review the verification results.`);
       } else if (command.feedback === 'reconciliation') {
         const counts = result as Record<string, unknown>;
-        this.notice.set(`Reconciliation completed. Scanned ${counts['scanned']}, ingested ${counts['ingested']}, duplicates ${counts['duplicates']}, failed ${counts['failed']}.`);
+        this.notice.set($localize`:@@audit-reconciliation-completed:Reconciliation completed. Scanned ${counts['scanned']}:SCANNED:, ingested ${counts['ingested']}:INGESTED:, duplicates ${counts['duplicates']}:DUPLICATES:, failed ${counts['failed']}:FAILED:.`);
       } else {
         const status = 'status' in result && typeof result.status === 'string' ? ' · ' + auditLabel(result.status) : '';
-        this.notice.set('Action recorded' + status + '.');
+        this.notice.set($localize`:@@audit-action-recorded:Action recorded` + status + '.');
       }
       await this.load(selected ? this.offset() : 0);
     } catch (error) {
@@ -185,7 +189,7 @@ export class AuditManagementComponent implements OnInit {
       link.download = `audit-${row.kind.toLowerCase()}-${row.id}.json`;
       link.click();
       globalThis.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      this.notice.set('Download started.');
+      this.notice.set($localize`:@@audit-download-started:Download started.`);
     } catch (error) {
       if (this.purpose.current() === context) this.actionError.set(apiErrorMessage(error));
     }
@@ -194,7 +198,7 @@ export class AuditManagementComponent implements OnInit {
 
   protected value(row: AuditObject, key: string) {
     const raw = key === 'type' ? row.data['type'] ?? row.data['eventType'] : row.data[key];
-    if (typeof raw === 'boolean') return raw ? 'Yes' : 'No';
+    if (typeof raw === 'boolean') return raw ? $localize`:@@audit-yes:Yes` : $localize`:@@audit-no:No`;
     return typeof raw === 'string' || typeof raw === 'number' ? raw : '—';
   }
 
@@ -208,28 +212,28 @@ export class AuditManagementComponent implements OnInit {
     switch (row.kind) {
       case 'INVESTIGATION':
         return row.status === 'OPEN' ? [
-          auditRowCommand('Attach records', path + '/evidence', 'investigations:update', auditRecordIds),
-          auditRowCommand('Close investigation', path + '/close', 'investigations:close', auditReasons),
+          auditRowCommand($localize`:@@audit-attach-records:Attach records`, path + '/evidence', 'investigations:update', auditRecordIds),
+          auditRowCommand($localize`:@@audit-close-investigation:Close investigation`, path + '/close', 'investigations:close', auditReasons),
         ] : [];
       case 'EVIDENCE':
-        return [{ ...auditRowCommand('Verify evidence', path + '/verify', 'evidence:verify'), feedback: 'verification' }];
+        return [{ ...auditRowCommand($localize`:@@audit-verify-evidence:Verify evidence`, path + '/verify', 'evidence:verify'), feedback: 'verification' }];
       case 'EXPORT':
         return row.status === 'PENDING_APPROVAL' && !this.ownsExport(row) ? [
-          auditRowCommand('Approve export', path + '/approve', 'exports:approve', auditReasons),
-          auditRowCommand('Reject export', path + '/reject', 'exports:reject', auditReasons),
+          auditRowCommand($localize`:@@audit-approve-export:Approve export`, path + '/approve', 'exports:approve', auditReasons),
+          auditRowCommand($localize`:@@audit-reject-export:Reject export`, path + '/reject', 'exports:reject', auditReasons),
         ] : [];
       case 'LEGAL_HOLD':
-        return row.status === 'ACTIVE' ? [auditRowCommand('Release legal hold', path + '/release', 'legal-holds:release', auditReasons)] : [];
+        return row.status === 'ACTIVE' ? [auditRowCommand($localize`:@@audit-release-legal-hold:Release legal hold`, path + '/release', 'legal-holds:release', auditReasons)] : [];
       case 'RETENTION':
-        return row.status === 'ACTIVE' ? [auditRowCommand('Run archive', path + '/execute', 'retention:manage', [],
-          'Run the current retention policy. Legal holds and open investigations protect matching records.')] : [];
+        return row.status === 'ACTIVE' ? [auditRowCommand($localize`:@@audit-run-archive:Run archive`, path + '/execute', 'retention:manage', [],
+          $localize`:@@audit-run-the-current-retention-policy-legal-holds-and-open-investigations-protect-matching-records:Run the current retention policy. Legal holds and open investigations protect matching records.`)] : [];
       case 'OUTBOX':
-        return ['DEAD', 'RETRY'].includes(row.status) ? [auditRowCommand('Retry delivery', path + '/retry', 'administration:manage', auditReasons)] : [];
+        return ['DEAD', 'RETRY'].includes(row.status) ? [auditRowCommand($localize`:@@audit-retry-delivery:Retry delivery`, path + '/retry', 'administration:manage', auditReasons)] : [];
       case 'INGESTION_FAILURE':
-        return ['DEAD', 'RETRY'].includes(row.status) ? [auditRowCommand('Retry ingestion', path + '/retry', 'administration:manage', [],
-          'Replay this event from its validated source payload.')] : [];
+        return ['DEAD', 'RETRY'].includes(row.status) ? [auditRowCommand($localize`:@@audit-retry-ingestion:Retry ingestion`, path + '/retry', 'administration:manage', [],
+          $localize`:@@audit-replay-this-event-from-its-validated-source-payload:Replay this event from its validated source payload.`)] : [];
       case 'ALERT':
-        return row.status === 'OPEN' ? [auditRowCommand('Acknowledge alert', path + '/acknowledge', 'alerts:manage', auditReasons)] : [];
+        return row.status === 'OPEN' ? [auditRowCommand($localize`:@@audit-acknowledge-alert:Acknowledge alert`, path + '/acknowledge', 'alerts:manage', auditReasons)] : [];
       default:
         return [];
     }

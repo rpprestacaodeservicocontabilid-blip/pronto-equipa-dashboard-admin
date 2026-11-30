@@ -1,3 +1,5 @@
+import { reportFieldName } from './company-report-display';
+
 export type Domain = 'hr' | 'contracts' | 'attendance' | 'leave' | 'payroll' | 'tax' | 'payments' | 'loans' | 'payslips';
 export interface ReportFilters {
   from?: string; to?: string; employeeId?: string; departmentId?: number; status?: string; limit?: number;
@@ -22,12 +24,14 @@ export interface CompanyIndicators {
   asOf: string; workforce: { active: number; total: number }; payrollByCurrency: ReportTotals[];
 }
 export const domainLabels: Record<Domain, string> = {
-  hr: 'Human resources', contracts: 'Contracts', attendance: 'Attendance', leave: 'Leave and absences',
-  payroll: 'Payroll', tax: 'IRT and INSS', payments: 'Payments', loans: 'Loans', payslips: 'Payslips',
+  hr: $localize`:@@reports-domain-hr:Human resources`, contracts: $localize`:@@reports-domain-contracts:Contracts`,
+  attendance: $localize`:@@reports-domain-attendance:Attendance`, leave: $localize`:@@reports-domain-leave:Leave and absences`,
+  payroll: $localize`:@@reports-domain-payroll:Payroll`, tax: $localize`:@@reports-domain-tax:IRT and INSS`,
+  payments: $localize`:@@reports-domain-payments:Payments`, loans: $localize`:@@reports-domain-loans:Loans`, payslips: $localize`:@@reports-domain-payslips:Payslips`,
 };
 
 export function fieldLabel(key: string) {
-  const labels: Record<string, string> = { id: 'ID', employeeId: 'Worker ID', runId: 'Payroll run ID', irt: 'IRT',
-    employeeInss: 'Worker INSS', employerInss: 'Employer INSS', legalRuleSetVersion: 'Legal rule version' };
-  return labels[key] ?? key.charAt(0).toUpperCase() + key.slice(1).replace(/([A-Z])/g, ' $1');
+  const labels: Record<string, string> = { id: 'ID', employeeId: $localize`:@@reports-worker-id:Worker ID`, runId: $localize`:@@reports-payroll-run-id:Payroll run ID`, irt: 'IRT',
+    employeeInss: $localize`:@@reports-worker-inss:Worker INSS`, employerInss: $localize`:@@reports-employer-inss:Employer INSS`, legalRuleSetVersion: $localize`:@@reports-legal-rule-version:Legal rule version` };
+  return labels[key] ?? reportFieldName(key, key.charAt(0).toUpperCase() + key.slice(1).replace(/([A-Z])/g, ' $1'));
 }

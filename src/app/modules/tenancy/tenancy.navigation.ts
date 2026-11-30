@@ -1,4 +1,6 @@
-import { CompanyStatus } from './companies.service';
+import type { CompanyStatus } from './companies.service';
+
+export const TENANCY_TITLE = $localize`:@@tenancy-companies:Companies`;
 
 export const TENANCY_SECTIONS: readonly {
   path: string;
@@ -6,8 +8,8 @@ export const TENANCY_SECTIONS: readonly {
   group: string;
   status?: CompanyStatus;
 }[] = [
-  { path: 'overview', title: $localize`:@@ui-thnxru:Overview`, group: 'Monitoring' },
-  { path: '', title: $localize`:@@ui-i4yiur:All companies`, group: 'Company directory' },
-  { path: 'active', title: $localize`:@@ui-1mljis0:Active companies`, group: 'Company directory', status: 'ACTIVE' },
-  { path: 'suspended', title: $localize`:@@ui-134xxyp:Suspended companies`, group: 'Lifecycle', status: 'SUSPENDED' },
+  { path: 'overview', title: $localize`:@@tenancy-overview:Overview`, group: $localize`:@@tenancy-monitoring:Monitoring` },
+  { path: '', title: $localize`:@@tenancy-all-companies:All companies`, group: $localize`:@@tenancy-directory:Company directory` },
+  { path: 'active', title: $localize`:@@tenancy-active-companies:Active companies`, group: $localize`:@@tenancy-directory:Company directory`, status: 'ACTIVE' },
+  { path: 'suspended', title: $localize`:@@tenancy-suspended-companies:Suspended companies`, group: $localize`:@@tenancy-lifecycle:Lifecycle`, status: 'SUSPENDED' },
 ];

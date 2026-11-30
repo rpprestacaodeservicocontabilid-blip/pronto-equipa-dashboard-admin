@@ -1,13 +1,13 @@
-import { DatePipe, NgTemplateOutlet } from '@angular/common';
+import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { CompanyMembership, CompanyWorkspaceApi } from '../../../core/api/company-workspace-api';
-import { apiErrorMessage } from '../../../core/api/api-error';
 import { ComponentCardComponent } from '../../../shared/components/common/component-card/component-card.component';
 import { PageBreadcrumbComponent } from '../../../shared/components/common/page-breadcrumb/page-breadcrumb.component';
+import { notificationError } from '../application/notification-error';
 import { NotificationInbox } from '../application/notification-inbox.service';
 import { InboxFilter, InboxItem, NotificationChannel, NotificationPreference, NotificationRecord, notificationCategories,
   notificationChannels, notificationLabel } from '../domain/notifications.models';
@@ -16,11 +16,24 @@ import { NotificationsApi } from '../infrastructure/notifications-api.service';
 @Component({
   selector: 'app-notification-inbox',
   standalone: true,
-  imports: [DatePipe, NgTemplateOutlet, FormsModule, RouterLink, ComponentCardComponent, PageBreadcrumbComponent],
+  imports: [DatePipe, DecimalPipe, NgTemplateOutlet, FormsModule, RouterLink, ComponentCardComponent, PageBreadcrumbComponent],
   templateUrl: './notification-inbox.component.html',
   styleUrl: './notifications.css',
 })
 export class NotificationInboxComponent {
+  protected mailboxLabel(company: number | null): string {
+    return company ? $localize`:@@notifications-company-mailbox:Company #${company}:COMPANY:` : this.localized['notifications-platform-mailbox'];
+  }
+
+  protected readonly localized = {
+    "notifications-platform-mailbox": $localize`:@@notifications-platform-mailbox:Platform mailbox`,
+    "notifications-back-to-my-notifications": $localize`:@@notifications-back-to-my-notifications:Back to my notifications`,
+    "notifications-manage-preferences": $localize`:@@notifications-manage-preferences:Manage preferences`,
+    "notifications-enabled": $localize`:@@notifications-enabled:Enabled`,
+    "notifications-disabled": $localize`:@@notifications-disabled:Disabled`,
+    "notifications-all-active": $localize`:@@notifications-all-active:All active`,
+  };
+
   private readonly api = inject(NotificationsApi);
   private readonly workspace = inject(CompanyWorkspaceApi);
   private readonly destroyRef = inject(DestroyRef);
@@ -28,6 +41,9 @@ export class NotificationInboxComponent {
   private readonly router = inject(Router);
   protected readonly inbox = inject(NotificationInbox);
   protected readonly preferencePage = Boolean(this.route.snapshot.data['preferences']);
+  protected readonly pageTitle = this.preferencePage
+    ? $localize`:@@notifications-notification-preferences:Notification preferences`
+    : $localize`:@@notifications-my-notifications:My notifications`;
   protected readonly companies = signal<CompanyMembership[] | null>(null);
   protected readonly loadingCompanies = signal(false);
   protected readonly company = signal<number | null>(null);
@@ -65,7 +81,7 @@ export class NotificationInboxComponent {
     this.loadingCompanies.set(true);
     this.workspace.companies().pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.loadingCompanies.set(false))).subscribe({
       next: result => this.companies.set(result.filter(item => item.status === 'ACTIVE')),
-      error: error => this.error.set(apiErrorMessage(error)),
+      error: error => this.error.set(notificationError(error)),
     });
   }
 
@@ -118,7 +134,7 @@ export class NotificationInboxComponent {
     this.writing.set(true);
     this.api.mark(this.company(), action, id).pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.writing.set(false))).subscribe({
       next: () => { if (revision === this.revision) this.load(); },
-      error: error => this.fail(error, revision),
+      error: error => this.fail(error, revision, 'write'),
     });
   }
 
@@ -139,7 +155,7 @@ export class NotificationInboxComponent {
         this.preferences.update(rows => [...rows.filter(row => row.category !== input.category || row.channel !== channel), input]);
         this.history.set(null);
       },
-      error: error => this.fail(error, revision),
+      error: error => this.fail(error, revision, 'write'),
     });
   }
 
@@ -151,9 +167,9 @@ export class NotificationInboxComponent {
     });
   }
 
-  private fail(error: unknown, revision: number) {
+  private fail(error: unknown, revision: number, operation: 'load' | 'write' = 'load') {
     if (revision !== this.revision) return;
     this.loading.set(false);
-    this.error.set(apiErrorMessage(error));
+    this.error.set(notificationError(error, operation));
   }
 }

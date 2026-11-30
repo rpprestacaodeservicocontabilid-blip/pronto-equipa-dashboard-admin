@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, DestroyRef, Input, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -17,7 +17,7 @@ import { OrganizationHistoryComponent } from '../history/organization-history.co
 @Component({
   selector: 'app-organization-resource',
   standalone: true,
-  imports: [DatePipe, FormsModule, RouterLink, ComponentCardComponent, OrganizationRecordEditorComponent,
+  imports: [DatePipe, DecimalPipe, FormsModule, RouterLink, ComponentCardComponent, OrganizationRecordEditorComponent,
     OrganizationRecordChildrenComponent, OrganizationHistoryComponent],
   templateUrl: './organization-resource.component.html',
 })

@@ -8,21 +8,21 @@ import { Segment } from '../../domain/leave.models';
   imports: [FormsModule],
   template: `
     <fieldset class="space-y-3">
-      <legend class="mb-2 text-sm font-semibold text-gray-900 dark:text-gray-100">Leave periods</legend>
+      <legend class="mb-2 text-sm font-semibold text-gray-900 dark:text-gray-100"><ng-container i18n="@@leave-leave-periods">Leave periods</ng-container></legend>
       @for (period of periods; track $index; let index = $index) {
         <div class="grid items-end gap-2 sm:grid-cols-[1fr_1fr_auto]">
-          <label class="field">Start date
+          <label class="field"><ng-container i18n="@@leave-start-date">Start date</ng-container>
             <input class="control" type="date" [ngModel]="period.startDate" [ngModelOptions]="{standalone: true}"
               (ngModelChange)="replace(index, 'startDate', $event)" [attr.min]="minimum || null" [attr.max]="maximum || null" />
           </label>
-          <label class="field">End date
+          <label class="field"><ng-container i18n="@@leave-end-date">End date</ng-container>
             <input class="control" type="date" [ngModel]="period.endDate" [ngModelOptions]="{standalone: true}"
               (ngModelChange)="replace(index, 'endDate', $event)" [attr.min]="period.startDate || minimum || null" [attr.max]="maximum || null" />
           </label>
-          <button class="action" type="button" (click)="remove(index)" [disabled]="periods.length < 2">Remove period</button>
+          <button class="action" type="button" (click)="remove(index)" [disabled]="periods.length < 2"><ng-container i18n="@@leave-remove-period">Remove period</ng-container></button>
         </div>
       }
-      <button class="action" type="button" [disabled]="periods.length >= 20" (click)="add()">Add period</button>
+      <button class="action" type="button" [disabled]="periods.length >= 20" (click)="add()"><ng-container i18n="@@leave-add-period">Add period</ng-container></button>
     </fieldset>
   `,
 })
