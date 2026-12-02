@@ -1,10 +1,10 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, input, signal } from '@angular/core';
-import { of, map, Observable } from 'rxjs';
+import { forkJoin, of, map, Observable } from 'rxjs';
 import { CompanyWorkspace } from '../../../core/api/company-workspace-api';
 import { ComponentCardComponent } from '../../../shared/components/common/component-card/component-card.component';
 import { payrollDate, payrollLabel, payrollMoney } from '../domain/payroll-format';
-import { PayrollApproval, PayrollClosing, PayrollInstruction, PayrollIssue, PayrollRun, PayrollSummary } from '../domain/payroll.models';
+import { PayrollAnnulment, PayrollApproval, PayrollClosing, PayrollInstruction, PayrollIssue, PayrollRun, PayrollSummary } from '../domain/payroll.models';
 import { HISTORY_READ, PAYMENTS_READ, PayrollTab, SENSITIVE_RESULTS } from '../domain/payroll-sections';
 import { PayrollApi } from '../infrastructure/payroll-api.service';
 import { PayrollResultsComponent } from './payroll-results.component';
@@ -14,7 +14,7 @@ type Evidence =
   | { tab: 'summary'; value: PayrollSummary }
   | { tab: 'issues'; value: PayrollIssue[] }
   | { tab: 'approvals' | 'history'; value: PayrollApproval[] }
-  | { tab: 'closing'; value: PayrollClosing[] }
+  | { tab: 'closing'; value: PayrollClosing[]; annulments: PayrollAnnulment[] }
   | { tab: 'payments'; value: PayrollInstruction[] };
 
 @Component({
@@ -35,13 +35,13 @@ export class PayrollEvidenceComponent {
   protected readonly historyTitle = $localize`:@@payroll-approval-history:Payroll approval history`;
   protected readonly distinctApprovalsRequiredLabel = $localize`:@@payroll-distinct-approvals-required:distinct approvals required`;
   protected readonly data = payrollQuery(computed(() => ({
-    context: this.context(), id: this.run().id, version: this.run().version,
+    context: this.context(), id: this.run().id, version: this.run().version, annulled: this.run().status === 'ANNULLED',
     tab: this.tab(), revision: this.revision(), retries: this.retries(),
-  })), ({ context, id, tab }) => this.read(context, id, tab));
+  })), ({ context, id, tab, annulled }) => this.read(context, id, tab, annulled));
 
   protected refresh() { this.retries.update(retries => retries + 1); }
 
-  private read(context: CompanyWorkspace, id: string, tab: PayrollTab): Observable<Evidence | null> {
+  private read(context: CompanyWorkspace, id: string, tab: PayrollTab, annulled: boolean): Observable<Evidence | null> {
     const company = context.company.id;
     switch (tab) {
       case 'summary': return this.api.runRead(company, id, 'summary').pipe(map(value => ({ tab, value })));
@@ -52,7 +52,9 @@ export class PayrollEvidenceComponent {
           ? this.api.runRead(company, id, 'history').pipe(map(value => ({ tab, value }))) : of(null);
       case 'closing':
         return context.permissions.includes(SENSITIVE_RESULTS)
-          ? this.api.runRead(company, id, 'closing').pipe(map(value => ({ tab, value }))) : of(null);
+          ? forkJoin({ value: this.api.runRead(company, id, 'closing'),
+              annulments: annulled ? this.api.runRead(company, id, 'annulment') : of([]),
+            }).pipe(map(data => ({ tab, ...data }))) : of(null);
       case 'payments':
         return context.permissions.includes(PAYMENTS_READ)
           ? this.api.runRead(company, id, 'payment-instructions').pipe(map(value => ({ tab, value }))) : of(null);

@@ -1,0 +1,11 @@
+PRONTOEQUIPAS | Guia de utilização
+
+A assinatura horizontal é prioritária. A vertical serve formatos estreitos; o símbolo e o ícone destinam-se a avatares, aplicações e favicons. Use a versão original sobre fundos claros, a versão negativa (branca) ou de contraste reforçado sobre fundos escuros. A versão preta e verde monocromática serve documentos e reprodução a uma cor.
+
+Paleta RGB aproximada: verde #105C43; azul #037CA0; laranja #EC8D23. As cores para fundo escuro são adaptações propostas, não cores oficiais previamente aprovadas.
+
+SVG, PDF e EPS: caminhos vectoriais escaláveis; PNG e WebP: fundo transparente; JPG e TIFF: fundo sólido branco ou verde escuro conforme a variante. PNG/JPG/TIFF têm metadados de 300 dpi quando aplicável. ICO: favicon multirresolução. Para impressão profissional, solicitar prova de cor e conversão CMYK conforme perfil da gráfica.
+
+Manter proporções; não esticar, rodar ou adicionar sombras. Recomenda-se uma margem livre mínima de metade da altura da cabeça maior do símbolo. Em tamanhos reduzidos usar o ícone e testar legibilidade.
+
+A imagem fornecida era raster RGB sobre preto. Os contornos foram vectorizados por aproximação e as cores estimadas; não se trata do ficheiro vectorial original nem de identificação exacta da fonte. As letras são caminhos, sem dependência de fontes instaladas.

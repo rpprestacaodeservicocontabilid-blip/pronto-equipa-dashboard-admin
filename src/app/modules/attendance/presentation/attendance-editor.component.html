@@ -12,7 +12,7 @@
               }
             </select>
           } @else {
-            <input class="control" name="employeeId" [ngModel]="request.employeeId ?? ''" [pattern]="uuidPattern" required i18n-placeholder="@@attendance-employee-id" placeholder="Employee ID" />
+            <input class="control" name="employeeId" [ngModel]="request.employeeId ?? ''" [pattern]="uuidPattern" required [placeholder]="copy.employeeId" />
           }
         </label>
         <label class="field">{{ action === 'punch' ? copy.workDateOptional : copy.workDate }}

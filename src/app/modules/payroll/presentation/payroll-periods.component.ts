@@ -8,15 +8,17 @@ import { apiErrorMessage } from '../../../core/api/api-error';
 import { CompanyWorkspace } from '../../../core/api/company-workspace-api';
 import { ComponentCardComponent } from '../../../shared/components/common/component-card/component-card.component';
 import { payrollDate, payrollLabel } from '../domain/payroll-format';
-import { PayrollPage, PayrollPeriod, PeriodDates } from '../domain/payroll.models';
-import { PayrollApi } from '../infrastructure/payroll-api.service';
+import { PayrollEmployee, PayrollPage, PayrollPeriod, PeriodDates } from '../domain/payroll.models';
+import { PayrollApi, collectPayrollPages } from '../infrastructure/payroll-api.service';
 import { payrollConflict, payrollQuery } from './payroll-ui';
+import { RECORDED_PAYMENTS_READ } from '../infrastructure/recorded-payments-api.service';
+import { RecordedPaymentsComponent } from './recorded-payments.component';
 
 interface PeriodView { period?: PayrollPeriod; page?: PayrollPage<PayrollPeriod> }
 
 @Component({
   selector: 'app-payroll-periods', standalone: true,
-  imports: [FormsModule, RouterLink, NgTemplateOutlet, ComponentCardComponent], templateUrl: './payroll-periods.component.html',
+  imports: [FormsModule, RouterLink, NgTemplateOutlet, ComponentCardComponent, RecordedPaymentsComponent], templateUrl: './payroll-periods.component.html',
 })
 export class PayrollPeriodsComponent {
   readonly context = input.required<CompanyWorkspace>();
@@ -29,9 +31,15 @@ export class PayrollPeriodsComponent {
   protected readonly page = signal(1);
   protected readonly editing = signal<PayrollPeriod | null>(null);
   protected readonly confirming = signal(false);
+  protected readonly showBalances = signal(false);
+  protected readonly canReadBalances = computed(() => this.context().permissions.includes(RECORDED_PAYMENTS_READ));
   protected readonly busy = signal(false);
   protected readonly failure = signal('');
   protected readonly notice = signal('');
+  protected readonly individual = signal(false);
+  protected readonly workers = signal<PayrollEmployee[]>([]);
+  protected readonly loadingWorkers = signal(false);
+  protected employeeId = '';
   protected readonly date = payrollDate;
   protected readonly label = payrollLabel;
   protected dates: PeriodDates = { startDate: '', endDate: '', paymentDate: '' };
@@ -47,6 +55,35 @@ export class PayrollPeriodsComponent {
 
   protected allowed(action: string) { return this.context().permissions.includes('payroll:periods:' + action); }
   protected refresh() { this.refreshCount.update(value => value + 1); }
+  protected canPrepare(period: PayrollPeriod) {
+    return period.status === 'OPEN' && period.startDate.slice(0, 7) === period.endDate.slice(0, 7) &&
+      ['payroll:runs:create', 'payroll:runs:validate', 'payroll:results:read-sensitive'].every(grant => this.context().permissions.includes(grant));
+  }
+  protected openIndividual() {
+    if (!this.context().permissions.includes('employees.read')) return;
+    this.individual.set(true);
+    if (this.loadingWorkers() || this.workers().length) return;
+    this.loadingWorkers.set(true); this.failure.set('');
+    const company = this.context().company.id;
+    collectPayrollPages(page => this.api.employees(company, page).pipe(map(reply => ({
+      data: reply.data, page, limit: reply.pagination.limit, total: reply.pagination.total,
+    })))).pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.loadingWorkers.set(false))).subscribe({
+      next: workers => this.workers.set(workers),
+      error: error => this.onError(error, false),
+    });
+  }
+  protected prepare(period: PayrollPeriod, employeeId?: string) {
+    if (this.busy() || !this.canPrepare(period)) return;
+    const company = this.context().company.id;
+    this.busy.set(true);
+    this.failure.set('');
+    this.api.preparePeriod(company, period.id, employeeId).pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.busy.set(false))).subscribe({
+      next: data => {
+        void this.router.navigate(['/payroll', company, data.executionScope === 'INDIVIDUAL' ? 'individual' : 'monthly', data.id]);
+      },
+      error: error => this.onError(error, false),
+    });
+  }
   protected edit(period: PayrollPeriod) {
     this.failure.set('');
     this.confirming.set(false);

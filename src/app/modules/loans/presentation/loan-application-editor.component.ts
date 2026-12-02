@@ -63,8 +63,8 @@ export class LoanApplicationEditorComponent implements OnInit {
 
   ngOnInit() {
     if (this.application) {
-      const { employeeId, loanType, requestedAmount, installmentCount, firstDueDate, frequency, annualInterestBps, reason } = this.application;
-      this.input = { employeeId, loanType, requestedAmount, installmentCount, firstDueDate, frequency, annualInterestBps, reason, currency: 'AOA' };
+      const { employeeId, loanType, requestedAmount, installmentCount, fixedInstallmentAmount, firstDueDate, frequency, annualInterestBps, reason } = this.application;
+      this.input = { employeeId, loanType, requestedAmount, installmentCount, fixedInstallmentAmount, firstDueDate, frequency, annualInterestBps, reason, currency: 'AOA' };
     } else if (this.advance) {
       this.input.loanType = 'SALARY_ADVANCE';
     }
@@ -105,14 +105,18 @@ export class LoanApplicationEditorComponent implements OnInit {
   }
 
   private terms(): Terms {
-    const { loanType, installmentCount, firstDueDate, frequency, annualInterestBps, requestedAmount } = this.input;
-    return { loanType, installmentCount, firstDueDate, frequency, annualInterestBps, requestedAmount: amount(requestedAmount), currency: 'AOA' };
+    const { loanType, installmentCount, firstDueDate, frequency, annualInterestBps, requestedAmount, fixedInstallmentAmount } = this.input;
+    return { loanType, installmentCount, firstDueDate, frequency, annualInterestBps, requestedAmount: amount(requestedAmount),
+      currency: 'AOA', ...(fixedInstallmentAmount?.trim() ? { fixedInstallmentAmount: amount(fixedInstallmentAmount) }
+        : this.application ? { fixedInstallmentAmount: null } : {}) };
   }
 
   private validate() {
     const terms = this.terms();
-    if (!Number.isInteger(terms.installmentCount) || terms.installmentCount < 1 || terms.installmentCount > 120 ||
-      !validDate(terms.firstDueDate)) throw new Error($localize`:@@loans-enter-a-first-due-date-and-from-1-to-120-installments:Enter a first due date and from 1 to 120 installments.`);
+    if (!Number.isInteger(terms.installmentCount) || terms.installmentCount < 1 || terms.installmentCount > 240 ||
+      !validDate(terms.firstDueDate)) throw new Error($localize`:@@loans-valid-plan-terms:Enter a first due date and from 1 to 240 installments.`);
+    if (terms.fixedInstallmentAmount && (terms.frequency !== 'MONTHLY' || terms.annualInterestBps !== 0))
+      throw new Error($localize`:@@loans-fixed-installment-terms:A fixed installment requires a monthly plan without interest.`);
     if (!this.input.reason.trim()) throw new Error($localize`:@@loans-enter-a-reason-for-the-application:Enter a reason for the application.`);
     if (!Number.isInteger(terms.annualInterestBps) || terms.annualInterestBps < 0 || terms.annualInterestBps > 100000 ||
       (this.policy && (!this.policy.interestAllowed && terms.annualInterestBps !== 0 ||

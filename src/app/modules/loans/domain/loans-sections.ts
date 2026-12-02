@@ -1,9 +1,14 @@
-export const LOAN_GROUPS = ['Loans', 'Collections', 'Financial operations', 'Administration'] as const;
+export const LOAN_GROUP_TITLES = {
+  Loans: $localize`:@@loans-group-management:Loan management`,
+  Collections: $localize`:@@loans-group-collections:Collections`,
+  'Financial operations': $localize`:@@loans-group-financial-operations:Financial operations`,
+  Administration: $localize`:@@loans-group-administration:Administration`,
+};
 
 interface Section {
   path: string;
   title: string;
-  group: typeof LOAN_GROUPS[number];
+  group: keyof typeof LOAN_GROUP_TITLES;
   grants: string[];
   requires?: string[];
   page: 'overview' | 'register' | 'collections' | 'policies' | 'audit';

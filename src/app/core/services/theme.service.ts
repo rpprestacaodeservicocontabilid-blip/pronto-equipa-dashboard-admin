@@ -1,22 +1,34 @@
-import { Injectable } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
 
 export type Theme = 'light' | 'dark' | 'auto';
 export type ResolvedTheme = 'light' | 'dark';
+export const BRAND_THEMES = ['forest', 'ocean', 'sunrise'] as const;
+export type BrandTheme = typeof BRAND_THEMES[number];
 
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
   private themeSubject = new BehaviorSubject<Theme>('light');
   private resolvedDarkSubject = new BehaviorSubject<boolean>(false);
+  private readonly brandTheme = signal<BrandTheme>('forest');
+  readonly palette = this.brandTheme.asReadonly();
   theme$ = this.themeSubject.asObservable();
   isDarkMode$ = this.resolvedDarkSubject.asObservable();
 
   private mediaQueryListener?: (e: MediaQueryListEvent) => void;
 
   constructor() {
-    const savedTheme = (typeof localStorage !== 'undefined' ? (localStorage.getItem('theme-mode') || localStorage.getItem('theme')) : null) as Theme | null;
+    const savedTheme = this.readPreference('theme-mode') ?? this.readPreference('theme');
     const initialTheme: Theme = savedTheme === 'dark' || savedTheme === 'auto' ? savedTheme : 'light';
+    const savedPalette = this.readPreference('prontoequipas.brand-theme');
+    this.setPalette(BRAND_THEMES.find(palette => palette === savedPalette) ?? 'forest');
     this.setTheme(initialTheme);
+  }
+
+  setPalette(palette: BrandTheme) {
+    this.brandTheme.set(palette);
+    if (typeof document !== 'undefined') document.documentElement.dataset['brandTheme'] = palette;
+    this.savePreference('prontoequipas.brand-theme', palette);
   }
 
   toggleTheme() {
@@ -30,10 +42,8 @@ export class ThemeService {
 
   setTheme(theme: Theme) {
     this.themeSubject.next(theme);
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem('theme-mode', theme);
-      localStorage.setItem('theme', theme);
-    }
+    this.savePreference('theme-mode', theme);
+    this.savePreference('theme', theme);
 
     if (theme === 'auto') {
       this.setupAutoTheme();
@@ -41,6 +51,16 @@ export class ThemeService {
       this.cleanupAutoListener();
       this.applyTheme(theme);
     }
+  }
+
+  private readPreference(key: string): string | null {
+    try { return typeof localStorage === 'undefined' ? null : localStorage.getItem(key); }
+    catch { return null; }
+  }
+
+  private savePreference(key: string, value: string) {
+    try { if (typeof localStorage !== 'undefined') localStorage.setItem(key, value); }
+    catch { /* The active appearance is still applied when storage is unavailable. */ }
   }
 
   private setupAutoTheme() {

@@ -5,6 +5,7 @@ import { contractErrorMessage, isContractVersionConflict } from '../contract-err
 import { CONTRACT_ACTIONS, ContractAction, ContractTerms, EmploymentContract } from '../../domain/contracts.models';
 import { ContractsApi } from '../../infrastructure/contracts-api.service';
 import { contractAmount, contractSalaryPattern, formatContractDate, normalizeContractSalary } from '../format-contract';
+import { luandaDateKey } from '../../../../shared/utils/business-date';
 
 @Component({
   selector: 'app-contract-action',
@@ -16,7 +17,7 @@ export class ContractActionComponent {
   @Input({ required: true }) companyId!: number;
   @Input({ required: true }) contract!: EmploymentContract;
   @Input({ required: true }) action!: ContractAction;
-  @Output() completed = new EventEmitter<ContractAction>();
+  @Output() completed = new EventEmitter<{ action: ContractAction; contract: EmploymentContract }>();
   @Output() dismissed = new EventEmitter<void>();
   @Output() stale = new EventEmitter<void>();
 
@@ -26,7 +27,7 @@ export class ContractActionComponent {
   protected readonly busy = signal(false);
   protected readonly error = signal('');
   protected readonly versionMismatch = signal(false);
-  protected readonly now = new Date().toISOString().slice(0, 10);
+  protected readonly now = luandaDateKey();
   protected readonly date = formatContractDate;
   protected readonly amount = contractAmount;
   protected reason = '';
@@ -45,7 +46,7 @@ export class ContractActionComponent {
   protected newValue = '';
 
   protected get reasonRequired() {
-    return ['reject', 'renewals', 'amendments', 'suspensions', 'terminations'].includes(this.action);
+    return ['reject', 'annul', 'renewals', 'amendments', 'suspensions', 'terminations'].includes(this.action);
   }
 
   protected confirm() {
@@ -60,7 +61,7 @@ export class ContractActionComponent {
     }
     this.busy.set(true);
     this.api.act(this.companyId, this.contract, this.action, payload).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => { this.busy.set(false); this.completed.emit(this.action); },
+      next: contract => { this.busy.set(false); this.completed.emit({ action: this.action, contract }); },
       error: error => {
         const message = contractErrorMessage(error);
         this.error.set(message);
@@ -77,7 +78,7 @@ export class ContractActionComponent {
     if (this.reasonRequired && !reason) throw new Error($localize`:@@contracts-enter-a-reason-before-confirming:Enter a reason before confirming.`);
     switch (this.action) {
       case 'renewals':
-        if (!this.contract.endDate || this.newEndDate <= this.contract.endDate || this.newEndDate < this.now) {
+        if (!this.contract.endDate || this.newEndDate <= this.contract.endDate) {
           throw new Error($localize`:@@contracts-the-new-end-date-must-extend-the-current-contract-term:The new end date must extend the current contract term.`);
         }
         return { newEndDate: this.newEndDate, reason };

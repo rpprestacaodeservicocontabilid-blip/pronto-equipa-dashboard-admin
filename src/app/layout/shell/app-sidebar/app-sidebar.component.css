@@ -1,7 +1,81 @@
 @reference "../../../../styles.css";
 
+aside {
+  --sidebar-text: var(--color-gray-700);
+  --sidebar-line: var(--color-brand-200);
+  --sidebar-ink: var(--color-brand-800);
+  --sidebar-marker: var(--color-brand-500);
+  --sidebar-hover: var(--color-brand-50);
+  --sidebar-selection: var(--color-brand-100);
+
+  @variant dark {
+    --sidebar-text: var(--color-gray-300);
+    --sidebar-line: color-mix(in oklab, var(--color-brand-400) 36%, var(--color-gray-900));
+    --sidebar-ink: var(--color-brand-200);
+    --sidebar-marker: var(--color-brand-400);
+    --sidebar-hover: color-mix(in oklab, var(--color-brand-400) 12%, var(--color-gray-900));
+    --sidebar-selection: color-mix(in oklab, var(--color-brand-400) 21%, var(--color-gray-900));
+  }
+}
+
+.sidebar-control {
+  color: var(--sidebar-text);
+}
+
+.sidebar-control:hover,
+.sidebar-module-open,
+.sidebar-group-open {
+  background-color: var(--sidebar-hover);
+  color: var(--sidebar-ink);
+}
+
+.sidebar-control:focus-visible,
+.sidebar-grip:focus-visible {
+  outline: 2px solid var(--sidebar-marker);
+  outline-offset: -2px;
+}
+
+.sidebar-module-active,
+.sidebar-group-active,
+.sidebar-link[aria-current="page"] {
+  color: var(--sidebar-ink);
+  font-weight: 600;
+}
+
+.sidebar-module-active,
+.sidebar-link[aria-current="page"] {
+  background-color: var(--sidebar-selection);
+}
+
+.sidebar-branch {
+  border-color: var(--sidebar-line);
+}
+
+.sidebar-group {
+  margin-block-end: 0.125rem;
+}
+
+.sidebar-group svg {
+  color: var(--sidebar-ink);
+}
+
+.sidebar-link[aria-current="page"]::before {
+  position: absolute;
+  inset-inline-start: 0.25rem;
+  inset-block: 0.55rem;
+  inline-size: 0.1875rem;
+  border-radius: 9999px;
+  background: var(--sidebar-marker);
+  content: "";
+}
+
 .sidebar-grip {
-  @apply inline-flex size-9 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-brand-500 active:cursor-grabbing dark:text-gray-400 dark:hover:bg-gray-800;
+  @apply inline-flex size-9 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-gray-500 active:cursor-grabbing dark:text-gray-400;
+}
+
+.sidebar-grip:hover {
+  background-color: var(--sidebar-hover);
+  color: var(--sidebar-ink);
 }
 
 .cdk-drag-preview {

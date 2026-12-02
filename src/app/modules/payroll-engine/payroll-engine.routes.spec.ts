@@ -6,7 +6,6 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { filter, firstValueFrom } from 'rxjs';
 import { routes } from '../../app.routes';
 import { AuthSessionStore } from '../auth/application/auth-session.store';
-import { SAMPLE_SCENARIO } from './domain/engine.models';
 
 describe('Payroll engine administrator', () => {
   const company = { id: 18, name: 'Example Company', status: 'ACTIVE' };
@@ -67,12 +66,15 @@ describe('Payroll engine administrator', () => {
     const salary = page.querySelector<HTMLInputElement>('input[name="baseSalary"]')!;
     const submit = () => page.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
 
-    salary.value = 'not-an-amount';
+    expect(page.textContent).toContain('Not yet calculated.');
+    salary.value = '100000.001';
     salary.dispatchEvent(new Event('input', { bubbles: true }));
     await render(harness);
     submit();
     http.expectNone('/api/v1/payroll/engine/simulate');
-    salary.value = '100000,00';
+    await render(harness);
+    expect(page.textContent).toContain('two decimal places');
+    salary.value = '100.000,00 Kz';
     salary.dispatchEvent(new Event('input', { bubbles: true }));
     await render(harness);
     submit();
@@ -80,7 +82,7 @@ describe('Payroll engine administrator', () => {
     const request = http.expectOne('/api/v1/payroll/engine/simulate');
     expect(request.request.method).toBe('POST');
     expect(request.request.headers.get('X-Company-Id')).toBe('18');
-    expect(request.request.body).toEqual(SAMPLE_SCENARIO);
+    expect(request.request.body).toEqual({ month: '2026-11', baseSalary: '100000.00', regime: 'GENERAL', rubrics: [] });
     request.flush({ data: {
       currency: 'AOA', grossAmount: '110000.00', totalDeductions: '10500.00', netAmount: '99500.00',
       totalEmployerCost: '112200.00', contributionBase: '110000.00', taxableAmount: '110000.00',

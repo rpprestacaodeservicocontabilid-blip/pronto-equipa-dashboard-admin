@@ -1,4 +1,4 @@
-import { DatePipe, formatDate } from '@angular/common';
+import { formatDate } from '@angular/common';
 import { Component, DestroyRef, Input, LOCALE_ID, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -9,7 +9,7 @@ import { leaveErrorMessage } from '../../application/leave-error';
 import { ComponentCardComponent } from '../../../../shared/components/common/component-card/component-card.component';
 import { LeaveDirectory } from '../../application/leave-directory';
 import { CalendarPreview, LEAVE_STATUSES, LeaveAbsence, LeaveBalance, LeaveRequest, LeaveStatus, RequestFilter, Segment } from '../../domain/leave.models';
-import { addDays, dateAt, dateKey, isoDate, overlap } from '../../domain/leave-rules';
+import { addDays, dateAt, dateKey, isoDate, overlap, formatCivilDate } from '../../domain/leave-rules';
 import { LeaveApi } from '../../infrastructure/leave-api.service';
 
 const CALENDAR_STATES: readonly LeaveStatus[] = ['PENDING_APPROVAL', 'APPROVED', 'IN_PROGRESS', 'PARTIALLY_COMPLETED', 'INTERRUPTED', 'COMPLETED'];
@@ -19,10 +19,11 @@ export type LeavePlanningMode = 'overview' | 'calendar' | 'plans';
 @Component({
   selector: 'app-leave-planning',
   standalone: true,
-  imports: [DatePipe, FormsModule, RouterLink, ComponentCardComponent],
+  imports: [FormsModule, RouterLink, ComponentCardComponent],
   templateUrl: './leave-planning.component.html',
 })
 export class LeavePlanningComponent implements OnInit {
+  protected readonly civilDate = formatCivilDate;
   protected readonly copy = {
     leaveOverview: $localize`:@@leave-leave-overview:Leave overview`,
     annualLeavePlan: $localize`:@@leave-annual-leave-plan:Annual leave plan`,

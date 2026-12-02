@@ -35,6 +35,7 @@
             <tr class="border-b border-gray-100 dark:border-gray-800">
               <td class="p-3 font-medium">
                 <a [routerLink]="['/companies/profile', company.id]" class="text-brand-600 hover:underline dark:text-brand-400">{{ company.name }}</a>
+                @if (company.isDemo) { <span class="ms-2 text-xs text-gray-600 dark:text-gray-400" i18n="@@tenancy-demo-company">Demo</span> }
                 <span class="block text-xs text-gray-500 dark:text-gray-400">{{ company.slug }}</span>
               </td>
               <td class="p-3">{{ company.nif || '—' }}</td><td class="p-3">{{ company.email || '—' }}</td>

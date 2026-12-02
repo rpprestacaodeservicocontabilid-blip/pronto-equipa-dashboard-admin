@@ -3,8 +3,10 @@ import { Injectable, inject } from '@angular/core';
 import { EMPTY, Observable, expand, map, reduce } from 'rxjs';
 import { API_CONFIG } from '../../../core/api/api-config';
 import { ApiPage, companyScope } from '../../../core/api/company-workspace-api';
+import { ChristmasConfirmation, PayrollPreparation } from '../domain/payroll-preparation.models';
+import { MonthlyRubric } from '../domain/monthly-rubrics';
 import {
-  ExportFormat, LineReportRow, NewRun, PayrollApproval, PayrollClosing, PayrollComparison, PayrollEmployee,
+  ExportFormat, LineReportRow, NewRun, PayrollAnnulment, PayrollApproval, PayrollClosing, PayrollComparison, PayrollEmployee,
   PayrollExplanation, PayrollExport, PayrollInstruction, PayrollIssue, PayrollPage, PayrollPeriod, PayrollPolicy,
   PayrollProgress, PayrollResult, PayrollRun, PayrollSummary, PeriodDates, ReportType, RunAction, SummaryReportRow,
 } from '../domain/payroll.models';
@@ -15,6 +17,7 @@ interface RunReads {
   issues: PayrollIssue[];
   results: PayrollResult[];
   closing: PayrollClosing[];
+  annulment: PayrollAnnulment[];
   history: PayrollApproval[];
   'payment-instructions': PayrollInstruction[];
 }
@@ -36,7 +39,7 @@ export class PayrollApi {
     return this.http.get<{ data: T }>(this.url + path, { ...companyScope(company), params }).pipe(map(reply => reply.data));
   }
 
-  private write<T>(company: number, path: string, body: object, method: 'POST' | 'PATCH' = 'POST') {
+  private write<T>(company: number, path: string, body: object, method: 'POST' | 'PATCH' | 'PUT' = 'POST') {
     return this.http.request<{ data: T }>(method, this.url + path, { ...companyScope(company), body }).pipe(map(reply => reply.data));
   }
 
@@ -65,6 +68,34 @@ export class PayrollApi {
   allRuns(company: number) { return collectPayrollPages(page => this.runs(company, page)); }
 
   run(company: number, id: string) { return this.read<PayrollRun>(company, 'runs/' + id); }
+
+  preparation(company: number, id: string) {
+    return this.read<PayrollPreparation>(company, 'runs/' + id + '/preparation');
+  }
+  saveMonthlyRubrics(company: number, preparation: PayrollPreparation, employeeId: string, rubrics: MonthlyRubric[]) {
+    return this.write<PayrollPreparation>(company,
+      'runs/' + preparation.id + '/preparation/' + encodeURIComponent(employeeId) + '/rubrics',
+      { expectedVersion: preparation.version, rubrics }, 'PUT');
+  }
+  years(company: number) { return this.read<{ id: string; year: number }[]>(company, 'years'); }
+  createYear(company: number, year: number) {
+    return this.write<{ id: string; year: number }>(company, 'years', { year });
+  }
+  preparePeriod(company: number, id: string, employeeId?: string) {
+    return this.write<PayrollPreparation>(company, 'periods/' + id + '/preparation', employeeId ? { employeeId } : {});
+  }
+  returnToDraft(company: number, run: PayrollRun, reason: string) {
+    return this.write<PayrollRun>(company, 'runs/' + run.id + '/return-to-draft', { expectedVersion: run.version, reason });
+  }
+  refreshPreparation(company: number, run: PayrollRun) {
+    return this.write<PayrollPreparation>(company, 'runs/' + run.id + '/preparation', { expectedVersion: run.version });
+  }
+  christmas(company: number, preparation: PayrollPreparation, percentage: 50 | 100,
+    foundation: string, confirmations: ChristmasConfirmation[], batch: boolean) {
+    const terms = { expectedVersion: preparation.version, percentage, ...(foundation ? { foundation } : {}) };
+    return this.write<PayrollPreparation>(company, 'runs/' + preparation.id + '/christmas' + (batch ? '/batch' : ''),
+      batch ? { ...terms, items: confirmations } : { ...terms, ...confirmations[0] });
+  }
 
   createRun(company: number, input: NewRun) {
     if (input.originalRunId && (input.runType === 'CORRECTION' || input.runType === 'SUPPLEMENTARY')) {
@@ -106,8 +137,29 @@ export class PayrollApi {
     return this.write<PayrollPolicy>(company, 'policies', { code, requiredApprovals });
   }
 
-  export(company: number, runId: string, format: ExportFormat, idempotencyKey: string) {
-    return this.write<PayrollExport>(company, 'exports', { runId, format, idempotencyKey });
+  export(company: number, runId: string, format: ExportFormat, idempotencyKey: string, fitToOnePage = false) {
+    return this.write<PayrollExport>(company, 'exports', {
+      runId, format, idempotencyKey, ...(format === 'PDF' && fitToOnePage ? { fitToOnePage } : {}),
+    });
+  }
+
+  exportIrt(company: number, input: { month: string; model: 'DETAILED' | 'SIMPLIFIED'; mapIngombota: boolean }) {
+    return this.http.post(this.url + 'irt/exports', input, { ...companyScope(company), responseType: 'blob' });
+  }
+
+  exportInss(company: number, month: string) { return this.exportFile(company, 'inss/exports', { month }); }
+
+  exportBai(company: number, input: { periodId: string; runIds: string[]; paymentDate: string; reference: string }) {
+    return this.exportFile(company, 'bai/exports', input);
+  }
+
+  exportEmploymentDeclaration(company: number, input: { employeeId: string; referenceMonth: string; issueDate: string;
+    location: string; purpose: string; signatoryName: string; signatoryRole: string; format: 'DOCX' | 'PDF' }) {
+    return this.exportFile(company, 'employment-declarations', input);
+  }
+
+  private exportFile(company: number, resource: string, input: object) {
+    return this.http.post(this.url + resource, input, { ...companyScope(company), observe: 'response', responseType: 'blob' });
   }
 
   download(company: number, id: string) {

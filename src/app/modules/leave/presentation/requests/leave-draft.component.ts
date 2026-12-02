@@ -7,7 +7,7 @@ import { CompanyWorkspace } from '../../../../core/api/company-workspace-api';
 import { leaveErrorMessage } from '../../application/leave-error';
 import { ComponentCardComponent } from '../../../../shared/components/common/component-card/component-card.component';
 import { LeaveDirectory } from '../../application/leave-directory';
-import { LEAVE_TYPES, LeaveConflict, LeaveRequest, LeaveType, Segment } from '../../domain/leave.models';
+import { DraftSegment, LEAVE_TYPES, LeaveConflict, LeaveRequest, LeaveType } from '../../domain/leave.models';
 import { checkedSegments, dateKey } from '../../domain/leave-rules';
 import { LeaveApi } from '../../infrastructure/leave-api.service';
 import { LeavePeriodsComponent } from './leave-periods.component';
@@ -44,7 +44,7 @@ export class LeaveDraftComponent implements OnInit {
   protected employeeId = '';
   protected type: LeaveType = 'ANNUAL';
   protected reason = '';
-  protected periods: Segment[] = [{ startDate: '', endDate: '' }];
+  protected periods: DraftSegment[] = [{ startDate: '', endDate: '' }];
   protected planYear = '';
   protected readonly busy = signal(false);
   protected readonly error = signal('');
@@ -55,7 +55,7 @@ export class LeaveDraftComponent implements OnInit {
       this.employeeId = this.request.employeeId;
       this.type = this.request.leaveType;
       this.reason = this.request.reason ?? '';
-      this.periods = this.request.periods.map(({ startDate, endDate }) => ({ startDate, endDate }));
+      this.periods = this.request.periods.map(({ startDate, endDate, calculatedDays }) => ({ startDate, endDate, days: calculatedDays }));
     } else {
       const year = this.route.snapshot.queryParamMap.get('plan') ?? '';
       if (/^20\d{2}$/.test(year)) this.planYear = year;
@@ -79,23 +79,41 @@ export class LeaveDraftComponent implements OnInit {
     if (this.planYear && periods.some(period => !period.startDate.startsWith(this.planYear) || !period.endDate.startsWith(this.planYear))) {
       throw new Error($localize`:@@leave-planned-periods-must-fall-within-the-selected-year:Planned periods must fall within the selected year.`);
     }
-    return periods;
+    return periods.map(period => {
+      const days = this.periods.find(item => item.startDate === period.startDate && item.endDate === period.endDate)?.days;
+      if (days == null) return period;
+      if (!Number.isInteger(days) || days < 1 || days > 366) {
+        throw new Error($localize`:@@leave-invalid-request-days:Enter between 1 and 366 whole days per period.`);
+      }
+      return { ...period, days };
+    });
   }
 
   protected inspect() {
-    if (!this.has('leave.planning.read') || this.busy()) return;
+    if ((!this.has('leave.requests.create') && !this.has('leave.planning.read')) || this.busy()) return;
     this.error.set('');
     this.preview.set(null);
     try {
-      const periods = this.segments();
+      const periods = checkedSegments(this.periods);
       this.busy.set(true);
       const company = this.context.company.id;
       forkJoin({
-        days: forkJoin(periods.map(period => this.api.calendar(company, period))).pipe(
-          map(results => results.reduce((sum, result) => sum + result.workingDays, 0)), catchError(() => of(null))),
-        conflicts: forkJoin(periods.map(period => this.api.conflicts(company, this.employeeId, period, this.request?.id))).pipe(
-          map(results => results.flat()), catchError(() => of(null))),
-      }).pipe(takeUntilDestroyed(this.destroy)).subscribe(result => { this.preview.set(result); this.busy.set(false); });
+        suggestions: this.has('leave.requests.create') ? forkJoin(periods.map(period => this.api.suggestDays(company, period))).pipe(
+          catchError(() => of(null))) : of(null),
+        conflicts: this.employeeId && this.has('leave.planning.read')
+          ? forkJoin(periods.map(period => this.api.conflicts(company, this.employeeId, period, this.request?.id))).pipe(
+            map(results => results.flat()), catchError(() => of(null))) : of(null),
+      }).pipe(takeUntilDestroyed(this.destroy)).subscribe(({ suggestions, conflicts }) => {
+        if (suggestions) {
+          this.periods = this.periods.map(period => {
+            const index = periods.findIndex(item => item.startDate === period.startDate && item.endDate === period.endDate);
+            const suggested = suggestions[index]?.suggestedDays;
+            return period.days == null && suggested > 0 && suggested <= 366 ? { ...period, days: suggested } : period;
+          });
+        }
+        this.preview.set({ days: suggestions?.reduce((sum, item) => sum + item.suggestedDays, 0) ?? null, conflicts });
+        this.busy.set(false);
+      });
     } catch (error) { this.error.set(leaveErrorMessage(error)); }
   }
 

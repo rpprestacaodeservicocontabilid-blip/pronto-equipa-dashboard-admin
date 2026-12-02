@@ -42,8 +42,11 @@ export class LoansApi {
   plans(company: number, id: string) { return this.get<Plan[]>(company, this.loanPath(id, 'plans')); }
   installments(company: number, id: string) { return this.get<Installment[]>(company, this.loanPath(id, 'installments')); }
   history(company: number, id: string) { return this.get<LoanHistory>(company, this.loanPath(id, 'history')); }
-  status(company: number, id: string, action: 'SUSPEND' | 'RESUME') {
-    return this.post<Loan>(company, this.loanPath(id, 'status'), { action });
+  status(company: number, id: string, action: 'CANCEL' | 'RESUME', reason?: string) {
+    return this.post<Loan>(company, this.loanPath(id, 'status'), { action, reason });
+  }
+  installmentStatus(company: number, id: string, installmentId: string, action: 'SUSPEND' | 'RESUME', reason: string) {
+    return this.post<Installment>(company, this.loanPath(id, 'installments') + '/' + encodeURIComponent(installmentId) + '/status', { action, reason });
   }
   settle(company: number, id: string) { return this.post<unknown>(company, this.loanPath(id, 'settle'), {}); }
 
@@ -56,11 +59,12 @@ export class LoansApi {
   }
 
   repayments(company: number, id: string) { return this.get<Repayment[]>(company, this.loanPath(id, 'repayments')); }
-  registerRepayment(company: number, id: string, input: { amount: string; source: string; externalReference: string; idempotencyKey: string }) {
+  registerRepayment(company: number, id: string, input: { amount: string; source: string; externalReference: string; idempotencyKey: string;
+    installmentId?: string; payrollMonth?: string; reason?: string }) {
     return this.post<Repayment>(company, this.loanPath(id, 'repayments'), input);
   }
-  reverseRepayment(company: number, id: string, repayment: string, reversalReference: string) {
-    return this.post<Repayment>(company, this.loanPath(id, 'repayments') + '/' + encodeURIComponent(repayment) + '/reverse', { reversalReference });
+  reverseRepayment(company: number, id: string, repayment: string, reversalReference: string, reason: string) {
+    return this.post<Repayment>(company, this.loanPath(id, 'repayments') + '/' + encodeURIComponent(repayment) + '/reverse', { reversalReference, reason });
   }
 
   deductions(company: number, query: { loanId?: string; status?: string } = {}, page = 1, limit = 20) {

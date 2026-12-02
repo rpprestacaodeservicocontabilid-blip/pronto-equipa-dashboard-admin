@@ -9,11 +9,17 @@ import { EmployeeRegistrationComponent } from './employee-registration.component
 import { EmployeeProfileComponent } from './employee-profile.component';
 import { EmployeeComplementaryComponent } from './employee-complementary.component';
 import { EmployeeDraftsComponent } from './employee-drafts.component';
+import { RecurringAllowancesComponent } from '../../salary-structure/presentation/recurring-allowances.component';
+import { DisciplinaryWorkspaceComponent } from '../../disciplinary/presentation/disciplinary-workspace.component';
+import { CompanyLegalParametersComponent } from '../../legal-rules/presentation/company-legal-parameters.component';
+import { CompanyChatComponent } from '../../ai-assistant/presentation/company-chat.component';
+import { RentWorkspaceComponent } from '../../rent/rent-workspace.component';
+import { CessationWorkspaceComponent } from '../../cessation/presentation/cessation-workspace.component';
 
 @Component({
   standalone: true,
-  imports: [RouterLink, RouterLinkActive, PageBreadcrumbComponent, EmployeeDirectoryComponent, EmployeeRegistrationComponent,
-    EmployeeProfileComponent, EmployeeComplementaryComponent, EmployeeDraftsComponent],
+  imports: [RouterLink, RouterLinkActive, PageBreadcrumbComponent, EmployeeDirectoryComponent, EmployeeRegistrationComponent, RecurringAllowancesComponent,
+    EmployeeProfileComponent, EmployeeComplementaryComponent, EmployeeDraftsComponent, DisciplinaryWorkspaceComponent, CessationWorkspaceComponent, RentWorkspaceComponent, CompanyLegalParametersComponent, CompanyChatComponent],
   styleUrl: '../../../shared/components/common/company-workspace/workspace.css',
   encapsulation: ViewEncapsulation.None,
   template: `
@@ -47,6 +53,12 @@ import { EmployeeDraftsComponent } from './employee-drafts.component';
             @case ('exports') { <app-employee-directory [company]="scope.company.id" view="exports" /> }
             @case ('reports') { <app-employee-directory [company]="scope.company.id" view="reports" /> }
             @case ('registrations') { <app-employee-drafts [company]="scope.company.id" [permissions]="scope.permissions" /> }
+            @case ('allowances') { <app-recurring-allowances [context]="scope" [employee]="employeeId()" /> }
+            @case ('disciplinary') { <app-disciplinary-workspace [context]="scope" /> }
+            @case ('cessation') { <app-cessation-workspace [context]="scope" /> }
+            @case ('rent') { <app-rent-workspace [context]="scope" /> }
+            @case ('legal-parameters') { <app-company-legal-parameters [context]="scope" /> }
+            @case ('company-assistant') { <app-company-chat [context]="scope" /> }
             @case ('complementary') {
               <app-employee-complementary [company]="scope.company.id" [employee]="employeeId()" [section]="section.profileSection!" [permissions]="scope.permissions" />
             }

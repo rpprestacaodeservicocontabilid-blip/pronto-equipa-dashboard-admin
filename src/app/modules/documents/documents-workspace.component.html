@@ -13,13 +13,28 @@
       <form class="flex flex-wrap items-end gap-3" (ngSubmit)="close(); load()">
         <label class="doc-label"><ng-container i18n="@@documents-name">Name</ng-container><input class="doc-input" name="search" maxlength="120" [(ngModel)]="search"></label>
         <label class="doc-label"><ng-container i18n="@@documents-category-code">Category code</ng-container><input class="doc-input" name="category" maxlength="80" [(ngModel)]="categoryCode"></label>
-        @if (!section.filters?.['status']) {
+        @if (!section.filters?.['status'] && !section.filters?.['validity']) {
           <label class="doc-label"><ng-container i18n="@@documents-status">Status</ng-container><select class="doc-input" name="state" [(ngModel)]="status">
             <option value=""><ng-container i18n="@@documents-all-states">All states</ng-container></option>@for (state of states; track state) { <option [value]="state">{{ label(state) }}</option> }
           </select></label>
         }
         <button type="submit" class="doc-primary" [disabled]="busy() || loading()"><ng-container i18n="@@documents-apply-filters">Apply filters</ng-container></button>
       </form>
+    }
+    @if (section.view === 'identifications') {
+      <form class="flex flex-wrap items-end gap-3" (ngSubmit)="load()">
+        <label class="doc-label"><ng-container i18n="@@documents-validity">Validity</ng-container>
+          <select class="doc-input" name="identificationValidity" [(ngModel)]="identificationValidity">
+            <option value="" i18n="@@documents-all-validity-alerts">All validity alerts</option>
+            <option value="EXPIRED">{{ label('EXPIRED') }}</option>
+            <option value="EXPIRING">{{ label('EXPIRING') }}</option>
+          </select>
+        </label>
+        <button class="doc-primary" [disabled]="loading()" i18n="@@documents-apply-filters">Apply filters</button>
+      </form>
+      @if (identificationWindow(); as window) {
+        <p class="doc-muted"><ng-container i18n="@@documents-alert-window">Alert window from {{ civilDate(window.today) }} to {{ civilDate(window.through) }}</ng-container></p>
+      }
     }
     @if (section.view === 'upload') {
       <app-component-card title="Upload documents" i18n-title="@@documents-upload-documents">
@@ -28,6 +43,9 @@
             <option value=""><ng-container i18n="@@documents-no-category">No category</ng-container></option>@for (entry of categories(); track entry.id) { <option [value]="field(entry, 'code')">{{ field(entry, 'name') }}</option> }
           </select></label>
           <label class="doc-label"><ng-container i18n="@@documents-files">Files</ng-container><input class="doc-input" type="file" multiple (change)="fileChange($event)" [disabled]="busy()"></label>
+          <label class="doc-label"><ng-container i18n="@@documents-optional-expiry">Expiry date (optional)</ng-container>
+            <input class="doc-input" type="date" name="uploadExpiry" [(ngModel)]="uploadExpiry" [disabled]="busy()">
+          </label>
           <button class="doc-primary" type="submit" [disabled]="busy() || !files.length">@if (busy()) { <ng-container i18n="@@documents-uploading">Uploading…</ng-container> } @else { <ng-container i18n="@@documents-upload-selected-files">Upload selected files</ng-container> }</button>
         </form>
       </app-component-card>
@@ -87,7 +105,7 @@
           @if (section.view === 'library') {
             @if (can('versions:read')) { <button type="button" class="doc-button" (click)="show(row, 'versions')"><ng-container i18n="@@documents-version-history">Version history</ng-container></button> }
             @if (can('read')) { <button type="button" class="doc-button" (click)="show(row, 'associations')"><ng-container i18n="@@documents-associations">Associations</ng-container></button> }
-            @if (row.status === 'ACTIVE' || row.status === 'ARCHIVED') {
+            @if (row.status === 'ACTIVE' || row.status === 'ARCHIVED' || row.status === 'EXPIRED') {
               @if (can('preview')) { <button type="button" class="doc-button" (click)="show(row, 'preview')"><ng-container i18n="@@documents-prepare-preview">Prepare preview</ng-container></button> }
               @if (can('download')) { <button type="button" class="doc-button" (click)="show(row, 'download')"><ng-container i18n="@@documents-prepare-download">Prepare download</ng-container></button> }
             }
@@ -101,17 +119,26 @@
           <ul class="doc-muted mt-2 space-y-2">
             @for (entry of content.rows; track entry.id) {
               <li class="break-words">
-                @if (content.title === 'Versions') { Version {{ entry['version'] }} · {{ entry['name'] }} · {{ entry['sizeBytes'] }} bytes }
-                @else if (content.title === 'Associations') { {{ entry.data?.['entityType'] }} · {{ entry.data?.['entityId'] }} }
+                @if (content.kind === 'versions') {
+                  <ng-container i18n="@@documents-version-summary">Version {{ entry['version'] }} · {{ entry['name'] }}</ng-container>
+                  @if (entry['current']) { · <ng-container i18n="@@documents-current-version">Current version</ng-container> }
+                  @if (entry.status === 'ACTIVE' && can('download')) {
+                    <button type="button" class="doc-link" (click)="show(row, 'download', entry.id)" i18n="@@documents-prepare-download">Prepare download</button>
+                  }
+                }
+                @else if (content.kind === 'associations') { {{ entry.data?.['entityType'] }} · {{ entry.data?.['entityId'] }} }
                 @else { {{ entry['name'] }} @if (entry['error']) { · Transfer could not be started } }
                 · {{ label(entry.status) }}
               </li>
             } @empty { <li><ng-container i18n="@@documents-no-records-found">No records found.</ng-container></li> }
           </ul>
         }
-        @if (section.view === 'library' && row.status === 'ACTIVE' && can('versions:create', 'upload')) {
+        @if (section.view === 'library' && (row.status === 'ACTIVE' || row.status === 'EXPIRED') && can('versions:create', 'upload')) {
           <form class="mt-4 flex flex-wrap items-end gap-3" (ngSubmit)="upload('', row)">
             <label class="doc-label"><ng-container i18n="@@documents-replacement-version">Replacement version</ng-container><input class="doc-input" type="file" (change)="fileChange($event)" [disabled]="busy()"></label>
+            <label class="doc-label"><ng-container i18n="@@documents-optional-expiry">Expiry date (optional)</ng-container>
+              <input class="doc-input" type="date" name="uploadExpiry" [(ngModel)]="uploadExpiry" [disabled]="busy()">
+            </label>
             <button class="doc-primary" type="submit" [disabled]="busy() || !files.length"><ng-container i18n="@@documents-upload-version">Upload version</ng-container></button>
           </form>
         }
@@ -129,10 +156,25 @@
           <tbody>
             @for (row of rows(); track row.id ?? row['code']) {
               <tr>@for (column of columns; track column[0]) {
-                <td class="max-w-64 break-words">@if (column[0] === 'expiresAt' || column[0] === 'at') { {{ $any(field(row, column[0])) | date:'medium' }} } @else { {{ text(field(row, column[0])) }} }</td>
+                <td class="max-w-64 break-words">
+                  @switch (column[0]) {
+                    @case ('expiresOn') { {{ civilDate(field(row, column[0])) }} }
+                    @case ('at') { {{ $any(field(row, column[0])) | date:'medium' }} }
+                    @case ('validity') { {{ label(text(field(row, column[0]))) }} }
+                    @default { {{ text(field(row, column[0])) }} }
+                  }
+                </td>
               }
               <td>{{ row.status ? label(row.status) : '—' }}</td>
-              <td>@if (row.id && section.view !== 'audit' && section.view !== 'categories') { <button type="button" class="doc-link" [disabled]="busy()" (click)="choose(row)"><ng-container i18n="@@documents-view">View</ng-container></button> }</td></tr>
+              <td>
+                @if (section.view === 'identifications') {
+                  @if (canOpenEmployee()) {
+                    <a class="doc-link" [routerLink]="['/employees', company, 'details', row['employeeId'], 'identification']" i18n="@@documents-open-identification">Open identification</a>
+                  }
+                } @else if (row.id && section.view !== 'audit' && section.view !== 'categories') {
+                  <button type="button" class="doc-link" [disabled]="busy()" (click)="choose(row)"><ng-container i18n="@@documents-view">View</ng-container></button>
+                }
+              </td></tr>
             } @empty { <tr><td [attr.colspan]="columns.length + 2"><ng-container i18n="@@documents-no-records-match-this-view">No records match this view.</ng-container></td></tr> }
           </tbody>
         </table></div>

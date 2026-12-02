@@ -35,12 +35,30 @@ describe('Contracts API integration', () => {
 
   it('uses a scoped mutation and the current version for contract renewal', () => {
     api.act(18, activeContract, 'renewals', { newEndDate: '2027-12-31', reason: 'New term' })
-      .subscribe(contract => expect(contract.version).toBe(8));
+      .subscribe(contract => expect(contract).toEqual(jasmine.objectContaining({
+        id: 'successor', previousContractId: activeContract.id, version: 8,
+      })));
     const request = http.expectOne('/api/v1/contracts/' + activeContract.id + '/renewals');
     expect(request.request.method).toBe('POST');
     expect(request.request.headers.get('X-Company-Id')).toBe('18');
     expect(request.request.body).toEqual({ expectedVersion: 7, newEndDate: '2027-12-31', reason: 'New term' });
-    request.flush({ data: { ...activeContract, version: 8 } });
+    request.flush({ data: { ...activeContract, id: 'successor', previousContractId: activeContract.id, version: 8 } });
+  });
+
+  it('preserves signed civil days across compliance pages and uses the company policy window', () => {
+    api.expirationList(18, 'compliance').subscribe(rows => {
+      expect(rows.map(contract => contract.daysRemaining)).toEqual([-1, 45]);
+    });
+    for (const page of [1, 2]) {
+      const request = http.expectOne(candidate => candidate.url === '/api/v1/contracts/compliance'
+        && candidate.params.get('page') === String(page));
+      expect(request.request.headers.get('X-Company-Id')).toBe('18');
+      expect(request.request.params.has('days')).toBeFalse();
+      request.flush({
+        data: [{ ...activeContract, daysRemaining: page === 1 ? -1 : 45 }],
+        pagination: { page, limit: 100, total: 101, totalPages: 2 },
+      });
+    }
   });
 
   it('retains company and status on subsequent pages', () => {

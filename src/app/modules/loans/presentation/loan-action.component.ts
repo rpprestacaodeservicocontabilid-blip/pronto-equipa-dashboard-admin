@@ -10,7 +10,8 @@ import { LoansApi } from '../infrastructure/loans-api.service';
 
 type AppAction = 'submit' | 'cancel' | 'approve' | 'reject';
 type LoanAction = 'request-disbursement' | 'confirm-disbursement' | 'repayment' | 'reverse' |
-  'request-deduction' | 'confirm-deduction' | 'renegotiate' | 'decide-renegotiation' | 'suspend' | 'resume' | 'settle';
+  'request-deduction' | 'confirm-deduction' | 'renegotiate' | 'decide-renegotiation' |
+  'suspend-installment' | 'resume-installment' | 'resume' | 'cancel-loan' | 'settle';
 export interface LoanActionRequest {
   action: AppAction | LoanAction;
   id?: string;
@@ -28,7 +29,10 @@ const TITLES: Record<LoanActionRequest['action'], string> = {
   repayment: $localize`:@@loans-record-confirmed-repayment:Record confirmed repayment`, reverse: $localize`:@@loans-reverse-repayment:Reverse repayment`,
   'request-deduction': $localize`:@@loans-request-payroll-deduction:Request payroll deduction`, 'confirm-deduction': $localize`:@@loans-reconcile-payroll-deduction:Reconcile payroll deduction`,
   renegotiate: $localize`:@@loans-request-renegotiation:Request renegotiation`, 'decide-renegotiation': $localize`:@@loans-record-renegotiation-decision:Record renegotiation decision`,
-  suspend: $localize`:@@loans-suspend-collection:Suspend collection`, resume: $localize`:@@loans-resume-collection:Resume collection`, settle: $localize`:@@loans-settle-loan:Settle loan`,
+  'suspend-installment': $localize`:@@loans-suspend-installment:Suspend installment`,
+  'resume-installment': $localize`:@@loans-resume-installment:Resume installment`,
+  'cancel-loan': $localize`:@@loans-cancel-loan:Cancel loan`,
+  resume: $localize`:@@loans-resume-collection:Resume collection`, settle: $localize`:@@loans-settle-loan:Settle loan`,
 };
 
 @Component({
@@ -55,11 +59,17 @@ export class LoanActionComponent implements OnInit {
   protected reference = '';
   protected financialAmount = '';
   protected source = 'BANK_TRANSFER';
+  protected payrollMonth = '';
   protected reason = '';
   protected decision: Decision | '' = '';
   protected terms = { installmentCount: 1, firstDueDate: '', frequency: 'MONTHLY' as Frequency };
 
   ngOnInit() { this.reference = this.request.reference ?? ''; }
+
+  protected requiresReason() {
+    return ['reverse', 'cancel-loan', 'suspend-installment', 'resume-installment'].includes(this.request.action) ||
+      (this.request.action === 'repayment' && this.source === 'ADJUSTMENT');
+  }
 
   protected run(form: NgForm) {
     if (form.invalid || this.busy() || !this.confirmed()) return;
@@ -87,6 +97,8 @@ export class LoanActionComponent implements OnInit {
     const ref = this.reference.trim();
     const reason = this.reason.trim();
     const company = this.company;
+    if (this.requiresReason() && !reason)
+      throw new Error($localize`:@@loans-movement-reason-required:Enter a reason for this operation.`);
     const requiredRef = () => {
       if (!ref) throw new Error($localize`:@@loans-enter-the-corresponding-financial-reference:Enter the corresponding financial reference.`);
       return ref;
@@ -112,11 +124,15 @@ export class LoanActionComponent implements OnInit {
       case 'repayment': {
         const externalReference = requiredRef();
         const value = boundedAmount();
+        if (this.source === 'PAYROLL' && (!/^\d{4}-(0[1-9]|1[0-2])$/.test(this.payrollMonth) || itemId))
+          throw new Error($localize`:@@loans-valid-payroll-month:Enter the payroll month for the standalone deduction.`);
         return this.withReferenceKey(['repayment', id, this.source, externalReference],
-          idempotencyKey => this.api.registerRepayment(company, id, { amount: value, source: this.source, externalReference, idempotencyKey }));
+          idempotencyKey => this.api.registerRepayment(company, id, { amount: value, source: this.source, externalReference, idempotencyKey,
+            ...(itemId ? { installmentId: itemId } : {}),
+            ...(this.source === 'PAYROLL' ? { payrollMonth: this.payrollMonth } : {}), ...(reason ? { reason } : {}) }));
       }
       case 'reverse':
-        return this.api.reverseRepayment(company, id, itemId!, requiredRef());
+        return this.api.reverseRepayment(company, id, itemId!, requiredRef(), reason);
       case 'request-deduction':
         return this.api.requestDeduction(company, id, this.instructionKey);
       case 'confirm-deduction': {
@@ -125,14 +141,18 @@ export class LoanActionComponent implements OnInit {
       }
       case 'renegotiate':
         if (!reason || !validDate(this.terms.firstDueDate) || !Number.isInteger(this.terms.installmentCount) ||
-          this.terms.installmentCount < 1 || this.terms.installmentCount > 120) throw new Error($localize`:@@loans-enter-the-reason-first-due-date-and-a-valid-installment-count:Enter the reason, first due date and a valid installment count.`);
+          this.terms.installmentCount < 1 || this.terms.installmentCount > 240) throw new Error($localize`:@@loans-enter-the-reason-first-due-date-and-a-valid-installment-count:Enter the reason, first due date and a valid installment count.`);
         return this.api.requestRenegotiation(company, id, { ...this.terms, reason });
       case 'decide-renegotiation':
         if (!UUID.test(ref) || !this.decision) throw new Error($localize`:@@loans-enter-the-renegotiation-id-and-select-a-decision:Enter the renegotiation ID and select a decision.`);
         return this.api.decideRenegotiation(company, ref, this.decision);
-      case 'suspend':
+      case 'suspend-installment':
+      case 'resume-installment':
+        return this.api.installmentStatus(company, id, itemId!, action === 'suspend-installment' ? 'SUSPEND' : 'RESUME', reason);
+      case 'cancel-loan':
+        return this.api.status(company, id, 'CANCEL', reason);
       case 'resume':
-        return this.api.status(company, id, action === 'suspend' ? 'SUSPEND' : 'RESUME');
+        return this.api.status(company, id, 'RESUME');
       case 'settle':
         return this.api.settle(company, id);
     }

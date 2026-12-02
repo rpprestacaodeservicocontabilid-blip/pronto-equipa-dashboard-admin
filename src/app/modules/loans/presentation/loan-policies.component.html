@@ -6,7 +6,7 @@
         <label class="field"><ng-container i18n="@@loans-policy-code">Policy code</ng-container><input class="control" name="code" maxlength="50" [(ngModel)]="input.code" required /></label>
         <label class="field"><ng-container i18n="@@loans-effective-date">Effective date</ng-container><input class="control" type="date" name="effective" [(ngModel)]="input.effectiveFrom" required /></label>
         <label class="field"><ng-container i18n="@@loans-maximum-amount-kz">Maximum amount (Kz)</ng-container><input class="control" name="amount" inputmode="decimal" maxlength="16" [(ngModel)]="input.maxAmount" required /></label>
-        <label class="field"><ng-container i18n="@@loans-maximum-installments">Maximum installments</ng-container><input class="control" type="number" name="installments" min="1" max="120" [(ngModel)]="input.maxInstallments" required /></label>
+        <label class="field"><ng-container i18n="@@loans-maximum-installments">Maximum installments</ng-container><input class="control" type="number" name="installments" min="1" max="240" [(ngModel)]="input.maxInstallments" required /></label>
         <label class="field"><ng-container i18n="@@loans-maximum-open-loans-per-employee">Maximum open loans per employee</ng-container><input class="control" type="number" name="maxActive" min="1" max="100" [(ngModel)]="input.maxActiveLoans" required /></label>
         <fieldset class="space-y-1">
           <legend class="mb-1 text-sm font-medium text-gray-700 dark:text-gray-300"><ng-container i18n="@@loans-allowed-loan-types">Allowed loan types</ng-container></legend>

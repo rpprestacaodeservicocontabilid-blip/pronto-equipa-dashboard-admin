@@ -26,7 +26,7 @@
           <input class="control" inputmode="decimal" maxlength="16" [(ngModel)]="input.requestedAmount" placeholder="0,00" required />
         </label>
         <label class="field"><ng-container i18n="@@loans-installments">Installments</ng-container>
-          <input class="control" type="number" min="1" max="120" step="1" [(ngModel)]="input.installmentCount" required />
+          <input class="control" type="number" min="1" max="240" step="1" [(ngModel)]="input.installmentCount" required />
         </label>
         <label class="field"><ng-container i18n="@@loans-repayment-frequency">Repayment frequency</ng-container>
           <select class="control" [(ngModel)]="input.frequency">
@@ -34,6 +34,9 @@
           </select>
         </label>
         <label class="field"><ng-container i18n="@@loans-first-due-date">First due date</ng-container><input class="control" type="date" [(ngModel)]="input.firstDueDate" required /></label>
+        <label class="field"><ng-container i18n="@@loans-fixed-installment">Fixed installment in Kz (optional)</ng-container>
+          <input class="control" inputmode="decimal" maxlength="25" [(ngModel)]="input.fixedInstallmentAmount" />
+        </label>
         @if (policy?.interestAllowed || input.annualInterestBps > 0) {
           <label class="field"><ng-container i18n="@@loans-annual-interest-in-basis-points-100-1">Annual interest in basis points (100 = 1%)</ng-container>
             <input class="control" type="number" min="0" [max]="policy?.maxAnnualInterestBps ?? 100000" step="1" [(ngModel)]="input.annualInterestBps" required />
@@ -60,7 +63,11 @@
       <dl class="grid gap-3 text-sm text-gray-700 sm:grid-cols-2 dark:text-gray-300">
         <div class="min-w-0"><dt class="font-semibold"><ng-container i18n="@@loans-employee-id">Employee ID</ng-container></dt><dd class="break-all">{{ input.employeeId }}</dd></div>
         <div><dt class="font-semibold"><ng-container i18n="@@loans-type-and-amount">Type and amount</ng-container></dt><dd>{{ label(input.loanType) }} · {{ money(input.requestedAmount) }}</dd></div>
-        <div><dt class="font-semibold"><ng-container i18n="@@loans-schedule">Schedule</ng-container></dt><dd>{{ input.installmentCount }} · {{ label(input.frequency) }} · From {{ input.firstDueDate }}</dd></div>
+        <div><dt class="font-semibold"><ng-container i18n="@@loans-schedule">Schedule</ng-container></dt><dd>
+          @if (simulation(); as result) { {{ result.installments.length }} }
+          @else if (!input.fixedInstallmentAmount?.trim()) { {{ input.installmentCount }} }
+          {{ label(input.frequency) }} · {{ input.firstDueDate }}
+        </dd></div>
         <div><dt class="font-semibold"><ng-container i18n="@@loans-annual-interest">Annual interest</ng-container></dt><dd><ng-container i18n="@@loans-value">{{ input.annualInterestBps / 100 }}%</ng-container></dd></div>
         <div class="sm:col-span-2"><dt class="font-semibold"><ng-container i18n="@@loans-reason">Reason</ng-container></dt><dd class="whitespace-pre-wrap wrap-anywhere">{{ input.reason }}</dd></div>
       </dl>

@@ -1,0 +1,144 @@
+<app-page-breadcrumb [pageTitle]="title" />
+<div class="space-y-4">
+  <app-component-card title="Active company" i18n-title="@@tenancy-active-company">
+    @if (companies.error(); as error) {
+      <p role="alert">{{ errorMessage(error) }}</p>
+    } @else if (companies.hasValue()) {
+      <form class="flex flex-wrap items-end gap-3" (ngSubmit)="openCompany(selectedCompany())">
+        <label class="min-w-60 text-sm text-gray-700 dark:text-gray-300">
+          <ng-container i18n="@@tenancy-select-active-company">Choose an active company</ng-container>
+          <select class="mt-1 block w-full rounded-lg border border-gray-300 bg-white p-2 dark:border-gray-700 dark:bg-gray-900"
+            name="company" [disabled]="busy()" [ngModel]="selectedCompany()" (ngModelChange)="selection.set($event)">
+            <option [ngValue]="null">—</option>
+            @for (company of companies.value(); track company.id) {
+              @if (company.status === 'ACTIVE') { <option [ngValue]="company.id">{{ company.name }}{{ company.isDemo ? ' · ' + demoLabel : '' }}</option> }
+            }
+          </select>
+        </label>
+        <button class="rounded-lg bg-brand-500 px-4 py-2 text-sm text-white disabled:opacity-50 dark:bg-brand-600"
+          type="submit" [disabled]="busy() || !selectedCompany()" i18n="@@tenancy-open-company">Open company</button>
+      </form>
+    } @else {
+      <p role="status" i18n="@@company-picker-loading-companies">Loading companies…</p>
+    }
+    @if (access(); as resolved) {
+      @if ('error' in resolved) {
+        <p class="mt-2 text-error-700 dark:text-error-400" role="alert">{{ resolved.error }}</p>
+      } @else {
+        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300">
+          {{ resolved.context.company.name }} · {{ roleName(resolved.context.membership?.roleId, resolved.context.membership?.roleName) }}
+        </p>
+      }
+    }
+    @if (message(); as feedback) {
+      <p class="mt-2 text-sm text-gray-700 dark:text-gray-300" [attr.role]="feedback.failed ? 'alert' : 'status'">{{ feedback.message }}</p>
+    }
+  </app-component-card>
+
+  <app-component-card title="My invitations" i18n-title="@@tenancy-my-invitations">
+    @if (inbox.error(); as error) {
+      <p role="alert">{{ errorMessage(error) }}</p>
+      <button type="button" class="text-brand-700 dark:text-brand-300" (click)="inbox.reload()" i18n="@@company-picker-try-again">Try again</button>
+    } @else if (inbox.hasValue()) {
+      <ul class="divide-y divide-gray-200 dark:divide-gray-800">
+        @for (invite of inbox.value(); track invite.id) {
+          <li class="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+            <span>{{ invite.companyName || invitationCompany(invite.companyId) }} · {{ invite.email }} · {{ roleName(invite.roleId, invite.roleName) }} · {{ status(invite.status) }} · {{ invite.expiresAt | date:'short':'+0100' }}</span>
+            <span class="flex gap-3">
+              <button type="button" class="text-brand-700 disabled:opacity-50 dark:text-brand-300" [disabled]="busy()" (click)="decide(invite.id, 'accept')" i18n="@@tenancy-accept-invite">Accept</button>
+              <button type="button" class="text-gray-700 disabled:opacity-50 dark:text-gray-300" [disabled]="busy()" (click)="decide(invite.id, 'decline')" i18n="@@tenancy-decline-invite">Decline</button>
+            </span>
+          </li>
+        } @empty {
+          <li class="text-sm" i18n="@@tenancy-no-invites">No invitations on this page.</li>
+        }
+      </ul>
+      <div class="mt-2 flex gap-3 text-sm">
+        <button type="button" [disabled]="busy() || inboxPage() <= 1" (click)="changeInboxPage(inboxPage() - 1)" i18n="@@tenancy-access-previous">Previous</button>
+        <button type="button" [disabled]="busy() || inbox.value().length < pageSize" (click)="changeInboxPage(inboxPage() + 1)" i18n="@@tenancy-access-next">Next</button>
+      </div>
+    }
+  </app-component-card>
+
+  @if (workspace()) {
+    @for (record of [workspace()!]; track record.company.id) {
+      <app-company-identification [company]="record.company" [canEdit]="record.permissions.includes('company.update')" />
+    }
+    @if (members.error(); as error) {
+      <p role="alert">{{ errorMessage(error) }}</p>
+    } @else if (members.hasValue() && !members.isLoading()) {
+      <app-component-card title="Company members" i18n-title="@@tenancy-access-members">
+        <ul class="divide-y divide-gray-200 dark:divide-gray-800">
+          @for (member of members.value().data; track member.id) {
+            <li class="flex flex-wrap items-center justify-between gap-3 py-2 text-sm">
+              <span>{{ member.userName || member.userEmail || member.userId }} · {{ roleName(member.roleId, member.roleName) }} · {{ memberStatus(member.status) }}</span>
+              @if (canManage()) {
+                <div class="flex flex-wrap items-center gap-3">
+                  @if (roles.hasValue()) {
+                    <select class="rounded-lg border border-gray-300 bg-white p-2 dark:border-gray-700 dark:bg-gray-900"
+                      aria-label="Member role" i18n-aria-label="@@tenancy-member-role" [disabled]="busy()"
+                      [ngModel]="member.roleId" (ngModelChange)="changeRole(member, $event)">
+                      @for (role of roles.value(); track role.id) { <option [ngValue]="role.id">{{ roleName(role.id, role.name) }}</option> }
+                    </select>
+                  }
+                  <button type="button" [disabled]="busy()" (click)="suspendOrActivate(member)">{{ member.status === 'ACTIVE' ? suspendLabel : activateLabel }}</button>
+                  <button type="button" class="text-error-700 dark:text-error-400" [disabled]="busy()" (click)="remove(member)" i18n="@@tenancy-remove-member">Remove</button>
+                </div>
+              }
+            </li>
+          }
+        </ul>
+        <div class="mt-2 flex gap-3 text-sm">
+          <button type="button" [disabled]="busy() || memberPage() <= 1" (click)="changeMemberPage(memberPage() - 1)" i18n="@@tenancy-access-previous">Previous</button>
+          <button type="button" [disabled]="busy() || memberPage() >= members.value().pagination.totalPages" (click)="changeMemberPage(memberPage() + 1)" i18n="@@tenancy-access-next">Next</button>
+        </div>
+      </app-component-card>
+    }
+
+    @if (canManage()) {
+      <app-component-card title="Company invitations" i18n-title="@@tenancy-company-invitations">
+        @if (roles.error(); as error) {
+          <p role="alert">{{ errorMessage(error) }}</p>
+        } @else if (roles.hasValue()) {
+          <form #inviteForm="ngForm" class="flex flex-wrap items-end gap-3 pb-3 text-sm" (ngSubmit)="sendInvitation()">
+            <label>
+              <ng-container i18n="@@tenancy-invitation-email">Email address</ng-container>
+              <input class="block rounded-lg border border-gray-300 bg-white p-2 dark:border-gray-700 dark:bg-gray-900"
+                name="email" type="email" email required maxlength="254" [ngModel]="email()" (ngModelChange)="draft($event, role())" />
+            </label>
+            <label>
+              <ng-container i18n="@@tenancy-member-role">Member role</ng-container>
+              <select class="block rounded-lg border border-gray-300 bg-white p-2 dark:border-gray-700 dark:bg-gray-900"
+                name="role" [ngModel]="role()" (ngModelChange)="draft(email(), $event)">
+                <option [ngValue]="0">—</option>
+                @for (item of roles.value(); track item.id) { <option [ngValue]="item.id">{{ roleName(item.id, item.name) }}</option> }
+              </select>
+            </label>
+            <button type="submit" class="rounded-lg bg-brand-500 px-4 py-2 text-sm text-white disabled:opacity-50 dark:bg-brand-600"
+              [disabled]="busy() || inviteForm.invalid || !role()" i18n="@@tenancy-send-invite">Send invitation</button>
+          </form>
+        }
+        @if (invitations.error(); as error) {
+          <p role="alert">{{ errorMessage(error) }}</p>
+        } @else if (invitations.hasValue() && !invitations.isLoading()) {
+          <ul class="divide-y divide-gray-200 dark:divide-gray-800">
+            @for (invite of invitations.value(); track invite.id) {
+              <li class="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+                <span>{{ invite.email }} · {{ roleName(invite.roleId) }} · {{ status(invite.status) }} · {{ invite.expiresAt | date:'short':'+0100' }}</span>
+                @if (invite.status === 'PENDING') {
+                  <button type="button" class="text-error-700 dark:text-error-400" [disabled]="busy()" (click)="revoke(invite.id)" i18n="@@tenancy-revoke-invite">Revoke</button>
+                }
+              </li>
+            } @empty {
+              <li class="text-sm" i18n="@@tenancy-no-invites">No invitations on this page.</li>
+            }
+          </ul>
+          <div class="mt-2 flex gap-3 text-sm">
+            <button type="button" [disabled]="busy() || invitationPage() <= 1" (click)="changeInvitationPage(invitationPage() - 1)" i18n="@@tenancy-access-previous">Previous</button>
+            <button type="button" [disabled]="busy() || invitations.value().length < pageSize" (click)="changeInvitationPage(invitationPage() + 1)" i18n="@@tenancy-access-next">Next</button>
+          </div>
+        }
+      </app-component-card>
+    }
+  }
+</div>

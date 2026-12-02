@@ -12,7 +12,7 @@ import { LeaveDirectory } from '../../application/leave-directory';
 import {
   ACTIONS, LEAVE_STATUSES, LEAVE_TYPES, LeaveAction, LeaveBalance, LeaveConflict, LeaveDecision, LeaveRequest, Segment,
 } from '../../domain/leave.models';
-import { availableActions, checkedSegments, validRange } from '../../domain/leave-rules';
+import { availableActions, checkedSegments, validRange, formatCivilDate } from '../../domain/leave-rules';
 import { LeaveApi } from '../../infrastructure/leave-api.service';
 import { LeaveDraftComponent } from './leave-draft.component';
 import { LeavePeriodsComponent } from './leave-periods.component';
@@ -24,6 +24,7 @@ import { LeavePeriodsComponent } from './leave-periods.component';
   templateUrl: './leave-request-detail.component.html',
 })
 export class LeaveRequestDetailComponent implements OnInit {
+  protected readonly civilDate = formatCivilDate;
   protected readonly copy = {
     rejectionReason: $localize`:@@leave-rejection-reason:Rejection reason`,
     comments: $localize`:@@leave-comments:Comments`,

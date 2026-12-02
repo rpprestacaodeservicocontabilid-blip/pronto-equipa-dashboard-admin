@@ -19,7 +19,12 @@
       } @else {
         @switch (page.section.view) {
           @case ('overview') { <app-payroll-overview [context]="page.context" /> }
+          @case ('years') { <app-payroll-years [context]="page.context" /> }
           @case ('reports') { <app-payroll-reports [context]="page.context" /> }
+          @case ('irt') { <app-payroll-irt [context]="page.context" /> }
+          @case ('inss') { <app-payroll-inss [context]="page.context" /> }
+          @case ('bai') { <app-payroll-bai [context]="page.context" /> }
+          @case ('declaration') { <app-payroll-employment-declaration [context]="page.context" /> }
           @case ('settings') { <app-payroll-settings [context]="page.context" /> }
           @case ('runs') { <app-payroll-runs [context]="page.context" [section]="page.section" /> }
         }

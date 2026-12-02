@@ -2,6 +2,7 @@ import { ExecutionScope, PayrollRun, RunStatus, RunType } from './payroll.models
 
 export const PAYROLL_READ = 'payroll:read';
 export const SENSITIVE_RESULTS = 'payroll:results:read-sensitive';
+export const PAYROLL_EXPORT = 'payroll:export';
 export const REPORTS_READ = 'payroll:reports:read';
 export const POLICIES_MANAGE = 'payroll:policies:manage';
 export const HISTORY_READ = 'payroll:history:read';
@@ -17,18 +18,20 @@ export interface PayrollSection {
   path: string;
   title: string;
   group: string;
-  view: 'overview' | 'periods' | 'runs' | 'reports' | 'settings';
+  view: 'overview' | 'years' | 'periods' | 'runs' | 'reports' | 'settings' | 'irt' | 'inss' | 'bai' | 'declaration';
   grants?: string[];
   types?: RunType[];
   scope?: ExecutionScope;
   statuses?: RunStatus[];
   create?: RunType[];
   tab?: PayrollTab;
+  requiresExport?: boolean;
 }
 
 const withResults: RunStatus[] = ['PROCESSING', 'PARTIALLY_PROCESSED', 'FAILED', 'READY_FOR_REVIEW', 'SUBMITTED', 'APPROVED', 'REJECTED', 'CLOSED'];
 export const PAYROLL_SECTIONS: PayrollSection[] = [
   { path: 'overview', title: $localize`:@@payroll-overview:Overview`, group: $localize`:@@payroll-group-planning:Planning`, view: 'overview' },
+  { path: 'years', title: $localize`:@@payroll-years:Payroll years`, group: $localize`:@@payroll-group-planning:Planning`, view: 'years' },
   { path: 'periods', title: $localize`:@@payroll-periods:Payroll periods`, group: $localize`:@@payroll-group-planning:Planning`, view: 'periods' },
   { path: 'pre-processing', title: $localize`:@@payroll-pre-processing:Pre-processing`, group: $localize`:@@payroll-group-planning:Planning`, view: 'runs',
     statuses: ['DRAFT', 'VALIDATING', 'VALIDATION_FAILED'] },
@@ -58,11 +61,16 @@ export const PAYROLL_SECTIONS: PayrollSection[] = [
     statuses: ['CLOSED'], grants: [PAYMENTS_READ, PAYMENTS_PREPARE], tab: 'payments' },
   { path: 'history', title: $localize`:@@payroll-history:Payroll history`, group: $localize`:@@payroll-group-oversight:Oversight`, view: 'runs', grants: [HISTORY_READ], tab: 'history' },
   { path: 'reports', title: $localize`:@@payroll-reports:Reports`, group: $localize`:@@payroll-group-oversight:Oversight`, view: 'reports', grants: [REPORTS_READ] },
+  { path: 'irt', title: $localize`:@@payroll-irt-title:IRT export`, group: $localize`:@@payroll-group-oversight:Oversight`, view: 'irt', requiresExport: true },
+  { path: 'inss', title: $localize`:@@payroll-inss-title:INSS export`, group: $localize`:@@payroll-group-oversight:Oversight`, view: 'inss', requiresExport: true },
+  { path: 'bai', title: $localize`:@@payroll-bai-title:BAI export`, group: $localize`:@@payroll-group-oversight:Oversight`, view: 'bai', requiresExport: true },
+  { path: 'employment-declaration', title: $localize`:@@payroll-employment-declaration-title:Employment declaration`, group: $localize`:@@payroll-group-oversight:Oversight`, view: 'declaration', requiresExport: true },
   { path: 'settings', title: $localize`:@@payroll-settings:Settings`, group: $localize`:@@payroll-group-oversight:Oversight`, view: 'settings', grants: [POLICIES_MANAGE] },
 ];
 
 export function canOpenPayrollSection(section: PayrollSection, permissions: string[]) {
   if (section.view !== 'settings' && !permissions.includes(PAYROLL_READ)) return false;
+  if (section.requiresExport && ![PAYROLL_EXPORT, SENSITIVE_RESULTS].every(grant => permissions.includes(grant))) return false;
   return !section.grants || section.grants.some(grant => permissions.includes(grant));
 }
 

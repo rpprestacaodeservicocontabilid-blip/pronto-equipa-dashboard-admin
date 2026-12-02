@@ -16,20 +16,20 @@
             </select></label>
           }
         </div>
-        <app-leave-periods [periods]="periods" (periodsChange)="periods = $event; preview.set(null)"
+        <app-leave-periods [periods]="periods" [editableDays]="true" (periodsChange)="periods = $event; preview.set(null)"
           [minimum]="planYear ? planYear + '-01-01' : ''" [maximum]="planYear ? planYear + '-12-31' : ''" />
-        <label class="field"><ng-container i18n="@@leave-reason">Reason</ng-container><textarea class="control" rows="3" name="reason" [(ngModel)]="reason" maxlength="1000"></textarea></label>
+        <label class="field"><ng-container i18n="@@leave-request-notes">Notes</ng-container><textarea class="control" rows="3" name="reason" [(ngModel)]="reason" maxlength="1000"></textarea></label>
         @if (error()) { <p role="alert" class="feedback">{{ error() }}</p> }
         @if (preview(); as validation) {
           <div class="rounded-lg border border-gray-200 p-3 text-sm text-gray-700 dark:border-gray-800 dark:text-gray-300">
             <p>{{ copy.calendarEstimate }} · {{ validation.days === null ? copy.unavailable : workingDays(validation.days) }}</p>
             <p>{{ copy.blockingOverlaps }} · {{ validation.conflicts === null ? copy.checkUnavailable : validation.conflicts.length }}</p>
-            <p><ng-container i18n="@@leave-the-api-calculates-the-request-against-the-employee-s">The API calculates the request against the employee’s applicable calendar when it is saved.</ng-container></p>
+            <p i18n="@@leave-days-suggestion-explanation">You can edit the suggested days. Blank fields use the company calendar when saved.</p>
           </div>
         }
         <div class="flex flex-wrap gap-2">
           <button class="action action-primary" type="submit">{{ busy() ? copy.working : copy.saveDraft }}</button>
-          @if (has('leave.planning.read')) { <button class="action" type="button" (click)="inspect()"><ng-container i18n="@@leave-check-dates">Check dates</ng-container></button> }
+          @if (has('leave.planning.read') || has('leave.requests.create')) { <button class="action" type="button" (click)="inspect()"><ng-container i18n="@@leave-check-dates">Check dates</ng-container></button> }
           @if (request) { <button class="action" type="button" (click)="dismissed.emit()"><ng-container i18n="@@leave-cancel-editing">Cancel editing</ng-container></button> }
           @else { <a class="action" [routerLink]="['/leave', context.company.id, planYear ? 'plans' : 'requests']"><ng-container i18n="@@leave-back">Back</ng-container></a> }
         </div>

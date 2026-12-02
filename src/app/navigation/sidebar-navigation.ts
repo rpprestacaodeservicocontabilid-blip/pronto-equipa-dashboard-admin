@@ -2,7 +2,7 @@ import { ATTENDANCE_SECTIONS, ATTENDANCE_TITLE, can as canAttend } from '../modu
 import { CONTRACT_VIEWS } from '../modules/contracts/domain/contracts.models';
 import { LEAVE_SECTIONS } from '../modules/leave/domain/leave-sections';
 import { canOpenLegalSection, LEGAL_READ, LEGAL_SECTIONS } from '../modules/legal-rules/domain/legal-navigation';
-import { LOAN_SECTIONS, canOpen } from '../modules/loans/domain/loans-sections';
+import { LOAN_GROUP_TITLES, LOAN_SECTIONS, canOpen } from '../modules/loans/domain/loans-sections';
 import { ORGANIZATION_NAVIGATION } from '../modules/organization/domain/organization-navigation';
 import { canOpenPayments, canOpenPaymentSection, PAYMENT_SECTIONS } from '../modules/payments/domain/payment-navigation';
 import { companyPaymentAccess, companyPaymentSections, companyPaymentsTitle } from '../modules/payments/domain/company-payments.navigation';
@@ -53,6 +53,11 @@ const icons = (path: string) =>
   '<svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">' + path + '</svg>';
 
 export const SIDEBAR_MODULES: SidebarModule[] = [
+  {
+    id: 'company-access', title: $localize`:@@tenancy-company-access:Company access`, tenant: false,
+    icon: icons('<path d="M3 21h18M6 21V7l6-4 6 4v14M10 12h4m-4 4h4"/>'),
+    links: [{ id: '', title: $localize`:@@tenancy-active-company:Active company` }],
+  },
   {
     id: 'companies', title: TENANCY_TITLE, tenant: false, platformOnly: true,
     icon: icons('<path d="M3 21V3h12v18M15 9h6v12M7 7h4M7 11h4M7 15h4M1 21h22"/>'),
@@ -123,7 +128,8 @@ export const SIDEBAR_MODULES: SidebarModule[] = [
     id: 'loans', title: $localize`:@@loans-module-name:Loans`, tenant: true,
     icon: icons('<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 12h1m10 0h1"/>'),
     links: LOAN_SECTIONS.map(section => ({
-      id: section.path, title: section.title, group: section.group, requires: permissions => canOpen(section, permissions),
+      id: section.path, title: section.title, group: LOAN_GROUP_TITLES[section.group], groupKey: section.group,
+      requires: permissions => canOpen(section, permissions),
     })),
   },
   {

@@ -35,6 +35,75 @@ describe('Employee administration', () => {
   });
   afterEach(() => http.verify());
 
+  it('scopes the annual RENT and keeps delivery unavailable for an incomplete reviewed preparation', async () => {
+    const harness = await open('rent', ['rent:manage']);
+    const load = http.expectOne(request => /^\/api\/v1\/rent\/\d{4}$/.test(request.url));
+    expect(load.request.headers.get('X-Company-Id')).toBe('18');
+    const year = Number(load.request.url.split('/').pop());
+    load.flush({ data: {
+      status: 'PREPARATION', revision: 2, fingerprint: 'a'.repeat(64), review: { by: 9, at: '2026-11-01T00:00:00Z' },
+      pending: [{ scope: 'COMPANY', field: 'nif', message: 'Indique o NIF da empresa.' }],
+      snapshot: { year, period: { start: (year - 1) + '-04-01', end: year + '-03-31' },
+        company: { name: 'Test company' }, centers: [], workers: [], attachments: [] },
+    } });
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    const buttons = Array.from(harness.routeNativeElement!.querySelectorAll('button'));
+    const button = (caption: string) => buttons.find(item => item.textContent.trim() === caption);
+    expect(button('Declarar entrega')?.disabled).toBeTrue();
+    expect(button('Pacote JSON de preparação')?.disabled).toBeTrue();
+    expect(button('Mapa PDF')?.disabled).toBeFalse();
+    expect(harness.routeNativeElement?.textContent).toContain('Indique o NIF da empresa.');
+  });
+  it('allows disciplinary consultation and keeps decision available only to the scoped grant', async () => {
+    const caseId = 'fa57034e-89e2-4bd2-8bc0-f5366d367ce0';
+    const path = '/api/v1/disciplinary';
+    const harness = await open('disciplinary', ['disciplinary:read', 'disciplinary:manage']);
+    const summary = { id: caseId, employeeId, reference: 'DIS-2026-TEST', status: 'INTERVIEW_RECORDED', version: 4 };
+    const list = http.expectOne(request => request.url === path);
+    expect(list.request.headers.get('X-Company-Id')).toBe('18');
+    list.flush({ data: { rows: [summary], count: 1 } });
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    Array.from(harness.routeNativeElement!.querySelectorAll('button')).find(button => button.textContent.trim() === summary.reference)!.click();
+    harness.detectChanges();
+    await harness.fixture.whenStable();
+    http.expectOne(path + '/' + caseId).flush({ data: { ...summary, documents: [], data: { openedOn: '2026-11-01',
+      preparation: { factsOn: '2026-11-01', knownOn: '2026-11-01', holidays: [], facts: 'Reviewed facts', qualification: 'Review' }, interviewNotes: [] } } });
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(harness.routeNativeElement?.textContent).toContain('Archive without a decision');
+    expect(harness.routeNativeElement?.textContent).not.toContain('Record decision');
+  });
+
+  it('blocks cessation preparation without the company grant', async () => {
+    const harness = await open('contract-cessations', ['employees.read']);
+    expect(harness.routeNativeElement?.textContent).toContain('This section requires employee permissions');
+    http.expectNone(request => request.url.includes('/contract-cessations/'));
+  });
+
+  it('loads the historical salary in the scoped cessation preparation', async () => {
+    const harness = await open('contract-cessations', ['cessation:manage']);
+    const element = harness.routeNativeElement!;
+    const employee = element.querySelector<HTMLInputElement>('input[maxlength="36"]')!;
+    const endDate = element.querySelector<HTMLInputElement>('input[name="endDate"]')!;
+    employee.value = employeeId;
+    endDate.value = '2026-11-30';
+    employee.dispatchEvent(new Event('input', { bubbles: true }));
+    endDate.dispatchEvent(new Event('input', { bubbles: true }));
+    harness.detectChanges();
+    element.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+    const load = http.expectOne('/api/v1/contract-cessations/' + employeeId + '/2026-11-30/context');
+    expect(load.request.headers.get('X-Company-Id')).toBe('18');
+    load.flush({ data: { employeeId, endDate: '2026-11-30', revision: 0,
+      sources: { salaryHistoryId: 7, base: '210000.00', salaryEffectiveFrom: '2026-01-01', admissionDate: '2021-01-01' },
+      service: { fullMonths: 71, completeYears: 5, remainingMonths: 11, indemnityYears: 6, maxEffectiveMonths: 11 } } });
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(element.textContent).toContain('Historical monthly base');
+    expect(element.querySelector<HTMLInputElement>('input[name="effectiveMonths"]')?.max).toBe('11');
+  });
+
   it('loads the active directory in the company scope', async () => {
     const harness = await open('active', ['employees.read']);
     const list = http.expectOne(request => request.url === endpoint);

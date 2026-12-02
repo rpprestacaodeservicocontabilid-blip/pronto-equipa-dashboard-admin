@@ -94,6 +94,11 @@ export class EmployeeComplementaryComponent implements OnInit {
     const entries = this.fields.map(row => Object.fromEntries(this.schema.fields
       .map(field => [field.key, row[field.key]?.trim() ?? ''])
       .filter(([, value]) => !!value)));
+    if (this.section === 'identification' && entries.some(row => row['issuedOn'] && row['expiresOn'] &&
+      row['issuedOn'] > row['expiresOn'])) {
+      this.error.set($localize`:@@employees-identification-date-order:Identification expiry must be on or after the issue date.`);
+      return;
+    }
     this.busy.set(true);
     this.api.saveProfileSection(this.company, this.employee, this.section, version,
       this.schema.multiple ? { entries } : entries[0]).pipe(takeUntilDestroyed(this.destroy)).subscribe({

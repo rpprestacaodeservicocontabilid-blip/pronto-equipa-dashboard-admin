@@ -33,6 +33,7 @@ const RECORD_LABELS = new Map<string, string>([
   ['DRAFT_UPDATED', $localize`:@@contracts-draft-updated:Draft updated`],
   ['SUBMITTED', $localize`:@@contracts-submitted-for-approval:Submitted for approval`],
   ['RENEWAL', $localize`:@@contracts-contract-renewed:Contract renewed`],
+  ['ANNULMENT', $localize`:@@contracts-contract-annulled:Contract annulled`],
   ['AMENDMENT', $localize`:@@contracts-contract-amended:Contract amended`],
   ['SUSPENSION', CONTRACT_STATUSES.SUSPENDED],
   ['RESUMPTION', $localize`:@@contracts-contract-resumed:Contract resumed`],
@@ -74,6 +75,10 @@ export class ContractDetailComponent implements OnInit {
   protected readonly history = signal<ContractRecord[]>([]);
   protected readonly historyLoaded = signal(false);
   protected readonly archived = signal(false);
+  protected readonly createdSuccessor = signal<string | null>(null);
+  protected readonly successor = computed(() => this.createdSuccessor() ??
+    this.history().find(record => record.type === 'RENEWAL' && record.payload.successorContractId &&
+      record.payload.successorContractId !== this.id)?.payload.successorContractId);
   protected readonly action = signal<ContractAction | null>(null);
   protected readonly actionLabels = CONTRACT_ACTIONS;
   protected readonly statuses = CONTRACT_STATUSES;
@@ -162,7 +167,9 @@ export class ContractDetailComponent implements OnInit {
     this.action.set(action);
   }
 
-  protected finish(action?: ContractAction) {
+  protected finish(result?: { action: ContractAction; contract: EmploymentContract }) {
+    const action = result?.action;
+    if (result?.action === 'renewals' && result.contract.id !== this.id) this.createdSuccessor.set(result.contract.id);
     if (action === 'archive') this.archived.set(true);
     this.notice.set(action ? $localize`:@@contracts-contract-operation-recorded:Contract operation recorded.` : $localize`:@@contracts-document-linked-to-the-contract:Document linked to the contract.`);
     this.action.set(null);

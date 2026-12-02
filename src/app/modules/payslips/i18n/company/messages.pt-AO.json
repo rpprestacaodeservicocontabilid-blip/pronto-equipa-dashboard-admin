@@ -138,5 +138,10 @@
   "payslips-worker": "Trabalhador",
   "payslips-worker-id": "Identificador do trabalhador",
   "payslips-workers": "Trabalhadores",
-  "payslips-workers-processed": "Trabalhadores processados"
+  "payslips-workers-processed": "Trabalhadores processados",
+  "company-payslips-paid-amount": "Montante pago",
+  "company-payslips-outstanding-balance": "Saldo por pagar",
+  "company-payslips-original-net": "Líquido original do fecho",
+  "company-payslips-confirmed-loan": "Desconto avulso de empréstimo confirmado",
+  "company-payslips-excess-payment": "Os pagamentos excedem o valor líquido."
 }

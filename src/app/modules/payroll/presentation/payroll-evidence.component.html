@@ -19,6 +19,8 @@
             </dl>
             <p class="mt-4 text-sm text-gray-600 dark:text-gray-400" i18n="@@payroll-calculated-results-count">{{ details.value.employees }} calculated employee results</p>
             @if (run().originalRunId) { <p class="mt-2 text-sm text-gray-600 dark:text-gray-400" i18n="@@payroll-revised-results-payment-note">These totals show the complete revised results. Payment preparation uses the difference against the original run.</p> }
+          } @else if (run().status === 'PARTIALLY_PROCESSED' || run().status === 'FAILED') {
+            <p class="text-sm text-gray-600 dark:text-gray-400" i18n="@@payroll-complete-blocked">Complete totals are unavailable. Check the issues by employee.</p>
           } @else {
             <p class="text-sm text-gray-600 dark:text-gray-400" i18n="@@payroll-no-calculated-results">There are no calculated results for this run.</p>
           }
@@ -53,6 +55,13 @@
               <div class="sm:col-span-2"><dt class="font-medium" i18n="@@payroll-closing-hash">Closing hash</dt><dd class="break-all font-mono">{{ event.data.closingHash }}</dd></div>
             </dl>
           } @empty { <p class="text-sm text-gray-600 dark:text-gray-400" i18n="@@payroll-no-closing-evidence">This payroll run has no closing evidence yet.</p> }
+          @for (event of details.annulments; track event.id) {
+            <dl class="mt-4 grid gap-4 border-t border-gray-200 pt-4 text-sm text-gray-700 sm:grid-cols-2 dark:border-gray-800 dark:text-gray-300">
+              <div><dt class="font-medium" i18n="@@payroll-annulled-at">Annulled at</dt><dd>{{ date(event.data.annulledAt, true) }}</dd></div>
+              <div><dt class="font-medium" i18n="@@payroll-operator">Operator</dt><dd>#{{ event.data.actorUserId }}</dd></div>
+              <div class="sm:col-span-2"><dt class="font-medium" i18n="@@payroll-action-reason">Reason</dt><dd>{{ event.data.reason }}</dd></div>
+            </dl>
+          }
         </app-component-card>
       }
       @case ('payments') {

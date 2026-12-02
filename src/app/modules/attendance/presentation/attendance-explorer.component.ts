@@ -131,7 +131,7 @@ export class AttendanceExplorerComponent implements OnInit {
   }
   protected get rowPath() {
     return this.mode === 'map' || this.resource === 'days' ? 'daily'
-      : this.mode === 'reports' && this.resource === 'occurrences' ? 'absences'
+      : this.mode === 'reports' && this.resource === 'occurrences' ? 'absence-occurrences'
       : this.mode === 'reports' ? this.resource : this.mode;
   }
 
@@ -258,7 +258,8 @@ export class AttendanceExplorerComponent implements OnInit {
       { path: 'overview', title: $localize`:@@attendance-employee-overview:Employee overview`, permission: 'days.read' },
       { path: 'records', title: $localize`:@@attendance-time-records:Time records`, permission: 'punches.read' },
       { path: 'daily', title: $localize`:@@attendance-daily-attendance:Daily attendance`, permission: 'days.read' },
-      { path: 'absences', title: $localize`:@@attendance-absences:Absences`, permission: 'occurrences.read' },
+      { path: 'absences', title: $localize`:@@attendance-absences:Absences`, permission: 'absences.read' },
+      { path: 'absence-occurrences', title: $localize`:@@attendance-absence-occurrences:Detected absences`, permission: 'occurrences.read' },
       { path: 'deviations', title: $localize`:@@attendance-late-arrivals-and-early-departures:Late arrivals and early departures`, permission: 'occurrences.read' },
       { path: 'justifications', title: $localize`:@@attendance-justifications:Justifications`, permission: 'justifications.read' },
       { path: 'corrections', title: $localize`:@@attendance-corrections:Corrections`, permission: 'corrections.read' },
@@ -446,7 +447,7 @@ export class AttendanceExplorerComponent implements OnInit {
     if (!this.canReadList || !this.resource) return of({ rows: [], total: 0 });
     if (this.resource === 'occurrences' || this.mode === 'map' || this.scoped.department || this.scoped.establishment || this.scoped.status) {
       return this.api.all(this.company, this.resource, this.applied).pipe(map(items => {
-        const rows = items.filter(row => this.matches(row) && (this.mode === 'absences'
+        const rows = items.filter(row => this.matches(row) && (this.mode === 'absence-occurrences'
           ? !DEVIATIONS.includes(isEntity(row) ? row.data.occurrenceType ?? '' : '')
           : this.mode !== 'deviations' || (isEntity(row) && DEVIATIONS.includes(row.data.occurrenceType ?? ''))));
         return { rows, total: rows.length, pagedLocally: this.mode !== 'map' };

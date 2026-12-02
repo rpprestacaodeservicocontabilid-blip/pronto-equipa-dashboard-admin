@@ -1,0 +1,96 @@
+:root {
+  --ux-press-duration: 100ms;
+  --ux-feedback-duration: 150ms;
+  --ux-popover-duration: 170ms;
+  --ux-navigation-duration: 220ms;
+  --ux-ease-out: cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+.ux-sidebar {
+  transition: width var(--ux-navigation-duration) var(--ux-ease-out),
+    translate var(--ux-navigation-duration) var(--ux-ease-out);
+}
+
+.ux-layout-content {
+  transition: margin-inline-start var(--ux-navigation-duration) var(--ux-ease-out);
+}
+
+.ux-chevron {
+  transition: rotate var(--ux-popover-duration) var(--ux-ease-out);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ux-route > router-outlet + *,
+  .ux-auth-entry {
+    animation: ux-page-enter var(--ux-navigation-duration) var(--ux-ease-out);
+  }
+
+  .ux-popover,
+  details[open] > .ux-details-panel,
+  .ux-submenu:not([hidden]) {
+    animation: ux-panel-enter var(--ux-popover-duration) var(--ux-ease-out);
+  }
+
+  .ux-backdrop-enter {
+    animation: ux-backdrop-show var(--ux-popover-duration) ease-out;
+  }
+
+  .ux-backdrop-leave {
+    pointer-events: none;
+    animation: ux-backdrop-hide var(--ux-feedback-duration) ease-in both;
+  }
+
+  :where(.ux-workspace, .ux-auth-entry) :where([role="alert"], [role="status"]):not(.sr-only):not(:empty) {
+    animation: ux-feedback-enter var(--ux-feedback-duration) ease-out;
+  }
+
+  :where(.ux-press, [data-slot="button"]):not(:disabled):not([aria-disabled="true"]):not([data-disabled]) {
+    transition: background-color var(--ux-feedback-duration) ease-out,
+      color var(--ux-feedback-duration) ease-out, scale var(--ux-press-duration) var(--ux-ease-out);
+  }
+
+  :where(.ux-press, [data-slot="button"]):active:not(:disabled):not([aria-disabled="true"]):not([data-disabled]) {
+    scale: 0.96;
+  }
+}
+
+@media (width < 1280px) and (prefers-reduced-motion: no-preference) {
+  .ux-mobile-actions {
+    animation: ux-feedback-enter var(--ux-popover-duration) var(--ux-ease-out);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ux-sidebar,
+  .ux-layout-content,
+  .ux-chevron,
+  .ux-press,
+  [data-slot="button"] {
+    transition: none;
+  }
+}
+
+@keyframes ux-page-enter {
+  from { opacity: 0.78; }
+  to { opacity: 1; }
+}
+
+@keyframes ux-panel-enter {
+  from { opacity: 0; translate: 0 -4px; }
+  to { opacity: 1; translate: none; }
+}
+
+@keyframes ux-backdrop-show {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes ux-backdrop-hide {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes ux-feedback-enter {
+  from { opacity: 0.75; }
+  to { opacity: 1; }
+}

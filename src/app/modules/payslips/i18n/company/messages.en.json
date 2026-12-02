@@ -138,5 +138,10 @@
   "payslips-worker": "Worker",
   "payslips-worker-id": "Worker ID",
   "payslips-workers": "Workers",
-  "payslips-workers-processed": "Workers processed"
+  "payslips-workers-processed": "Workers processed",
+  "company-payslips-paid-amount": "Paid amount",
+  "company-payslips-outstanding-balance": "Outstanding balance",
+  "company-payslips-original-net": "Original net at closing",
+  "company-payslips-confirmed-loan": "Confirmed ad hoc loan deduction",
+  "company-payslips-excess-payment": "Payments exceed the net amount."
 }

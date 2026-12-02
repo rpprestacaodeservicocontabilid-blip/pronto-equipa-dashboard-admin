@@ -30,7 +30,7 @@ import { SIDEBAR_MODULES } from '../../../../navigation/sidebar-navigation';
               <li>
                 @if (company.status === 'ACTIVE') {
                   <a [routerLink]="companyPath(company.id)" class="action w-full justify-between">
-                    <span>{{ company.name }}</span>
+                    <span>{{ company.name }}{{ company.isDemo ? ' · ' + demoLabel : '' }}</span>
                     <span class="text-brand-600 dark:text-brand-400"><ng-container i18n="@@company-picker-workspace-open">Open {{ feature.label }}</ng-container> <span aria-hidden="true" class="inline-block rtl:rotate-180">→</span></span>
                   </a>
                 } @else {
@@ -47,6 +47,7 @@ import { SIDEBAR_MODULES } from '../../../../navigation/sidebar-navigation';
   `,
 })
 export class CompanyWorkspacePickerComponent {
+  protected readonly demoLabel = $localize`:@@tenancy-demo-company:Demo`;
   private readonly api = inject(CompanyWorkspaceApi);
   private readonly route = inject(ActivatedRoute);
   protected readonly feature = this.route.snapshot.data['workspace'] as { label: string; path: string };

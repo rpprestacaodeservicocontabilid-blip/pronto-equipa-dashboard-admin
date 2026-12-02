@@ -1,4 +1,13 @@
 {
+  "appearance-title": "外观",
+  "appearance-palette": "配色主题",
+  "appearance-mode": "显示模式",
+  "appearance-forest": "品牌绿",
+  "appearance-ocean": "科技蓝",
+  "appearance-sunrise": "亮橙",
+  "appearance-light": "浅色",
+  "appearance-dark": "深色",
+  "appearance-system": "跟随系统",
   "access-denied-signed-in-as": "已使用账户 #{$INTERPOLATION} 登录",
   "access-denied-platform-admin": "平台超级管理员",
   "access-denied-signing-out": "正在退出…",

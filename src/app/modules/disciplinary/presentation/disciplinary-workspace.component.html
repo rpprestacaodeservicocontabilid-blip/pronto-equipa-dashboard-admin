@@ -1,0 +1,143 @@
+<app-component-card title="Disciplinary proceedings" i18n-title="@@disciplinary-title">
+  <p class="mb-3 text-sm text-gray-600 dark:text-gray-400" i18n="@@disciplinary-scope">Record the proceeding and its documents for human review and signature.</p>
+  <div class="mb-3 flex flex-wrap gap-2">
+    @if (canManage()) { <button class="action action-primary" type="button" [disabled]="busy()" (click)="begin('open')">{{ actionLabels.open }}</button> }
+    <button class="action" type="button" [disabled]="busy()" (click)="reload()" i18n="@@disciplinary-refresh">Reload</button>
+  </div>
+  @let index = list();
+  @if (!index) { <p role="status" i18n="@@disciplinary-loading">Loading proceedings…</p> }
+  @else if ('error' in index) { <p class="feedback" role="alert">{{ index.error }}</p> }
+  @else {
+    <div class="overflow-x-auto">
+      <table class="w-full text-start text-sm text-gray-700 dark:text-gray-300">
+        <thead class="table-heading"><tr><th i18n="@@disciplinary-reference">Reference</th><th i18n="@@disciplinary-employee">Employee</th><th i18n="@@disciplinary-status">Status</th><th i18n="@@disciplinary-version">Version</th></tr></thead>
+        <tbody class="divide-y divide-gray-200 dark:divide-gray-800">
+          @for (row of index.data.rows; track row.id) {
+            <tr><td class="table-cell"><button type="button" class="action" [attr.aria-pressed]="selected() === row.id" [disabled]="busy() || file.busy()" (click)="choose(row.id)">{{ row.reference }}</button></td>
+              <td class="table-cell">{{ row.employeeId }}</td><td class="table-cell">{{ statusLabels[row.status] }}</td><td class="table-cell">{{ row.version }}</td></tr>
+          } @empty { <tr><td colspan="4" class="table-cell" i18n="@@disciplinary-empty">No proceedings found.</td></tr> }
+        </tbody>
+      </table>
+    </div>
+    <ng-container [ngTemplateOutlet]="pagination" [ngTemplateOutletContext]="{ page: page, count: index.data.count }" />
+  }
+</app-component-card>
+
+@if (error()) { <p class="feedback" role="alert">{{ error() }}</p> }
+@if (notice()) { <p class="notice" role="status">{{ notice() }}</p> }
+
+@if (editor(); as form) {
+  <app-component-card [title]="actionLabels[form.action]">
+    <form class="grid gap-3 sm:grid-cols-2" (ngSubmit)="save()">
+      @if (form.action === 'open') { <app-employee-lookup class="sm:col-span-2" [context]="context()" [(employeeId)]="employeeId" [disabled]="busy()" /> }
+      @if (form.action === 'open' || form.action === 'edit') {
+        <label class="flex items-center gap-2 sm:col-span-2"><input type="checkbox" name="schedule" [(ngModel)]="schedule" [disabled]="busy()" />
+          <ng-container i18n="@@disciplinary-schedule">Prepare a summons before recording its delivery</ng-container>
+        </label>
+      }
+      @for (field of fields(form.action); track field.key) {
+        @if (field.kind === 'check') {
+          <label class="flex items-center gap-2 sm:col-span-2"><input type="checkbox" [name]="field.key" [(ngModel)]="confirmed[field.key]" [disabled]="busy()" />{{ field.label }}</label>
+        } @else {
+          <label [class]="field.kind === 'area' ? 'field sm:col-span-2' : 'field'">{{ field.label }}
+            @switch (field.kind) {
+              @case ('area') {
+                <textarea class="control" rows="3" [name]="field.key" [attr.maxlength]="field.max" [(ngModel)]="draft[field.key]" [disabled]="busy()"></textarea>
+              }
+              @case ('select') {
+                <select class="control" [name]="field.key" [(ngModel)]="draft[field.key]" [disabled]="busy()">
+                  <option value="">—</option>@for (choice of field.choices; track choice.value) { <option [value]="choice.value">{{ choice.label }}</option> }
+                </select>
+              }
+              @default { <input class="control" [type]="field.kind" [name]="field.key" [attr.maxlength]="field.max" [(ngModel)]="draft[field.key]" [disabled]="busy()" /> }
+            }
+          </label>
+        }
+      }
+      <div class="flex flex-wrap gap-2 sm:col-span-2">
+        <button class="action action-primary" type="submit" [disabled]="busy() || !valid(form.action)" i18n="@@disciplinary-save">Save</button>
+        <button class="action" type="button" [disabled]="busy()" (click)="editor.set(null)" i18n="@@disciplinary-back">Back</button>
+      </div>
+    </form>
+  </app-component-card>
+} @else if (selected()) {
+  @let data = detail();
+  @if (!data) { <p role="status" i18n="@@disciplinary-loading">Loading proceedings…</p> }
+  @else if ('error' in data) { <p class="feedback" role="alert">{{ data.error }}</p> }
+  @else if (data && 'data' in data && data.data; as row) {
+    <app-component-card [title]="row.reference">
+      <p class="mb-2 font-semibold">{{ statusLabels[row.status] }} · {{ row.version }}</p>
+      <div class="flex flex-wrap gap-2">
+        @for (action of actions(row); track action) { <button class="action" type="button" [disabled]="busy() || file.busy()" (click)="begin(action, row)">{{ actionLabels[action] }}</button> }
+      </div>
+      <dl class="mt-4 space-y-3 break-words text-sm text-gray-700 dark:text-gray-300">
+        <div><dt class="font-semibold" i18n="@@disciplinary-opened-date">Opening date</dt><dd>{{ date(row.data.openedOn) }}</dd></div>
+        <div><dt class="font-semibold" i18n="@@disciplinary-facts">Facts</dt><dd class="whitespace-pre-wrap">{{ date(row.data.preparation.factsOn) }} · {{ row.data.preparation.facts }}</dd></div>
+        <div><dt class="font-semibold" i18n="@@disciplinary-known-date">Date the facts became known</dt><dd>{{ date(row.data.preparation.knownOn) }}</dd></div>
+        <div><dt class="font-semibold" i18n="@@disciplinary-qualification">Qualification</dt><dd class="whitespace-pre-wrap">{{ row.data.preparation.qualification }}</dd></div>
+        @if (row.data.preparation.holidays.length) { <div><dt class="font-semibold" i18n="@@disciplinary-saved-holidays">Reviewed holidays</dt><dd>@for (holiday of row.data.preparation.holidays; track holiday) { <span class="me-3">{{ date(holiday) }}</span> }</dd></div> }
+        @if (row.data.delivery || row.data.preparation.summons; as appointment) {
+          <div><dt class="font-semibold">{{ row.data.delivery ? statusLabels.SUMMONS_DELIVERED : documentLabels.SUMMONS }}</dt><dd>{{ date(appointment.deliveryOn) }} · {{ method(appointment.method) }}</dd><dd>{{ date(appointment.interviewOn) }} · {{ appointment.interviewTime }} · {{ appointment.location }}</dd></div>
+        }
+        @for (note of row.data.interviewNotes; track $index) { <div><dt class="font-semibold">{{ outcome(note.outcome) }} · {{ date(note.occurredOn) }}</dt><dd class="whitespace-pre-wrap">{{ note.notes }}</dd></div> }
+        @if (row.data.interview; as interview) {
+          <div><dt class="font-semibold">{{ statusLabels.INTERVIEW_RECORDED }} · {{ date(interview.heldOn) }}</dt><dd class="whitespace-pre-wrap">{{ interview.participants }}</dd></div>
+          <div><dt class="font-semibold" i18n="@@disciplinary-defense">Defence</dt><dd class="whitespace-pre-wrap">{{ interview.defense }}</dd></div>
+          <div><dt class="font-semibold" i18n="@@disciplinary-evidence">Evidence</dt><dd class="whitespace-pre-wrap">{{ interview.evidence }}</dd></div>
+        }
+        @if (row.data.decision; as decision) {
+          <div><dt class="font-semibold">{{ statusLabels.DECISION_RECORDED }} · {{ date(decision.decidedOn) }}</dt><dd class="whitespace-pre-wrap">{{ decision.outcome }} · {{ decision.responsible }}</dd></div>
+          <div><dt class="font-semibold" i18n="@@disciplinary-proven">Proven facts</dt><dd class="whitespace-pre-wrap">{{ decision.provenFacts }}</dd></div>
+          <div><dt class="font-semibold" i18n="@@disciplinary-reasoning">Reasoning</dt><dd class="whitespace-pre-wrap">{{ decision.reasoning }}</dd></div>
+        }
+        @if (row.data.communication; as communication) {
+          <div><dt class="font-semibold">{{ statusLabels.COMMUNICATION_COMPLETED }} · {{ date(communication.communicatedOn) }}</dt><dd>{{ method(communication.method) }} · {{ communication.evidence }}</dd></div>
+          <div><dt class="font-semibold" i18n="@@disciplinary-union-review">Trade union communication</dt><dd>{{ communication.unionReview.reason || communication.unionReview.evidence }} @if (communication.unionReview.sentOn) { · {{ date(communication.unionReview.sentOn) }} }</dd></div>
+        }
+        @if (row.data.archive; as archive) { <div><dt class="font-semibold" i18n="@@disciplinary-archive-reason">Reason for archiving</dt><dd class="whitespace-pre-wrap">{{ archive.reason }}</dd></div> }
+      </dl>
+    </app-component-card>
+    <app-component-card title="Case documents" i18n-title="@@disciplinary-documents">
+      @if (canManage()) {
+        <div class="mb-3 flex flex-wrap gap-2">
+          @for (kind of documentKinds(row); track kind) {
+            <button class="action" type="button" [disabled]="busy() || file.busy()" (click)="capture(row, kind)"><ng-container i18n="@@disciplinary-capture">Save document snapshot</ng-container> · {{ documentLabels[kind] }}</button>
+          }
+        </div>
+      }
+      @if (file.error()) { <p class="feedback mb-3" role="alert">{{ file.error() }}</p> }
+      <ul class="space-y-2">
+        @for (document of row.documents; track document.id) {
+          <li class="flex flex-wrap items-center gap-2 text-sm">
+            <span>{{ documentLabels[document.kind] }} · {{ document.caseVersion }} · {{ date(document.createdAt, true) }}</span>
+            <button type="button" class="action" [disabled]="file.busy()" (click)="download(row, document, 'PDF')">PDF</button>
+            <button type="button" class="action" [disabled]="file.busy()" (click)="download(row, document, 'DOCX')">Word</button>
+          </li>
+        } @empty { <li class="text-sm" i18n="@@disciplinary-no-documents">No document snapshots yet.</li> }
+      </ul>
+    </app-component-card>
+    <app-component-card title="Revision history" i18n-title="@@disciplinary-history">
+      <button type="button" class="action" [attr.aria-expanded]="showHistory()" (click)="showHistory.set(!showHistory())" i18n="@@disciplinary-toggle-history">Revisions</button>
+      @if (showHistory()) {
+        @let revisions = history();
+        @if (revisions && 'error' in revisions) { <p class="feedback" role="alert">{{ revisions.error }}</p> }
+        @else if (revisions && 'data' in revisions && revisions.data; as records) {
+          <ul class="my-3 space-y-1 text-sm">@for (record of records.rows; track record.caseVersion) {
+            <li>{{ record.caseVersion }} · {{ statusLabels[record.status] }} · {{ date(record.createdAt, true) }} @if (record.actorId) { · #{{ record.actorId }} }</li>
+          }</ul>
+          <ng-container [ngTemplateOutlet]="pagination" [ngTemplateOutletContext]="{ page: historyPage, count: records.count }" />
+        } @else { <p role="status" i18n="@@disciplinary-loading-history">Loading revisions…</p> }
+      }
+    </app-component-card>
+  }
+}
+
+<ng-template #pagination let-current="page" let-count="count">
+  @if (count > 25) {
+    <div class="mt-3 flex items-center gap-2">
+      <button type="button" class="action" [disabled]="current() <= 1 || busy()" (click)="current.set(current() - 1)" i18n="@@disciplinary-previous">Previous</button>
+      <span>{{ current() }}</span>
+      <button type="button" class="action" [disabled]="current() * 25 >= count || busy()" (click)="current.set(current() + 1)" i18n="@@disciplinary-next">Next</button>
+    </div>
+  }
+</ng-template>

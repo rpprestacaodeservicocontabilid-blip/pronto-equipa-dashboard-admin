@@ -72,7 +72,7 @@ export class LoanPoliciesComponent implements OnInit {
     const { code, effectiveFrom, maxInstallments, maxActiveLoans, interestAllowed, maxAnnualInterestBps, allowedTypes } = this.input;
     try {
       const bounded = (input: number, min: number, max: number) => Number.isInteger(input) && input >= min && input <= max;
-      if (!code.trim() || !validDate(effectiveFrom) || !allowedTypes.length || !bounded(maxInstallments, 1, 120) ||
+      if (!code.trim() || !validDate(effectiveFrom) || !allowedTypes.length || !bounded(maxInstallments, 1, 240) ||
         !bounded(maxActiveLoans, 1, 100) || (interestAllowed && !bounded(maxAnnualInterestBps, 0, 100000))) {
         throw new Error($localize`:@@loans-check-policy-code-effective-date-loan-types-limits:Check the policy code, effective date, loan types and limits.`);
       }

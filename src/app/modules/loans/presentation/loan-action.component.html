@@ -2,9 +2,9 @@
 <app-component-card [title]="titles[action]" [desc]="request.description ?? ''">
   <form #form="ngForm" (ngSubmit)="run(form)" class="space-y-4">
     <fieldset class="grid gap-4 sm:grid-cols-2" [disabled]="busy()">
-      @if (action === 'approve' || action === 'reject' || action === 'renegotiate') {
+      @if (action === 'approve' || action === 'reject' || action === 'renegotiate' || requiresReason()) {
         <label class="field sm:col-span-2">@if (action === 'approve') { <ng-container i18n="@@loans-decision-note-optional">Decision note (optional)</ng-container> } @else { <ng-container i18n="@@loans-reason">Reason</ng-container> }
-          <textarea class="control" rows="3" name="reason" maxlength="2000" [(ngModel)]="reason" [required]="action !== 'approve'"></textarea>
+          <textarea class="control" rows="3" name="reason" [maxlength]="requiresReason() ? 500 : 2000" [(ngModel)]="reason" [required]="action !== 'approve'"></textarea>
         </label>
       }
       @if (action === 'request-disbursement' || action === 'confirm-disbursement' || action === 'repayment' ||
@@ -33,12 +33,19 @@
             <option value="BANK_TRANSFER"><ng-container i18n="@@loans-bank-transfer">Bank transfer</ng-container></option>
             <option value="CASH"><ng-container i18n="@@loans-cash">Cash</ng-container></option>
             <option value="OTHER"><ng-container i18n="@@loans-other">Other</ng-container></option>
+            <option value="ADJUSTMENT" i18n="@@loans-repayment-adjustment">Adjustment</option>
+            @if (!request.itemId) { <option value="PAYROLL" i18n="@@loans-standalone-payroll-deduction">Standalone payroll deduction</option> }
           </select>
         </label>
+        @if (source === 'PAYROLL') {
+          <label class="field"><ng-container i18n="@@loans-deduction-month">Payroll month</ng-container>
+            <input class="control" type="month" name="payrollMonth" [(ngModel)]="payrollMonth" required />
+          </label>
+        }
       }
       @if (action === 'renegotiate') {
         <label class="field"><ng-container i18n="@@loans-number-of-installments">Number of installments</ng-container>
-          <input class="control" name="installments" type="number" min="1" max="120" step="1" [(ngModel)]="terms.installmentCount" required />
+          <input class="control" name="installments" type="number" min="1" max="240" step="1" [(ngModel)]="terms.installmentCount" required />
         </label>
         <label class="field"><ng-container i18n="@@loans-first-due-date">First due date</ng-container><input class="control" type="date" name="due" [(ngModel)]="terms.firstDueDate" required /></label>
         <label class="field"><ng-container i18n="@@loans-frequency">Frequency</ng-container><select class="control" name="frequency" [(ngModel)]="terms.frequency">

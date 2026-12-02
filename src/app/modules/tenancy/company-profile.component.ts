@@ -59,7 +59,7 @@ export class CompanyProfileComponent {
   readonly fields: readonly {
     key: keyof CompanyProfile; title: string; max: number; type?: string; required?: boolean;
   }[] = [
-    { key: 'name', title: $localize`:@@tenancy-legal-name:Legal name`, max: 150, required: true },
+    { key: 'name', title: $localize`:@@tenancy-legal-name:Legal name`, max: 200, required: true },
     { key: 'nif', title: $localize`:@@tenancy-tax-id:Tax ID (NIF)`, max: 50 },
     { key: 'email', title: $localize`:@@tenancy-contact-email:Contact email`, max: 255, type: 'email' },
     { key: 'phone', title: $localize`:@@tenancy-telephone:Telephone`, max: 30, type: 'tel' },
@@ -84,7 +84,8 @@ export class CompanyProfileComponent {
     const id = this.id();
     const profile = this.profile();
     if (!id || !profile || this.saving() || !this.company.hasValue()) return;
-    if (profile.name.trim().length < 2 || !profile.timezone.trim() || profile.locale.trim().length < 2) {
+    if (profile.name.trim().length < 2 || profile.name.trim().length > 200 ||
+      !profile.timezone.trim() || profile.locale.trim().length < 2) {
       this.result.set({ id, message: $localize`:@@tenancy-profile-validation:Enter a valid name, time zone and locale.`, error: true });
       return;
     }

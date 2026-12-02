@@ -13,7 +13,7 @@
       <ul class="divide-y divide-gray-200 dark:divide-gray-800">
         @for (row of rows; track $index) {
           <li class="flex flex-wrap items-center justify-between gap-2 py-2 text-sm text-gray-700 dark:text-gray-300">
-            <span>{{ row.overlapStart | date:'mediumDate':'UTC' }} – {{ row.overlapEnd | date:'mediumDate':'UTC' }} · {{ statuses[row.conflictingStatus] }}</span>
+            <span>{{ civilDate(row.overlapStart) }} – {{ civilDate(row.overlapEnd) }} · {{ statuses[row.conflictingStatus] }}</span>
             @if (canSeeRequests) {
               <a class="text-brand-700 dark:text-brand-300" [routerLink]="['/leave', context.company.id, 'requests', row.conflictingRequestId]"><ng-container i18n="@@leave-review-conflicting-request">Review conflicting request</ng-container></a>
             }
@@ -34,7 +34,7 @@
     </form>
     @if (availabilityError()) { <p role="alert" class="feedback">{{ availabilityError() }}</p> }
     @if (absences()) {
-      <p class="text-sm font-semibold text-gray-900 dark:text-gray-100"><ng-container i18n="@@leave-value-employees-with-scheduled-leave-value">{{ count() }} employees with scheduled leave · {{ inspectedDate() | date:'mediumDate':'UTC' }}</ng-container></p>
+      <p class="text-sm font-semibold text-gray-900 dark:text-gray-100"><ng-container i18n="@@leave-value-employees-with-scheduled-leave-value">{{ count() }} employees with scheduled leave · {{ civilDate(inspectedDate()) }}</ng-container></p>
       <ul class="divide-y divide-gray-200 dark:divide-gray-800">
         @for (row of filtered(); track $index) {
           <li class="py-2 text-sm text-gray-700 dark:text-gray-300">{{ directory.name(row.employeeId) }} · {{ directory.department(row.employeeId) }} · {{ statuses[row.status] }}</li>

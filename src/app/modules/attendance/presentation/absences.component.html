@@ -1,0 +1,133 @@
+<app-component-card [title]="title">
+  @if (error()) { <p role="alert" class="feedback mb-4">{{ error() }}</p> }
+  @if (directoryError()) { <p role="status" class="text-sm">{{ directoryError() }}</p> }
+  @if (loading()) { <p role="status" i18n="@@attendance-absence-loading">Loading absence records…</p> }
+  @if (id) {
+    <a class="action mb-4" [routerLink]="['/attendance', context.company.id, 'absences']" i18n="@@attendance-absence-back">Back to absences</a>
+  } @else {
+    <form class="mb-4 flex flex-wrap items-end gap-3" (ngSubmit)="load()">
+      <label class="field"><ng-container i18n="@@attendance-absence-worker">Employee</ng-container>
+        <input class="control" name="employeeId" list="absence-employees" [(ngModel)]="employeeId" />
+        <datalist id="absence-employees">
+          @for (worker of workers(); track worker.id) { <option [value]="worker.id">{{ worker.firstName }} {{ worker.lastName }} · {{ worker.employeeNumber }}</option> }
+        </datalist>
+      </label>
+      <button class="action" [disabled]="loading() || busy()" i18n="@@attendance-absence-filter">Filter</button>
+      @if (can('manage')) {
+        <button type="button" class="action action-primary" (click)="edit()" [disabled]="loading() || busy()" i18n="@@attendance-absence-create">Record absence</button>
+      }
+    </form>
+  }
+  @if (editing()) {
+    <form class="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3" #recordForm="ngForm" (ngSubmit)="recordForm.valid && save()">
+      <label class="field"><ng-container i18n="@@attendance-absence-start">Start date</ng-container><input class="control" type="date" name="from" [(ngModel)]="draft.startDate" required /></label>
+      <label class="field"><ng-container i18n="@@attendance-absence-end">End date</ng-container><input class="control" type="date" name="to" [(ngModel)]="draft.endDate" [min]="draft.startDate" required /></label>
+      <label class="field"><ng-container i18n="@@attendance-absence-duration">Duration</ng-container><input class="control" name="duration" inputmode="decimal" [(ngModel)]="draft.duration" maxlength="13" required /></label>
+      <label class="field"><ng-container i18n="@@attendance-absence-unit">Unit</ng-container>
+        <select class="control" name="unit" [(ngModel)]="draft.unit">
+          <option value="DAYS" i18n="@@attendance-absence-days">Days</option><option value="HOURS" i18n="@@attendance-absence-hours">Hours</option>
+        </select>
+      </label>
+      <label class="field"><ng-container i18n="@@attendance-absence-qualification">Qualification</ng-container>
+        <select class="control" name="qualification" [(ngModel)]="draft.qualification">
+          @for (option of qualifications; track option[0]) { <option [value]="option[0]">{{ option[1] }}</option> }
+        </select>
+      </label>
+      <label class="field"><ng-container i18n="@@attendance-absence-attachments">Company attachment identifiers</ng-container><input class="control" name="attachments" [(ngModel)]="attachments" maxlength="1200" /></label>
+      <label class="field sm:col-span-2"><ng-container i18n="@@attendance-absence-reason">Reason</ng-container><textarea class="control" name="reason" [(ngModel)]="draft.reason" maxlength="1000" rows="2" required></textarea></label>
+      <div class="flex items-end gap-2">
+        <button class="action action-primary" [disabled]="recordForm.invalid || busy() || loading()" i18n="@@attendance-absence-save">Save absence</button>
+        <button class="action" type="button" (click)="editing.set(false)" i18n="@@attendance-absence-cancel-edit">Cancel edit</button>
+      </div>
+    </form>
+  }
+  @if (alertError()) { <p role="alert" class="text-sm">{{ alertError() }}</p> }
+  @if (alert(); as summary) {
+    <div class="mb-4 rounded-xl border border-gray-200 p-4 text-sm dark:border-gray-800">
+      <p class="font-semibold">{{ alertLevels[summary.level] }}</p>
+      <p i18n="@@attendance-absence-alert-days">{{ summary.month }} · {{ summary.monthDays }} complete days in the month · {{ summary.yearDays }} in the year</p>
+      <p i18n="@@attendance-absence-alert-pending">Pending count: {{ summary.pendingIds.length }} · Not allocated to a month: {{ summary.unallocatedToMonthIds.length }}</p>
+      @for (item of summary.pendingIds; track item) {
+        <a class="action mt-2 me-2" [routerLink]="['/attendance', context.company.id, 'absences', item]">{{ item }}</a>
+      }
+    </div>
+  }
+  @if (!id && !loading()) {
+    <ul class="divide-y divide-gray-200 dark:divide-gray-800">
+      @for (row of rows(); track row.id) {
+        <li class="flex flex-wrap justify-between gap-2 py-3">
+          <a class="font-semibold text-brand-700 dark:text-brand-300" [routerLink]="['/attendance', context.company.id, 'absences', row.id]">{{ employeeName(row.employeeId) }} · {{ date(row.startDate) }} – {{ date(row.endDate) }}</a>
+          <span>{{ states[row.status] }} · {{ effectLabel(row.effect) }}</span>
+        </li>
+      } @empty { <li class="py-2" i18n="@@attendance-absence-empty">No absence records found.</li> }
+    </ul>
+    <div class="mt-3 flex gap-2">
+      <button class="action" type="button" [disabled]="page <= 1" (click)="load(page - 1)" i18n="@@attendance-previous">Previous</button>
+      <button class="action" type="button" [disabled]="page * 25 >= total" (click)="load(page + 1)" i18n="@@attendance-next">Next</button>
+    </div>
+  } @else if (history(); as detail) {
+    @let row = detail.absence;
+    <div class="mb-3 space-y-1">
+      <h3 class="font-semibold">{{ employeeName(row.employeeId) }} · {{ date(row.startDate) }} – {{ date(row.endDate) }}</h3>
+      <p>{{ row.duration }} @if (row.unit === 'DAYS') { <ng-container i18n="@@attendance-absence-days">Days</ng-container> } @else { <ng-container i18n="@@attendance-absence-hours">Hours</ng-container> } · {{ qualificationLabel(row.qualification) }} · {{ states[row.status] }} · {{ effectLabel(row.effect) }}</p>
+      <p class="break-words">{{ row.reason }}</p>
+      @for (attachment of row.attachmentIds; track attachment) { <p class="break-all text-sm">{{ attachment }}</p> }
+    </div>
+    <div class="mb-4 flex flex-wrap gap-2">
+      @if (can('manage') && (row.status === 'PENDING' || row.status === 'APPROVED')) {
+        <button type="button" class="action" (click)="edit(row)" [disabled]="loading() || busy()" i18n="@@attendance-absence-edit">Edit absence</button>
+      }
+      @if (can('decide')) {
+        @if (row.status === 'PENDING') {
+          <button type="button" class="action" (click)="decide(row, 'APPROVED')" [disabled]="loading() || busy() || editing() || row.qualification === 'UNCLASSIFIED'" i18n="@@attendance-absence-approve">Approve absence</button>
+          <button type="button" class="action" (click)="decide(row, 'REJECTED')" [disabled]="loading() || busy() || editing()" i18n="@@attendance-absence-reject">Reject absence</button>
+        }
+        @if (row.status === 'PENDING' || row.status === 'APPROVED') {
+          <button type="button" class="action" (click)="decide(row, 'CANCELLED')" [disabled]="loading() || busy() || editing()" i18n="@@attendance-absence-cancel">Cancel absence</button>
+        }
+      }
+    </div>
+    @if (can('confer') && !editing() && (row.status === 'PENDING' || row.status === 'APPROVED')) {
+      <form class="mb-4 flex flex-wrap items-end gap-3" (ngSubmit)="setEffect(row)">
+        <label class="field"><ng-container i18n="@@attendance-absence-effect">Payroll effect</ng-container>
+          <select class="control" name="effect" [ngModel]="effect()" (ngModelChange)="effect.set($event)">
+            @for (entry of effects; track entry[0]) { <option [value]="entry[0]">{{ entry[1] }}</option> }
+          </select>
+        </label>
+        <button class="action" [disabled]="loading() || busy() || effect() === row.effect" i18n="@@attendance-absence-save-effect">Save payroll effect</button>
+      </form>
+      @if (row.status === 'APPROVED' && row.effect !== 'UNCONFIRMED') {
+        <form class="mb-4 grid gap-3 border-t border-gray-200 pt-4 sm:grid-cols-2 dark:border-gray-800" (ngSubmit)="confirm(row)">
+          @if (row.effect === 'LOSS') {
+            <label class="field"><ng-container i18n="@@attendance-absence-week-minutes">Contractual weekly minutes</ng-container><input class="control" type="number" min="1" max="3240" step="1" name="weekly" [(ngModel)]="terms.weeklyMinutes" /></label>
+            <label class="field"><ng-container i18n="@@attendance-absence-day-minutes">Contractual daily minutes</ng-container><input class="control" type="number" min="1" max="1440" step="1" name="daily" [(ngModel)]="terms.dailyMinutes" /></label>
+            <label class="field"><ng-container i18n="@@attendance-absence-workdays">Working days on the payroll record</ng-container><input class="control" type="number" min="1" max="31" step="1" name="workdays" [(ngModel)]="workingDays" /></label>
+            <label class="field"><ng-container i18n="@@attendance-absence-meal-policy">Meal allowance policy</ng-container><select class="control" name="meal" [(ngModel)]="terms.mealPolicy">
+              @for (entry of policies; track entry[0]) { <option [value]="entry[0]">{{ entry[1] }}</option> }
+            </select></label>
+            <label class="field"><ng-container i18n="@@attendance-absence-transport-policy">Transport allowance policy</ng-container><select class="control" name="transport" [(ngModel)]="terms.transportPolicy">
+              @for (entry of policies; track entry[0]) { <option [value]="entry[0]">{{ entry[1] }}</option> }
+            </select></label>
+          }
+          <label class="field"><ng-container i18n="@@attendance-absence-foundation">Justification for payroll review</ng-container><textarea class="control" name="foundation" [(ngModel)]="foundation" minlength="10" maxlength="1000" required></textarea></label>
+          <div><button class="action action-primary" [disabled]="loading() || busy() || foundation.trim().length < 10" i18n="@@attendance-absence-confirm-review">Confirm payroll review</button></div>
+        </form>
+      }
+    }
+    <h3 class="mb-2 font-semibold" i18n="@@attendance-absence-review-history">Payroll review history</h3>
+    <ul class="divide-y divide-gray-200 dark:divide-gray-800">
+      @for (entry of detail.conferences; track entry.id) {
+        <li class="py-2 text-sm">
+          <p><ng-container i18n="@@attendance-absence-review-versions">Review {{ entry.version }} · Absence revision {{ entry.absenceVersion }}</ng-container>
+            · @if (entry.current) { <ng-container i18n="@@attendance-absence-review-current">Current</ng-container> }
+            @else { <ng-container i18n="@@attendance-absence-review-obsolete">Superseded</ng-container> }</p>
+          <p>{{ effectLabel(entry.conference.effect) }} · {{ entry.conference.foundation }}</p>
+          @if (entry.conference.effect === 'LOSS') {
+            <p i18n="@@attendance-absence-review-evidence">{{ entry.minutes }} absence minutes · {{ entry.conference.weeklyMinutes }} weekly minutes · {{ entry.conference.dailyMinutes }} daily minutes</p>
+            <p>{{ policyLabel(entry.conference.mealPolicy) }} · {{ policyLabel(entry.conference.transportPolicy) }}</p>
+          }
+        </li>
+      } @empty { <li i18n="@@attendance-absence-no-review">No payroll review recorded.</li> }
+    </ul>
+  }
+</app-component-card>

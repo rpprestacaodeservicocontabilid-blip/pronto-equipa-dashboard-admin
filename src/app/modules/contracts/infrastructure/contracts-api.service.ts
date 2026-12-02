@@ -38,10 +38,20 @@ export class ContractsApi {
     return this.collectPages(page => this.list(companyId, query, page, 100));
   }
 
-  expiring(companyId: number, days: number) {
-    return this.http.get<Page<EmploymentContract>>(this.url('/contracts/expiring'), {
-      ...this.scope(companyId), params: { days },
-    });
+  expirationList(companyId: number, view: 'expiring' | 'compliance') {
+    return this.collectPages(page => this.http.get<Page<EmploymentContract>>(this.url('/contracts/' + view), {
+      ...this.scope(companyId), params: { page, limit: 100 },
+    }));
+  }
+
+  expirationPolicy(companyId: number) {
+    return this.http.get<Data<{ windows: number[] }>>(this.url('/contracts/expiration-policy'), this.scope(companyId))
+      .pipe(map(result => result.data.windows));
+  }
+
+  saveExpirationPolicy(companyId: number, windows: number[]) {
+    return this.http.put<Data<{ windows: number[] }>>(this.url('/contracts/expiration-policy'), { windows }, this.scope(companyId))
+      .pipe(map(result => result.data.windows));
   }
 
   types(companyId: number) {

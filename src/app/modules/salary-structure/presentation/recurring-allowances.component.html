@@ -1,0 +1,38 @@
+<app-component-card [title]="title">
+  @if (error()) { <p role="alert" class="feedback mb-3">{{ error() }}</p> }
+  @if (notice()) { <p role="status" class="notice mb-3">{{ notice() }}</p> }
+  <button class="action mb-3" type="button" (click)="load()" [disabled]="busy()" i18n="@@salary-structure-reload-allowances">Reload allowances</button>
+  @if (ready()) {
+    <ul class="mb-4 divide-y divide-gray-200 dark:divide-gray-800">
+      @for (row of rows(); track row.id) {
+        <li class="flex flex-wrap items-center justify-between gap-2 py-2">
+          <span>{{ labels[row.code] }} · {{ row.amount }} Kz ·
+            @if (row.active) { <ng-container i18n="@@salary-structure-allowance-active">Active</ng-container> }
+            @else { <ng-container i18n="@@salary-structure-allowance-inactive">Inactive</ng-container> }
+          </span>
+          @if (canEdit()) {
+            <button type="button" class="action" [disabled]="busy()" (click)="edit = { row, amount: row.amount, active: row.active }" i18n="@@salary-structure-edit-allowance">Edit allowance</button>
+          }
+        </li>
+      } @empty { <li class="py-2" i18n="@@salary-structure-no-recurring-allowances">No recurring allowances.</li> }
+    </ul>
+    @if (edit; as draft) {
+      <form class="mb-4 flex flex-wrap items-end gap-3" (ngSubmit)="update()">
+        <label class="field">{{ labels[draft.row.code] }}<input class="control" name="amount" inputmode="decimal" maxlength="25" [(ngModel)]="draft.amount" /></label>
+        <label class="flex items-center gap-2"><input type="checkbox" name="active" [(ngModel)]="draft.active" /><ng-container i18n="@@salary-structure-allowance-active">Active</ng-container></label>
+        <button class="action action-primary" [disabled]="busy()" i18n="@@salary-structure-save-allowance">Save allowance</button>
+        <button class="action" type="button" (click)="edit = null" i18n="@@salary-structure-cancel-allowance-edit">Cancel edit</button>
+      </form>
+    } @else if (canEdit() && availableCodes().length) {
+      <form class="space-y-3" (ngSubmit)="add()">
+        <p class="text-sm" i18n="@@salary-structure-fill-allowances">Enter amounts only for the allowances to add.</p>
+        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          @for (code of availableCodes(); track code) {
+            <label class="field">{{ labels[code] }}<input class="control" [name]="code" inputmode="decimal" maxlength="25" [(ngModel)]="newAmounts[code]" /></label>
+          }
+        </div>
+        <button class="action action-primary" [disabled]="busy()" i18n="@@salary-structure-save-allowance-batch">Save allowances together</button>
+      </form>
+    }
+  }
+</app-component-card>

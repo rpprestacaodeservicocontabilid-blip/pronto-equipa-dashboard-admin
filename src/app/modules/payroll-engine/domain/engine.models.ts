@@ -1,3 +1,5 @@
+import { normalizeCalculationAmount } from '../../../shared/utils/calculation-amount';
+
 export const ROUNDING_MODES = [
   { id: 'HALF_UP', label: $localize`:@@payroll-engine-nearest-cent-ties-away-from-zero:Nearest cent, ties away from zero` },
   { id: 'HALF_EVEN', label: $localize`:@@payroll-engine-nearest-cent-ties-to-even:Nearest cent, ties to even` },
@@ -85,15 +87,10 @@ export const SAMPLE_SCENARIO: Readonly<EngineScenario> = {
 
 export function normalizeScenario(value: EngineScenario): EngineScenario | null {
   if (!/^20\d{2}-(0[1-9]|1[0-2])$/.test(value.month)) return null;
-  const normalize = (amount: string) => amount.trim().replace(',', '.');
-  const scenario = {
-    ...value,
-    baseSalary: normalize(value.baseSalary),
-    allowance: normalize(value.allowance),
-    annualAllowance: normalize(value.annualAllowance),
-    deduction: normalize(value.deduction),
-  };
-  const decimal = /^(0|[1-9]\d{0,11})(?:\.\d{1,6})?$/;
-  return [scenario.baseSalary, scenario.allowance, scenario.annualAllowance, scenario.deduction]
-    .every(amount => decimal.test(amount)) ? scenario : null;
+  const baseSalary = normalizeCalculationAmount(value.baseSalary);
+  const allowance = normalizeCalculationAmount(value.allowance);
+  const annualAllowance = normalizeCalculationAmount(value.annualAllowance);
+  const deduction = normalizeCalculationAmount(value.deduction);
+  if (baseSalary === null || allowance === null || annualAllowance === null || deduction === null) return null;
+  return { ...value, baseSalary, allowance, annualAllowance, deduction };
 }

@@ -1,4 +1,13 @@
 {
+  "appearance-title": "Apariencia",
+  "appearance-palette": "Tema de colores",
+  "appearance-mode": "Modo de visualización",
+  "appearance-forest": "Verde institucional",
+  "appearance-ocean": "Azul tecnológico",
+  "appearance-sunrise": "Naranja de acento",
+  "appearance-light": "Claro",
+  "appearance-dark": "Oscuro",
+  "appearance-system": "Sistema",
   "access-denied-signed-in-as": "Sesión iniciada con la cuenta n.º {$INTERPOLATION}",
   "access-denied-platform-admin": "Superadministrador de la plataforma",
   "access-denied-signing-out": "Cerrando sesión…",

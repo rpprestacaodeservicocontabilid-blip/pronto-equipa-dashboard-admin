@@ -1,4 +1,3 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -15,12 +14,15 @@ import { ExportFormat, PayrollExport, PayrollRun, RUN_TITLES } from '../domain/p
 import { SENSITIVE_RESULTS } from '../domain/payroll-sections';
 import { PayrollApi } from '../infrastructure/payroll-api.service';
 import { payrollQuery, SubmissionKey } from './payroll-ui';
+import { RECORDED_PAYMENTS_READ } from '../infrastructure/recorded-payments-api.service';
+import { RecordedPaymentsComponent } from './recorded-payments.component';
+import { payrollFileError, savePayrollFile } from './payroll-file';
 
 type DownloadRequest = PayrollExport & { format: ExportFormat; expiresAt: number };
 
 @Component({
   selector: 'app-payroll-results', standalone: true,
-  imports: [FormsModule, RouterLink, ComponentCardComponent, EngineEvidenceComponent], templateUrl: './payroll-results.component.html',
+  imports: [FormsModule, RouterLink, ComponentCardComponent, EngineEvidenceComponent, RecordedPaymentsComponent], templateUrl: './payroll-results.component.html',
 })
 export class PayrollResultsComponent {
   readonly context = input.required<CompanyWorkspace>();
@@ -37,6 +39,9 @@ export class PayrollResultsComponent {
   protected readonly exportReadyLabel = $localize`:@@payroll-export-ready:ready`;
   protected readonly exportRequestedLabel = $localize`:@@payroll-export-requested:requested`;
   protected readonly resultId = signal('');
+  protected readonly paymentResultId = signal('');
+  protected readonly canReadBalances = computed(() => ['CLOSED', 'ANNULLED'].includes(this.run().status) &&
+    this.run().runType !== 'SIMULATION' && this.context().permissions.includes(RECORDED_PAYMENTS_READ));
   protected readonly search = signal('');
   protected readonly page = signal(1);
   protected readonly pageSize = 25;
@@ -44,6 +49,7 @@ export class PayrollResultsComponent {
   protected readonly comparisonTarget = signal('');
   protected readonly comparisonPage = signal(1);
   protected readonly exportFormat = signal<ExportFormat>('PDF');
+  protected readonly fitToOnePage = signal(false);
   private readonly downloadKey = computed(() => {
     const account = this.auth.claims()?.sub;
     return account && this.canExport() ? ['prontoequipas.payroll-export', account, this.context().company.id, this.run().id].join('.') : '';
@@ -54,7 +60,8 @@ export class PayrollResultsComponent {
   protected readonly exportNotice = signal('');
   private readonly sensitive = computed(() => this.context().permissions.includes(SENSITIVE_RESULTS));
   protected readonly canCompare = computed(() => this.sensitive() && this.context().permissions.includes('payroll:results:compare'));
-  protected readonly canExport = computed(() => this.sensitive() && this.context().permissions.includes('payroll:export'));
+  protected readonly canExport = computed(() => this.sensitive() && this.context().permissions.includes('payroll:export') &&
+    this.run().status === 'CLOSED' && this.run().runType !== 'SIMULATION');
   protected readonly results = payrollQuery(computed(() => ({
     company: this.context().company.id, id: this.run().id, version: this.run().version,
     sensitive: this.sensitive(), revision: this.revision(), retries: this.retries(),
@@ -89,11 +96,12 @@ export class PayrollResultsComponent {
     if (!this.canExport() || this.exportBusy() || this.exportJob()) return;
     const runId = this.run().id;
     const format = this.exportFormat();
-    const key = this.exportKey.for({ runId, format });
+    const fit = format === 'PDF' && this.fitToOnePage();
+    const key = this.exportKey.for({ runId, format, fit });
     this.exportBusy.set(true);
     this.exportError.set('');
     this.exportNotice.set('');
-    this.api.export(this.context().company.id, runId, format, key).pipe(
+    this.api.export(this.context().company.id, runId, format, key, fit).pipe(
       takeUntilDestroyed(this.destroyRef), finalize(() => this.exportBusy.set(false)),
     ).subscribe({
       next: job => this.setExport({ ...job, format, expiresAt: Date.now() + 24 * 60 * 60 * 1000 }),
@@ -110,18 +118,11 @@ export class PayrollResultsComponent {
     this.api.download(this.context().company.id, job.id).pipe(takeUntilDestroyed(this.destroyRef),
       finalize(() => this.exportBusy.set(false))).subscribe({
       next: blob => {
-        const objectUrl = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = objectUrl;
-        link.download = 'payroll-' + this.run().id.slice(0, 8) + '.' + job.format.toLowerCase();
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+        savePayrollFile(blob, 'payroll-' + this.run().id.slice(0, 8) + '.' + job.format.toLowerCase());
         this.setExport({ ...job, status: 'COMPLETED' });
-        this.exportNotice.set('Payroll export downloaded.');
+        this.exportNotice.set($localize`:@@payroll-worksheet-downloaded:Payroll worksheet downloaded.`);
       },
-      error: error => this.exportError.set(error instanceof HttpErrorResponse && error.status === 409
-        ? 'This export is still pending or has expired. Try downloading again or request a new export.'
-        : apiErrorMessage(error)),
+      error: async error => this.exportError.set(await payrollFileError(error)),
     });
   }
 

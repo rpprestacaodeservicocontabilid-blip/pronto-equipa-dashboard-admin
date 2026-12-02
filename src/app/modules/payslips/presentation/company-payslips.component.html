@@ -216,7 +216,20 @@
             <div class="ps-stat"><dt i18n="@@payslips-gross">Gross</dt><dd>{{ amount(row.grossAmount, row.currency) }}</dd></div>
             <div class="ps-stat"><dt i18n="@@payslips-deductions">Deductions</dt><dd>{{ amount(row.totalDeductions, row.currency) }}</dd></div>
             <div class="ps-stat"><dt i18n="@@payslips-net">Net</dt><dd>{{ amount(row.netAmount, row.currency) }}</dd></div>
+            @if (row.paidAmount != null) {
+              <div class="ps-stat"><dt i18n="@@company-payslips-paid-amount">Paid amount</dt><dd>{{ amount(row.paidAmount, row.currency) }}</dd></div>
+            }
+            @if (row.outstandingBalance != null) {
+              <div class="ps-stat"><dt i18n="@@company-payslips-outstanding-balance">Outstanding balance</dt><dd>{{ amount(row.outstandingBalance, row.currency) }}</dd></div>
+            }
+            @if (row.legacyLoanAdjustment && row.legacyLoanAdjustment !== '0.00' && row.originalNetAmount; as originalNet) {
+              <div class="ps-stat"><dt i18n="@@company-payslips-original-net">Original net at closing</dt><dd>{{ amount(originalNet, row.currency) }}</dd></div>
+              <div class="ps-stat"><dt i18n="@@company-payslips-confirmed-loan">Confirmed ad hoc loan deduction</dt><dd>{{ amount(row.legacyLoanAdjustment, row.currency) }}</dd></div>
+            }
           </dl>
+          @if (row.excessPayment) {
+            <p class="text-sm font-medium text-error-600 dark:text-error-400" i18n="@@company-payslips-excess-payment">Payments exceed the net amount.</p>
+          }
           @if (row.snapshot; as details) {
             <details class="rounded-lg border border-gray-200 p-3 dark:border-gray-800">
               <summary class="ps-label cursor-pointer" i18n="@@payslips-earnings-deductions">Earnings and deductions</summary>

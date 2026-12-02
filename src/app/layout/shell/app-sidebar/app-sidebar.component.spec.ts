@@ -39,7 +39,7 @@ describe('Sidebar module navigation', () => {
     }));
     TestBed.inject(AuthSessionStore).accept({ accessToken: 'header.' + platformClaims + '.signature', refreshToken: 'refresh' });
     await harness.navigateByUrl('/ai-assistant/conversations');
-    expect(harness.routeNativeElement?.textContent).toContain('Select a company to view its records.');
+    expect(harness.routeNativeElement?.querySelector('app-ai-company-picker')).not.toBeNull();
     http.expectNone(request => request.url.endsWith('/admin/conversations'));
 
     await harness.navigateByUrl('/ai-assistant/conversations?companyId=18');
@@ -65,13 +65,19 @@ describe('Sidebar module navigation', () => {
     harness.detectChanges();
     const nav = harness.routeNativeElement!.querySelector('nav[aria-label="Main navigation"]')!;
     const modules = () => Array.from(nav.querySelectorAll(':scope > ul > li > div > button[aria-expanded]'))
-      .map(button => button.getAttribute('aria-label'));
-    expect(modules().slice(0, 2)).toEqual(['Contracts', 'Organization']);
+      .map(button => button.getAttribute('aria-label'))
+      .filter(name => name === 'Contracts' || name === 'Organization');
+    expect(modules()).toEqual(['Contracts', 'Organization']);
     const handle = nav.querySelector<HTMLButtonElement>('button[aria-label="Reorder Organization"]')!;
     handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
     harness.detectChanges();
-    expect(modules().slice(0, 2)).toEqual(['Organization', 'Contracts']);
+    expect(modules()).toEqual(['Organization', 'Contracts']);
     expect(JSON.parse(localStorage.getItem(storageKey)!).modules).toContain('organization');
+    const control = nav.querySelector<HTMLButtonElement>('#sidebar-module-salary-structure button[aria-controls="sidebar-group-salary-structure-2"]')!;
+    expect(control.getAttribute('aria-expanded')).toBe('false');
+    control.click();
+    harness.detectChanges();
+    expect(control.getAttribute('aria-expanded')).toBe('true');
     const reports = Array.from(nav.querySelectorAll<HTMLAnchorElement>('a')).find(link => link.textContent.trim() === 'Reports')!;
     expect(reports.getAttribute('href')).toBe('/salary-structure?section=reports');
     const selected = firstValueFrom(router.events.pipe(filter(event => event instanceof NavigationEnd)));
@@ -96,6 +102,7 @@ describe('Sidebar module navigation', () => {
     } });
     await navigation;
     http.expectOne(request => request.url === '/api/v1/contracts').flush({ data: [], pagination: { page: 1, limit: 100, total: 0, totalPages: 0 } });
+    http.expectOne(request => request.url === '/api/v1/contracts/compliance').flush({ data: [], pagination: { page: 1, limit: 100, total: 0, totalPages: 0 } });
     http.expectOne('/api/v1/contracts/types').flush({ data: [] });
     harness.detectChanges();
     const nav = harness.routeNativeElement!.querySelector('nav[aria-label="Main navigation"]')!;
@@ -105,8 +112,14 @@ describe('Sidebar module navigation', () => {
     TestBed.inject(SidebarService).setMobileOpen(true);
     nav.querySelector<HTMLButtonElement>('button[aria-label="Salary structure"]')!.click();
     harness.detectChanges();
+    const control = nav.querySelector<HTMLButtonElement>('#sidebar-module-salary-structure button.sidebar-group')!;
+    expect(control.getAttribute('aria-expanded')).toBe('true');
     expect(nav.querySelector('a[href="/salary-structure/18/reports"]')).not.toBeNull();
     expect(nav.querySelector('a[href="/salary-structure/18/assignments"]')).toBeNull();
+    control.click();
+    harness.detectChanges();
+    expect(control.getAttribute('aria-expanded')).toBe('false');
+    expect(nav.querySelector('a[href="/salary-structure/18/reports"]')).toBeNull();
     http.verify();
   });
 
@@ -119,6 +132,9 @@ describe('Sidebar module navigation', () => {
     harness.detectChanges();
     const nav = harness.routeNativeElement!.querySelector('nav[aria-label="Main navigation"]')!;
     const submenu = nav.querySelector('#sidebar-module-contracts')!;
+    const moduleOrder = () => Array.from(nav.querySelectorAll(':scope > ul > li > div > button[aria-expanded]'))
+      .map(button => button.getAttribute('aria-label'));
+    const initialOrder = moduleOrder();
     const source = submenu.querySelector<HTMLButtonElement>('button[aria-label="Reorder All contracts"]')!;
     const destination = submenu.querySelector<HTMLButtonElement>('button[aria-label="Reorder Overview"]')!;
     const start = source.getBoundingClientRect();
@@ -138,7 +154,7 @@ describe('Sidebar module navigation', () => {
     await new Promise(resolve => setTimeout(resolve, 300));
     harness.detectChanges();
     expect(submenu.querySelector('ul a')?.textContent.trim()).toBe('All contracts');
-    expect(nav.querySelector(':scope > ul > li > div > button')?.getAttribute('aria-label')).toBe('Contracts');
+    expect(moduleOrder()).toEqual(initialOrder);
     const saved = JSON.parse(localStorage.getItem(storageKey) ?? '{}');
     expect(saved['contracts/']?.slice(0, 2)).toEqual(['all', '']);
     http.verify();

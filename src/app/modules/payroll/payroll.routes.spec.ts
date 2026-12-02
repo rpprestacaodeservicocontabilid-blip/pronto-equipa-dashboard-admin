@@ -63,6 +63,14 @@ describe('Payroll administration', () => {
   const button = (harness: RouterTestingHarness, label: string) => Array.from(harness.routeNativeElement!.querySelectorAll('button'))
     .find(candidate => candidate.textContent.trim() === label);
 
+  const exportGrants = ['payroll:read', 'payroll:export', 'payroll:results:read-sensitive'];
+
+  function fill(harness: RouterTestingHarness, name: string, value: string) {
+    const field = harness.routeNativeElement!.querySelector<HTMLInputElement | HTMLSelectElement>(`[name="${name}"]`)!;
+    field.value = value;
+    field.dispatchEvent(new Event(field instanceof HTMLSelectElement ? 'change' : 'input'));
+  }
+
   function flushRunResources(status: RunStatus, version: number) {
     const request = http.expectOne(root + 'runs/' + runId + '/progress');
     expect(request.request.headers.get('X-Company-Id')).toBe('18');
@@ -84,6 +92,83 @@ describe('Payroll administration', () => {
     const harness = await open('worksheets/' + runId, ['payroll:read', 'payroll:results:read']);
     expect(harness.routeNativeElement?.textContent).toContain('Your company role does not allow access');
     http.expectNone(request => request.url.startsWith(root));
+  });
+
+  it('requires both grants and sends the selected IRT model and location mapping', async () => {
+    const allowed = ['payroll:read', 'payroll:export', 'payroll:results:read-sensitive'];
+    const harness = await open('irt', allowed);
+    const rootElement = harness.routeNativeElement!;
+    const month = rootElement.querySelector<HTMLInputElement>('input[name="month"]')!;
+    month.value = '2026-11';
+    month.dispatchEvent(new Event('input'));
+    const model = rootElement.querySelector<HTMLSelectElement>('select[name="model"]')!;
+    model.value = 'SIMPLIFIED';
+    model.dispatchEvent(new Event('change'));
+    rootElement.querySelector<HTMLInputElement>('input[name="mapIngombota"]')!.click();
+    await render(harness);
+    spyOn(HTMLAnchorElement.prototype, 'click');
+    button(harness, 'Download IRT spreadsheet')!.click();
+    const request = http.expectOne(root + 'irt/exports');
+    expect(request.request.headers.get('X-Company-Id')).toBe('18');
+    expect(request.request.responseType).toBe('blob');
+    expect(request.request.body).toEqual({ month: '2026-11', model: 'SIMPLIFIED', mapIngombota: true });
+    request.flush(new Blob(['spreadsheet']));
+  });
+
+  it('blocks IRT with export permission alone', async () => {
+    const harness = await open('irt', ['payroll:read', 'payroll:export']);
+    expect(harness.routeNativeElement?.textContent).toContain('Your company role does not allow access');
+    expect(button(harness, 'Download IRT spreadsheet')).toBeUndefined();
+  });
+
+  it('downloads the monthly INSS TXT under the filename returned by the API', async () => {
+    const harness = await open('inss', exportGrants);
+    fill(harness, 'month', '2026-10');
+    await render(harness);
+    let filename = '';
+    spyOn(HTMLAnchorElement.prototype, 'click').and.callFake(function (this: HTMLAnchorElement) { filename = this.download; });
+    button(harness, 'Download INSS TXT')!.click();
+    const request = http.expectOne(root + 'inss/exports');
+    expect(request.request.headers.get('X-Company-Id')).toBe('18');
+    expect(request.request.body).toEqual({ month: '2026-10' });
+    expect(request.request.responseType).toBe('blob');
+    request.flush(new Blob(['0027102026N004657912']), { headers: { 'Content-Disposition': 'attachment; filename="46579122026100.txt"' } });
+    await render(harness);
+    expect(filename).toBe('46579122026100.txt');
+  });
+
+  it('exports only the selected eligible runs in the BAI period', async () => {
+    const harness = await open('bai', exportGrants);
+    http.expectOne(request => request.url === root + 'periods').flush({ data: { data: [period], page: 1, limit: 100, total: 1 } });
+    http.expectOne(request => request.url === root + 'runs').flush({ data: { data: [
+      run, { ...run, id: employeeId, status: 'READY_FOR_REVIEW' }, { ...run, id: periodId, runType: 'SIMULATION', status: 'CLOSED' },
+    ], page: 1, limit: 100, total: 3 } });
+    await render(harness);
+    fill(harness, 'period', periodId);
+    await render(harness);
+    const choices = harness.routeNativeElement!.querySelectorAll<HTMLInputElement>('input[type="checkbox"]');
+    expect(choices.length).toBe(1);
+    choices[0].click();
+    fill(harness, 'reference', ' Salários Novembro ');
+    await render(harness);
+    spyOn(HTMLAnchorElement.prototype, 'click');
+    button(harness, 'Download BAI XLS')!.click();
+    const request = http.expectOne(root + 'bai/exports');
+    expect(request.request.body).toEqual({ periodId, runIds: [employeeId], paymentDate: period.paymentDate, reference: 'Salários Novembro' });
+    request.flush(new Blob(['xls']));
+  });
+
+  it('requests the employment declaration in the selected Word format', async () => {
+    const harness = await open('employment-declaration', exportGrants);
+    const terms = { employeeId, referenceMonth: '2026-11', issueDate: '2026-12-01', location: 'Luanda', purpose: 'Abertura de conta',
+      signatoryName: 'Ana Teste', signatoryRole: 'Directora de RH', format: 'DOCX' };
+    for (const [name, value] of Object.entries(terms)) fill(harness, name, value);
+    await render(harness);
+    spyOn(HTMLAnchorElement.prototype, 'click');
+    button(harness, 'Download declaration')!.click();
+    const request = http.expectOne(root + 'employment-declarations');
+    expect(request.request.body).toEqual(terms);
+    request.flush(new Blob(['docx']));
   });
 
   it('creates a scoped individual run and reuses the key after a transport failure', async () => {
@@ -244,9 +329,11 @@ describe('Payroll administration', () => {
     await render(harness);
     expect(harness.routeNativeElement?.textContent).toContain('legal-v1');
     expect(harness.routeNativeElement?.textContent).toContain('contract-v1');
+    harness.routeNativeElement!.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click();
+    await render(harness);
     button(harness, 'Request export')!.click();
     const request = http.expectOne(root + 'exports');
-    expect(request.request.body).toEqual({ runId, format: 'PDF', idempotencyKey: jasmine.any(String) });
+    expect(request.request.body).toEqual({ runId, format: 'PDF', idempotencyKey: jasmine.any(String), fitToOnePage: true });
     request.flush({ data: { id: exportId, status: 'PENDING' } });
     await render(harness);
     button(harness, 'Totals')!.click();

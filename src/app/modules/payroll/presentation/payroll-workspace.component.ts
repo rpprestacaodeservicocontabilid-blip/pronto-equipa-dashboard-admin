@@ -13,13 +13,19 @@ import { PayrollRunComponent } from './payroll-run.component';
 import { PayrollRunFormComponent } from './payroll-run-form.component';
 import { PayrollRunsComponent } from './payroll-runs.component';
 import { PayrollSettingsComponent } from './payroll-settings.component';
+import { PayrollYearsComponent } from './payroll-years.component';
+import { PayrollIrtComponent } from './payroll-irt.component';
+import { PayrollInssComponent } from './payroll-inss.component';
+import { PayrollBaiComponent } from './payroll-bai.component';
+import { PayrollEmploymentDeclarationComponent } from './payroll-employment-declaration.component';
 
 @Component({
   selector: 'app-payroll-workspace',
   standalone: true,
   imports: [
     RouterLink, PageBreadcrumbComponent, PayrollOverviewComponent, PayrollPeriodsComponent, PayrollReportsComponent,
-    PayrollRunComponent, PayrollRunFormComponent, PayrollRunsComponent, PayrollSettingsComponent,
+    PayrollRunComponent, PayrollRunFormComponent, PayrollRunsComponent, PayrollSettingsComponent, PayrollYearsComponent,
+    PayrollIrtComponent, PayrollInssComponent, PayrollBaiComponent, PayrollEmploymentDeclarationComponent,
   ],
   styleUrl: '../../../shared/components/common/company-workspace/workspace.css',
   encapsulation: ViewEncapsulation.None,

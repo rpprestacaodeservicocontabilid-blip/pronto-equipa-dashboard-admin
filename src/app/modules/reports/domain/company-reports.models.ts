@@ -1,8 +1,9 @@
+import { SalaryReportTotals } from './salary-report.models';
 import { reportFieldName } from './company-report-display';
 
 export type Domain = 'hr' | 'contracts' | 'attendance' | 'leave' | 'payroll' | 'tax' | 'payments' | 'loans' | 'payslips';
 export interface ReportFilters {
-  from?: string; to?: string; employeeId?: string; departmentId?: number; status?: string; limit?: number;
+  from?: string; to?: string; employeeId?: string; departmentId?: number; status?: string; limit?: number; days?: number;
 }
 export type FilterKey = Exclude<keyof ReportFilters, 'limit'>;
 export interface CompanyReport {
@@ -21,7 +22,17 @@ export interface ReportTotals {
   currency: string; closedResults: number;
 }
 export interface CompanyIndicators {
-  asOf: string; workforce: { active: number; total: number }; payrollByCurrency: ReportTotals[];
+  asOf: string;
+  workforce: { active: number; total: number; departmentsWithTeam?: number; withoutDepartment?: number };
+  attendance?: {
+    month: string; from: string; to: string; absenceRecords: number; workersOnVacation: number;
+    absencesByStatus: Record<string, number>; vacationRequestsByStatus: Record<string, number>;
+  } | null;
+  workspacePayroll?: {
+    month: string | null; closedRuns: number; pendingRuns: number; pendingByStatus: Record<string, number>;
+    closed: (SalaryReportTotals & { closingBalance?: string }) | null;
+  } | null;
+  payrollByCurrency: ReportTotals[];
 }
 export const domainLabels: Record<Domain, string> = {
   hr: $localize`:@@reports-domain-hr:Human resources`, contracts: $localize`:@@reports-domain-contracts:Contracts`,

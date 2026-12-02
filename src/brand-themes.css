@@ -1,0 +1,69 @@
+/* The orange mark is used as an accent. The darker orange supports white button labels. */
+:root[data-brand-theme="ocean"] {
+  --color-brand-25: #f2fafd;
+  --color-brand-50: #e4f5fb;
+  --color-brand-100: #ccebf6;
+  --color-brand-200: #a6dced;
+  --color-brand-300: #72cce4;
+  --color-brand-400: #49b9d9;
+  --color-brand-500: #037ca0;
+  --color-brand-600: #006b8c;
+  --color-brand-700: #005976;
+  --color-brand-800: #064960;
+  --color-brand-900: #09394a;
+  --color-brand-950: #0b2631;
+  --color-gray-25: #fbfdfe;
+  --color-gray-50: #f2f7fa;
+  --color-gray-100: #eaf0f4;
+  --color-gray-200: #d9e4ea;
+  --color-gray-300: #c2d1da;
+  --color-gray-400: #91a6b1;
+  --color-gray-500: #4e6572;
+  --color-gray-600: #3e525d;
+  --color-gray-700: #30424e;
+  --color-gray-800: #23343f;
+  --color-gray-900: #162831;
+  --color-gray-950: #0c1a22;
+  --color-gray-dark: #1c303a;
+}
+
+:root[data-brand-theme="sunrise"] {
+  --color-brand-25: #fffbf5;
+  --color-brand-50: #fff4e5;
+  --color-brand-100: #ffe7c8;
+  --color-brand-200: #ffd29c;
+  --color-brand-300: #ffb65e;
+  --color-brand-400: #ec8d23;
+  --color-brand-500: #a7450f;
+  --color-brand-600: #913a0a;
+  --color-brand-700: #783109;
+  --color-brand-800: #61290c;
+  --color-brand-900: #4a240f;
+  --color-brand-950: #2f1c12;
+  --color-gray-25: #fefcf9;
+  --color-gray-50: #faf5ef;
+  --color-gray-100: #f3ece4;
+  --color-gray-200: #e8dfd5;
+  --color-gray-300: #d8c9ba;
+  --color-gray-400: #af9e8d;
+  --color-gray-500: #705e4d;
+  --color-gray-600: #5a4b3e;
+  --color-gray-700: #473a30;
+  --color-gray-800: #382d26;
+  --color-gray-900: #2a221c;
+  --color-gray-950: #1c1713;
+  --color-gray-dark: #332a23;
+}
+
+.appearance-swatch {
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 15%);
+}
+.appearance-swatch-forest { background: #105c43; }
+.appearance-swatch-ocean { background: #037ca0; }
+.appearance-swatch-sunrise { background: #ec8d23; }
+
+.brand-auth-panel {
+  background:
+    radial-gradient(ellipse at 30% 24%, var(--color-brand-700), transparent 70%),
+    var(--color-brand-950);
+}

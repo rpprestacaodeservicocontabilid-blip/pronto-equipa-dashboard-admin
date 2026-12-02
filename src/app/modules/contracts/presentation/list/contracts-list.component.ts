@@ -2,17 +2,16 @@ import { Component, DestroyRef, Input, OnInit, computed, inject, signal } from '
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { catchError, firstValueFrom, forkJoin, map, of, switchMap } from 'rxjs';
+import { Subscription, catchError, firstValueFrom, forkJoin, of } from 'rxjs';
 import { contractErrorMessage } from '../contract-errors';
 import { ComponentCardComponent } from '../../../../shared/components/common/component-card/component-card.component';
 import {
-  CLOSED_STATUSES, CONTRACT_STATUSES, CONTRACT_VIEWS, CompanyContext, ContractStatus,
+  CLOSED_STATUSES, CONTRACT_STATUSES, CONTRACT_VIEWS, CompanyContext, ContractQuery, ContractStatus,
   ContractType, ContractView, Department, EmployeeSummary, EmploymentContract,
 } from '../../domain/contracts.models';
 import { ContractsApi } from '../../infrastructure/contracts-api.service';
 import { departmentNumber, contractAmount, employeeName, formatContractDate } from '../format-contract';
 
-const DAY = 86400000;
 const PAGE_SIZE = 15;
 const VIEW_STATUSES: Partial<Record<ContractView, readonly ContractStatus[]>> = {
   approvals: ['PENDING_APPROVAL'],
@@ -39,6 +38,7 @@ export class ContractsListComponent implements OnInit {
   private readonly api = inject(ContractsApi);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
+  private listing?: Subscription;
 
   protected readonly loading = signal(true);
   protected readonly error = signal('');
@@ -49,7 +49,6 @@ export class ContractsListComponent implements OnInit {
   protected readonly directory = signal(new Map<string, EmployeeSummary>());
   protected readonly departments = signal<Department[]>([]);
   protected readonly types = signal<ContractType[]>([]);
-  protected readonly today = new Date().toISOString().slice(0, 10);
   protected readonly search = signal('');
   protected readonly type = signal('');
   protected readonly status = signal<ContractStatus | ''>('');
@@ -57,7 +56,13 @@ export class ContractsListComponent implements OnInit {
   protected readonly from = signal('');
   protected readonly to = signal('');
   protected readonly order = signal('recent');
-  protected readonly expiryDays = signal(30);
+  protected readonly expiryDays = signal<number | null>(null);
+  protected readonly windows = signal<number[]>([]);
+  protected readonly deadlines = signal<EmploymentContract[]>([]);
+  protected readonly savingPolicy = signal(false);
+  protected readonly policyError = signal('');
+  protected readonly employeeFilter = signal<string | null>(null);
+  protected policyDraft = '';
   protected readonly page = signal(1);
   protected readonly statuses = CONTRACT_STATUSES;
   protected readonly recentTitle = $localize`:@@contracts-recent-contracts:Recent contracts`;
@@ -87,13 +92,15 @@ export class ContractsListComponent implements OnInit {
         && (!department || String(employee?.departmentId) === department)
         && (!from || !contract.endDate || contract.endDate >= from)
         && (!to || contract.startDate <= to)
-        && (this.view !== 'expiring' || this.daysToEnd(contract) <= expiryDays)
+        && (this.view !== 'expiring' || expiryDays === null || this.daysToEnd(contract) <= expiryDays)
         && (!search || [contract.contractNumber, employee?.employeeNumber, employeeName(employee)]
           .some(value => value?.toLocaleLowerCase().includes(search)));
     });
     if (order === 'number') rows.sort((a, b) => a.contractNumber.localeCompare(b.contractNumber, undefined, { numeric: true }));
     if (order === 'start') rows.sort((a, b) => b.startDate.localeCompare(a.startDate));
-    if (order === 'end' || this.view === 'expiring') rows.sort((a, b) => this.daysToEnd(a) - this.daysToEnd(b));
+    if (order === 'end' || this.view === 'expiring') {
+      rows.sort((a, b) => (a.endDate ?? '9999-12-31').localeCompare(b.endDate ?? '9999-12-31'));
+    }
     return rows;
   });
   protected readonly totalPages = computed(() => Math.max(1, Math.ceil(this.displayRows().length / PAGE_SIZE)));
@@ -103,7 +110,7 @@ export class ContractsListComponent implements OnInit {
     return [
       { label: $localize`:@@contracts-total-contracts:Total contracts`, count: rows.length, view: 'all' },
       { label: $localize`:@@contracts-active:Active`, count: rows.filter(contract => contract.status === 'ACTIVE').length, view: 'all', status: 'ACTIVE' },
-      { label: $localize`:@@contracts-expiring-in-30-days:Expiring in 30 days`, count: rows.filter(contract => this.isExpiring(contract)).length, view: 'expiring' },
+      { label: $localize`:@@contracts-expiring:Expiring`, count: this.deadlines().filter(contract => this.daysToEnd(contract) >= 0).length, view: 'expiring' },
       { label: $localize`:@@contracts-pending-approval:Pending approval`, count: rows.filter(contract => contract.status === 'PENDING_APPROVAL').length, view: 'approvals' },
       { label: $localize`:@@contracts-suspended:Suspended`, count: rows.filter(contract => contract.status === 'SUSPENDED').length, view: 'suspensions', status: 'SUSPENDED' },
     ];
@@ -113,32 +120,44 @@ export class ContractsListComponent implements OnInit {
     for (const contract of this.rows()) totals.set(contract.typeCode, (totals.get(contract.typeCode) ?? 0) + 1);
     return [...totals].sort((a, b) => b[1] - a[1]);
   });
-  protected readonly upcoming = computed(() => this.rows().filter(contract => this.isExpiring(contract))
-    .sort((a, b) => this.daysToEnd(a) - this.daysToEnd(b)).slice(0, 5));
+  protected readonly upcoming = computed(() => this.deadlines().filter(contract => this.daysToEnd(contract) >= 0).slice(0, 5));
+  protected readonly overdue = computed(() => this.deadlines().filter(contract => this.daysToEnd(contract) < 0));
 
-  ngOnInit() { this.load(); }
+  ngOnInit() {
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
+      this.employeeFilter.set(this.view === 'all' ? params.get('employeeId') : null);
+      this.load();
+    });
+  }
 
   protected load() {
+    this.listing?.unsubscribe();
     const companyId = this.context.company.id;
     this.loading.set(true);
     this.error.set('');
     this.supplementalError.set('');
     this.setDefaultStatus();
     const scope = VIEW_STATUSES[this.view];
-    const query = scope?.length === 1 ? { status: scope[0] } : {};
+    const query: ContractQuery = scope?.length === 1 ? { status: scope[0] } : {};
+    const employeeId = this.employeeFilter();
+    if (employeeId) query.employeeId = employeeId;
     const source = this.view === 'expiring'
-      ? this.api.expiring(companyId, 30).pipe(switchMap(result => result.pagination.totalPages > 1
-        ? this.api.all(companyId, { status: 'ACTIVE' }).pipe(map(rows => rows.filter(contract => this.isExpiring(contract))))
-        : of(result.data)))
+      ? this.api.expirationList(companyId, 'expiring')
       : this.api.all(companyId, query);
     const permissions = this.context.permissions;
-    forkJoin({
+    this.listing = forkJoin({
       contracts: source,
+      deadlines: this.view === 'dashboard' ? this.api.expirationList(companyId, 'compliance') : of([]),
+      windows: this.view === 'expiring' ? this.api.expirationPolicy(companyId) : of([]),
       types: this.soft(this.api.types(companyId)),
       employees: permissions.includes('employees.read') ? this.soft(this.api.employeeDirectory(companyId)) : of(null),
       departments: permissions.includes('organization:read') ? this.soft(this.api.departments(companyId)) : of(null),
     }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: ({ contracts, types, employees, departments }) => {
+      next: ({ contracts, deadlines, windows, types, employees, departments }) => {
+        this.deadlines.set(deadlines);
+        this.windows.set(windows);
+        this.policyDraft = windows.join(', ');
+        this.expiryDays.set(null);
         this.rows.set(contracts.filter(contract => (!scope || scope.includes(contract.status))
           && (this.view !== 'renewals' || Boolean(contract.endDate))));
         this.types.set(types ?? []);
@@ -170,12 +189,24 @@ export class ContractsListComponent implements OnInit {
   }
 
   protected daysToEnd(contract: EmploymentContract) {
-    return contract.endDate ? (Date.parse(contract.endDate) - Date.parse(this.today)) / DAY : Number.POSITIVE_INFINITY;
+    return contract.daysRemaining ?? Number.POSITIVE_INFINITY;
   }
 
-  private isExpiring(contract: EmploymentContract) {
-    const days = this.daysToEnd(contract);
-    return contract.status === 'ACTIVE' && days >= 0 && days <= 30;
+  protected savePolicy() {
+    if (this.savingPolicy() || !this.context.permissions.includes('contracts.types.manage')) return;
+    const entries = this.policyDraft.split(',').map(entry => entry.trim());
+    const windows = entries.map(Number);
+    if (entries.length > 12 || entries.some(entry => !/^\d{1,3}$/.test(entry)) ||
+      windows.some(days => days < 1 || days > 365) || new Set(windows).size !== windows.length) {
+      this.policyError.set($localize`:@@contracts-invalid-expiration-windows:Enter up to 12 distinct windows from 1 to 365 days, separated by commas.`);
+      return;
+    }
+    this.policyError.set('');
+    this.savingPolicy.set(true);
+    this.api.saveExpirationPolicy(this.context.company.id, windows).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => { this.savingPolicy.set(false); this.load(); },
+      error: error => { this.savingPolicy.set(false); this.policyError.set(contractErrorMessage(error)); },
+    });
   }
 
   protected async exportCsv() {

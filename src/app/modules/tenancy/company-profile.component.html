@@ -16,6 +16,7 @@
     <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
       <p class="text-sm text-gray-600 dark:text-gray-400">
         {{ record.slug }} · #{{ record.id }} · {{ companyStatusLabel(record.status) }}
+        @if (record.isDemo) { · <ng-container i18n="@@tenancy-demo-company">Demo</ng-container> }
       </p>
       <a routerLink="/authorization/company-roles" [queryParams]="{ companyId: record.id }"
         class="text-sm font-medium text-brand-600 hover:underline dark:text-brand-400"><ng-container i18n="@@tenancy-view-company-roles">View company roles</ng-container></a>

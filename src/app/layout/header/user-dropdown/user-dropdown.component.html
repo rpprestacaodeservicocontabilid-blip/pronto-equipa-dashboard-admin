@@ -4,6 +4,8 @@
     class="dropdown-toggle flex items-center text-gray-700 dark:text-gray-400"
     (click)="toggleDropdown($event)"
     type="button"
+    [attr.aria-expanded]="isOpen"
+    aria-controls="account-dropdown"
   >
     <span class="me-3 size-11 overflow-hidden rounded-lg shrink-0">
       <span class="flex size-full items-center justify-center bg-brand-50 font-semibold text-brand-600 dark:bg-brand-500/10 dark:text-brand-400">PE</span>
@@ -19,7 +21,7 @@
 
     <!-- Chevron Icon -->
     <svg
-      class="size-5 text-gray-500 duration-200 dark:text-gray-400"
+      class="ux-chevron size-5 text-gray-500 dark:text-gray-400"
       [ngClass]="isOpen ? 'rotate-180' : 'rotate-0'"
       width="20"
       height="20"
@@ -39,9 +41,9 @@
 
   <!-- Dropdown Start -->
   @if (isOpen) {
-    <div
+    <div id="account-dropdown"
       (mouseleave)="scheduleCloseSubDropdown()"
-      class="absolute end-0 mt-3 z-50 flex w-65 flex-col gap-1 rounded-2xl border border-gray-200 bg-white p-3 shadow-theme-lg outline-none dark:border-gray-800 dark:bg-gray-900"
+      class="ux-popover absolute end-0 mt-3 z-50 flex w-65 flex-col gap-1 rounded-2xl border border-gray-200 bg-white p-3 shadow-theme-lg outline-none dark:border-gray-800 dark:bg-gray-900"
     >
       <!-- User Info -->
       <div class="px-3 py-2">
@@ -102,7 +104,7 @@
         <!-- Submenu Flyout -->
         @if (subDropdownOpen) {
           <div
-            class="absolute top-11 start-[-8px] z-50 flex w-56 flex-col gap-1 rounded-2xl border border-gray-200 bg-white p-2 shadow-theme-lg md:top-0 md:end-[calc(100%+14px)] md:start-auto dark:border-gray-800 dark:bg-gray-900"
+            class="ux-popover absolute top-11 start-[-8px] z-50 flex w-56 flex-col gap-1 rounded-2xl border border-gray-200 bg-white p-2 shadow-theme-lg md:top-0 md:end-[calc(100%+14px)] md:start-auto dark:border-gray-800 dark:bg-gray-900"
           >
             @for (language of languages; track language.id) {
               <button app-button variant="unstyled"

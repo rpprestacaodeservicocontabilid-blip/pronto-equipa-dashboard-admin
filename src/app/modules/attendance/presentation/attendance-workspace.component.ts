@@ -7,11 +7,12 @@ import { AttendanceAccess } from '../attendance.routes';
 import { ATTENDANCE_SECTIONS, can } from '../domain/attendance.sections';
 import { AttendanceExplorerComponent } from './attendance-explorer.component';
 import { AttendanceOperationsComponent } from './attendance-operations.component';
+import { AbsencesComponent } from './absences.component';
 
 @Component({
   selector: 'app-attendance-workspace',
   standalone: true,
-  imports: [PageBreadcrumbComponent, RouterLink, AttendanceExplorerComponent, AttendanceOperationsComponent],
+  imports: [PageBreadcrumbComponent, RouterLink, AttendanceExplorerComponent, AttendanceOperationsComponent, AbsencesComponent],
   styleUrl: '../../../shared/components/common/company-workspace/workspace.css',
   encapsulation: ViewEncapsulation.None,
   template: `
@@ -34,7 +35,9 @@ import { AttendanceOperationsComponent } from './attendance-operations.component
           @if (available.length) {
             @if (available.includes(section)) {
               @for (key of [context.company.id + ':' + state.id + ':' + state.employee + ':' + state.auditResource + ':' + state.auditAction]; track key) {
-                @if (section.resource || section.path === 'overview') {
+                @if (section.path === 'absences') {
+                  <app-attendance-absences [context]="context" [id]="state.id" [employeeFilter]="state.employee" />
+                } @else if (section.resource || section.path === 'overview') {
                   <app-attendance-explorer [context]="context" [section]="section" [id]="state.id" [employeeFilter]="state.employee" />
                 } @else {
                   <app-attendance-operations [context]="context" [section]="section.path" [auditResource]="state.auditResource" [auditActionFilter]="state.auditAction" />

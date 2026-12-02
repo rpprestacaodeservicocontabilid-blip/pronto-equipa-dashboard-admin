@@ -1,0 +1,154 @@
+<section class="rounded-xl border border-gray-200 bg-white p-5 text-gray-800 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-100 space-y-4">
+  <h2 class="text-lg font-semibold">Preparação anual do RENT</h2>
+  <form class="flex flex-wrap items-end gap-3" (ngSubmit)="load()">
+    <label class="field">Ano do mapa <input class="control" type="number" name="year" min="2000" max="2100" step="1" required [(ngModel)]="year" /></label>
+    <button class="action action-primary" [disabled]="busy()">Carregar preparação</button>
+  </form>
+  @if (busy()) { <p role="status">A comunicar com a API…</p> }
+  @if (error()) { <p class="feedback" role="alert">{{ error() }}</p> }
+  @if (notice()) { <p role="status">{{ notice() }}</p> }
+</section>
+
+@if (view(); as current) {
+  <section class="rounded-xl border border-gray-200 bg-white p-5 text-gray-800 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-100 space-y-3">
+    <h2 class="text-lg font-semibold">{{ current.snapshot.company.name }} · {{ current.snapshot.year }}</h2>
+    <p>Regime anual regular · {{ formatDate(current.snapshot.period.start) }} a {{ formatDate(current.snapshot.period.end) }} · Revisão {{ current.revision }}</p>
+    <p>{{ current.snapshot.workers.length }} trabalhadores · {{ current.pending.length }} pendências</p>
+    @if (current.delivery; as delivered) {
+      <p>Entrega declarada em {{ formatDate(delivered.date) }} · {{ delivered.reference }} · Utilizador {{ delivered.by }}</p>
+    } @else if (current.status === 'READY') {
+      <p>Preparação revista e pronta para exportar.</p>
+    }
+    <div class="flex flex-wrap gap-2">
+      <button class="action" [disabled]="file.busy() || busy()" (click)="download(current, 'pdf')">Mapa PDF</button>
+      <button class="action" [disabled]="file.busy() || busy()" (click)="download(current, 'xlsx')">Mapa Excel</button>
+      <button class="action" [disabled]="file.busy() || busy() || current.status === 'PREPARATION' || !!current.pending.length || today <= current.snapshot.period.end"
+        (click)="download(current, 'json')">Pacote JSON de preparação</button>
+    </div>
+    <p class="text-sm text-gray-600 dark:text-gray-400">O pacote JSON é um ficheiro interno de preparação. A declaração de entrega regista a informação fornecida pelo utilizador.</p>
+    @if (file.error()) { <p class="feedback" role="alert">{{ file.error() }}</p> }
+    @if (file.notice()) { <p role="status">{{ file.notice() }}</p> }
+    @if (current.pending.length) {
+      <details>
+        <summary>Pendências da preparação</summary>
+        <ul class="max-h-80 overflow-auto ps-5">
+          @for (issue of current.pending; track $index) {
+            <li class="list-disc">{{ pendingName(issue, current) }} · {{ issue.message }}</li>
+          }
+        </ul>
+      </details>
+    }
+  </section>
+  <section class="rounded-xl border border-gray-200 bg-white p-5 text-gray-800 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-100 space-y-4">
+    <h2 class="text-lg font-semibold">Empresa e centros físicos</h2>
+    <p>NIF {{ company.nif || '—' }} · NISS {{ company.niss || '—' }}</p>
+    <fieldset class="space-y-4" [disabled]="!!current.delivery || busy()">
+      <div class="grid gap-3 md:grid-cols-3">
+        @for (field of formFields.companyFields; track field[0]) {
+          <label class="field">{{ field[1] }} <input class="control" [(ngModel)]="company[field[0]]" /></label>
+        }
+      </div>
+      <label class="field">Identificadores dos documentos da empresa <textarea class="control" rows="2" [(ngModel)]="companyAttachments"></textarea></label>
+      @for (center of centers; track center.id; let index = $index) {
+        <div class="rounded-lg border border-gray-200 p-3 dark:border-gray-700">
+          <div class="mb-3 flex items-center justify-between gap-2">
+            <h3 class="font-semibold">{{ center.name || 'Centro físico' }}</h3>
+            <button class="action" (click)="centers.splice(index, 1)">Remover centro</button>
+          </div>
+          <div class="grid gap-3 md:grid-cols-3">
+            @for (field of formFields.centerFields; track field[0]) {
+              <label class="field">{{ field[1] }} <input class="control" [(ngModel)]="center[field[0]]" /></label>
+            }
+          </div>
+        </div>
+      }
+      <div class="flex flex-wrap gap-2">
+        <button class="action" (click)="addCenter()">Adicionar centro físico</button>
+        <button class="action action-primary" (click)="saveConfiguration()">Guardar configuração</button>
+      </div>
+    </fieldset>
+  </section>
+  <section class="rounded-xl border border-gray-200 bg-white p-5 text-gray-800 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-100 space-y-4">
+    <h2 class="text-lg font-semibold">Trabalhadores do período</h2>
+    <label class="field">Trabalhador
+      <select class="control" [ngModel]="workerId" (ngModelChange)="selectWorker($event)">
+        <option value="">Seleccione o trabalhador</option>
+        @for (item of current.snapshot.workers; track item.id) {
+          <option [value]="item.id">{{ item.name }} · {{ item.employeeNumber }}{{ item.archived ? ' · Arquivado' : '' }}</option>
+        }
+      </select>
+    </label>
+    @if (worker; as selected) {
+      <p>Referência {{ formatDate(selected.referenceDate) }} · Salário histórico {{ selected.historicalSalary ?? '—' }} Kz · Saída {{ formatDate(selected.terminationDate) }}</p>
+      <fieldset class="space-y-4" [disabled]="!!current.delivery || busy()">
+        <div class="grid gap-3 md:grid-cols-3">
+          @for (field of formFields.workerFields; track field[0]) {
+            <label class="field">{{ field[1] }} <input class="control" [type]="field[2]" [(ngModel)]="selected[field[0]]"
+              (ngModelChange)="field[0] === 'totalRemuneration' && (selected.totalConfirmed = false)" /></label>
+          }
+          <label class="field">Nacionalidade angolana
+            <select class="control" [(ngModel)]="selected.angolanNationality">
+              <option [ngValue]="undefined">Por confirmar</option><option [ngValue]="true">Sim</option><option [ngValue]="false">Não</option>
+            </select>
+          </label>
+          <label class="field">Centro físico de trabalho
+            <select class="control" [(ngModel)]="selected.centerId">
+              <option [ngValue]="undefined">Por atribuir</option>
+              @for (center of current.snapshot.centers; track center.id) { <option [value]="center.id">{{ center.name || center.id }}</option> }
+            </select>
+          </label>
+        </div>
+        <label class="flex items-center gap-2"><input type="checkbox" [(ngModel)]="selected.totalConfirmed" /> Confirmo a remuneração total apresentada</label>
+        <h3 class="font-semibold">Identificação e anexos</h3>
+        <div class="grid gap-3 md:grid-cols-3">
+          <label class="field">Tipo de documento
+            <select class="control" [(ngModel)]="selected.document.kind">
+              <option value="">Seleccione o tipo</option>
+              @for (kind of formFields.documentKinds; track kind[0]) { <option [value]="kind[0]">{{ kind[1] }}</option> }
+            </select>
+          </label>
+          @for (field of formFields.documentFields; track field[0]) {
+            <label class="field">{{ field[1] }} <input class="control" [type]="field[2]" [(ngModel)]="selected.document[field[0]]" /></label>
+          }
+        </div>
+        @for (attachment of selected.attachments; track attachment; let index = $index) {
+          <div class="flex flex-wrap items-end gap-3">
+            <label class="field">Identificador do documento <input class="control" [(ngModel)]="attachment.documentId" /></label>
+            <label class="field">Finalidade
+              <select class="control" [(ngModel)]="attachment.kind">
+                @for (kind of formFields.attachmentKinds; track kind[0]) { <option [value]="kind[0]">{{ kind[1] }}</option> }
+              </select>
+            </label>
+            <button class="action" (click)="selected.attachments.splice(index, 1)">Remover anexo</button>
+          </div>
+        }
+        <div class="flex flex-wrap gap-2">
+          <button class="action" (click)="selected.attachments.push({ documentId: '', kind: 'IDENTITY' })">Associar documento</button>
+          <button class="action action-primary" (click)="saveWorker(selected)">Guardar trabalhador</button>
+        </div>
+      </fieldset>
+    }
+  </section>
+  @if (!current.delivery) {
+    <section class="rounded-xl border border-gray-200 bg-white p-5 text-gray-800 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-100 space-y-4">
+      <h2 class="text-lg font-semibold">Revisão e entrega</h2>
+      @if (current.review; as checked) {
+        <p>Revisão registada · Utilizador {{ checked.by }} · {{ formatDate(checked.at.slice(0, 10)) }}</p>
+      }
+      <fieldset class="grid gap-2" [disabled]="busy() || !!current.review">
+        <label class="flex items-center gap-2"><input type="checkbox" [(ngModel)]="review.companyInInefop" /> Dados da empresa no INEFOP conferidos</label>
+        <label class="flex items-center gap-2"><input type="checkbox" [(ngModel)]="review.centers" /> Centros físicos conferidos</label>
+        <label class="flex items-center gap-2"><input type="checkbox" [(ngModel)]="review.workers" /> Trabalhadores conferidos</label>
+        <label class="flex items-center gap-2"><input type="checkbox" [(ngModel)]="review.attachments" /> Anexos conferidos</label>
+        <button class="action w-fit" [disabled]="!review.companyInInefop || !review.centers || !review.workers || !review.attachments"
+          (click)="confirmReview(current)">Registar revisão</button>
+      </fieldset>
+      <form class="flex flex-wrap items-end gap-3" #deliveryForm="ngForm" (ngSubmit)="declareDelivery()">
+        <label class="field">Data de entrega <input class="control" type="date" name="date" required [min]="current.snapshot.period.end" [max]="today" [(ngModel)]="delivery.date" /></label>
+        <label class="field">Referência da entrega <input class="control" name="reference" required maxlength="200" [(ngModel)]="delivery.reference" /></label>
+        <button class="action action-primary" [disabled]="deliveryForm.invalid || busy() || !current.review || !!current.pending.length ||
+          delivery.date < current.snapshot.period.end || delivery.date > today || !delivery.reference.trim()">Declarar entrega</button>
+      </form>
+    </section>
+  }
+}

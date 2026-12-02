@@ -1,4 +1,7 @@
 {
+  "payroll-engine-invalid-scenario": "Seleccione un mes entre 2000 y 2099. Los importes deben ser iguales o superiores a cero, con hasta 12 dígitos enteros y dos decimales.",
+  "payroll-engine-kz-input-hint": "Use una coma o un punto decimal. Separe los miles con espacios, por ejemplo 1 234,50 Kz.",
+  "payroll-engine-not-calculated": "Pendiente de cálculo.",
   "payroll-engine-a-deduction-category-is-not-enabled-by-the-applicable-rule-set": "Una categoría de deducción está desactivada en el conjunto de reglas aplicable.",
   "payroll-engine-absence-adjustment-applied-to-base-remuneration-authorised-occurrence": "Ajuste de la remuneración base por ausencia autorizada.",
   "payroll-engine-absence-adjustment-applied-to-base-remuneration-unjustified-occurrence": "Ajuste de la remuneración base por ausencia injustificada.",
@@ -31,7 +34,6 @@
   "payroll-engine-employee-and-employer-contributions-from-the-versioned-contribution-base": "Cotizaciones del trabajador y del empleador calculadas con la versión aplicable de la base de cotización.",
   "payroll-engine-employer-cost": "Coste del empleador",
   "payroll-engine-engine-version": "Versión del motor",
-  "payroll-engine-enter-a-month-between-2000-and-2099-and-non-negative-decimal-amounts-with-up-to-six-decimal-places": "Introduzca un mes entre 2000 y 2099 e importes iguales o superiores a cero, con hasta seis decimales.",
   "payroll-engine-error-absence-exceeds-earnings": "El ajuste por ausencias supera la remuneración devengada en el periodo.",
   "payroll-engine-error-calculation-input-hash-mismatch": "Falló la comprobación de integridad de los datos del cálculo.",
   "payroll-engine-error-daily-overtime-limit-exceeded": "Las horas extraordinarias superan el límite diario definido en las reglas.",
@@ -155,5 +157,17 @@
   "payroll-engine-type": "Tipo",
   "payroll-engine-use-synthetic-pay-amounts-to-exercise-the-payroll-engine-this-calculation-uses-a-fictional-rule-set-and-creates-no-payroll-records": "Pruebe el motor con importes y reglas ficticios. La simulación es independiente de los registros oficiales de nómina.",
   "payroll-engine-warning": "Aviso",
-  "payroll-engine-your-company-role-does-not-allow-access-to-this-payroll-engine-section": "Su rol en la empresa no permite acceder a esta sección del motor de nómina."
+  "payroll-engine-your-company-role-does-not-allow-access-to-this-payroll-engine-section": "Su rol en la empresa no permite acceder a esta sección del motor de nómina.",
+  "payroll-engine-invalid-monthly-scenario": "Seleccione un mes de 2026 y compruebe los conceptos. Los importes deben ser no negativos, con hasta 12 dígitos enteros y dos decimales.",
+  "payroll-engine-contribution-regime": "Régimen de cotización",
+  "payroll-engine-general-regime": "General",
+  "payroll-engine-retired-regime": "Trabajador jubilado",
+  "payroll-engine-monthly-simulation-description": "Simule las reglas mensuales de 2026. La simulación no crea nóminas, recibos ni pagos.",
+  "payroll-engine-daytime-overtime": "Estimación de horas extraordinarias diurnas",
+  "payroll-engine-daytime-overtime-scope": "Estimación para horas extraordinarias diurnas ordinarias. El trabajo nocturno, los festivos, los descansos y la autorización requieren revisión aparte.",
+  "payroll-engine-overtime-weekly-hours": "Horas semanales",
+  "payroll-engine-overtime-monthly-minutes": "Total mensual de minutos extraordinarios",
+  "payroll-engine-estimate-overtime": "Estimar horas extraordinarias",
+  "payroll-engine-overtime-estimate-result": "Referencia por hora {$INTERPOLATION} · {$INTERPOLATION_1} minutos remunerables · Estimación {$INTERPOLATION_2}",
+  "payroll-engine-overtime-invalid": "Indique un salario base válido, hasta 54 horas semanales y minutos extraordinarios enteros."
 }

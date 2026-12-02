@@ -1,39 +1,25 @@
 <div class="space-y-5">
   <app-component-card i18n-title="@@payroll-engine-simulate-a-payroll-calculation" title="Simulate a payroll calculation"
-    i18n-desc="@@payroll-engine-use-synthetic-pay-amounts-to-exercise-the-payroll-engine-this-calculation-uses-a-fictional-rule-set-and-creates-no-payroll-records" desc="Use synthetic pay amounts to exercise the payroll engine. This calculation uses a fictional rule set and creates no payroll records.">
+    i18n-desc="@@payroll-engine-monthly-simulation-description" desc="Simulate the 2026 monthly rules. The simulation creates no payroll records, payslips or payments.">
     <form class="space-y-4" (ngSubmit)="run()">
       <fieldset class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" [disabled]="working()">
         <label class="field"><ng-container i18n="@@payroll-engine-payroll-month">Payroll month</ng-container>
-          <input type="month" name="month" class="control" min="2000-01" max="2099-12" required
+          <input type="month" name="month" class="control" min="2026-01" max="2026-12" required
             [ngModel]="scenario.month" (ngModelChange)="change('month', $event)" />
         </label>
         <label class="field"><ng-container i18n="@@payroll-engine-base-salary-kz">Base salary (Kz)</ng-container>
           <input class="control" type="text" inputmode="decimal" maxlength="23" name="baseSalary" required
             [ngModel]="scenario.baseSalary" (ngModelChange)="change('baseSalary', $event)" />
         </label>
-        <label class="field"><ng-container i18n="@@payroll-engine-monthly-allowance-kz">Monthly allowance (Kz)</ng-container>
-          <input class="control" type="text" inputmode="decimal" maxlength="23" name="allowance" required
-            [ngModel]="scenario.allowance" (ngModelChange)="change('allowance', $event)" />
-        </label>
-        <label class="field"><ng-container i18n="@@payroll-engine-annual-allowance-kz">Annual allowance (Kz)</ng-container>
-          <input class="control" type="text" inputmode="decimal" maxlength="23" name="annualAllowance" required
-            [ngModel]="scenario.annualAllowance" (ngModelChange)="change('annualAllowance', $event)" />
-        </label>
-        <label class="field"><ng-container i18n="@@payroll-engine-requested-deduction-kz">Requested deduction (Kz)</ng-container>
-          <input class="control" type="text" inputmode="decimal" maxlength="23" name="deduction" required
-            [ngModel]="scenario.deduction" (ngModelChange)="change('deduction', $event)" />
-        </label>
-        <label class="field"><ng-container i18n="@@payroll-engine-rounding-policy">Rounding policy</ng-container>
-          <select class="control" name="rounding" [ngModel]="scenario.rounding" (ngModelChange)="change('rounding', $event)">
-            @for (mode of modes; track mode.id) { <option [value]="mode.id">{{ mode.label }}</option> }
+        <label class="field"><ng-container i18n="@@payroll-engine-contribution-regime">Contribution regime</ng-container>
+          <select class="control" name="regime" [ngModel]="scenario.regime" (ngModelChange)="change('regime', $event)">
+            <option value="GENERAL" i18n="@@payroll-engine-general-regime">General</option>
+            <option value="RETIRED" i18n="@@payroll-engine-retired-regime">Retired worker</option>
           </select>
         </label>
-        <label class="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300">
-          <input name="authorized" type="checkbox" class="size-4 accent-brand-600"
-            [ngModel]="scenario.deductionAuthorized" (ngModelChange)="change('deductionAuthorized', $event)" />
-          <ng-container i18n="@@payroll-engine-authorize-the-sample-deduction">Authorize the sample deduction</ng-container>
-        </label>
       </fieldset>
+      <app-monthly-rubrics [rows]="scenario.rubrics" (rowsChange)="change('rubrics', $event)" [simulation]="true" [disabled]="working()" />
+      <p class="text-sm text-gray-600 dark:text-gray-400" i18n="@@payroll-engine-kz-input-hint">Amounts accept a decimal comma or point. Use spaces to group thousands, for example 1 234,50 Kz.</p>
       <div class="flex flex-wrap gap-2">
         <button class="action action-primary" type="submit" [disabled]="working()">{{ working() ? calculating : runSimulation }}</button>
         <button class="action" type="button" [disabled]="working()" (click)="reset()"><ng-container i18n="@@payroll-engine-reset-sample">Reset sample</ng-container></button>
@@ -41,6 +27,8 @@
       @if (error()) { <p class="feedback" role="alert">{{ error() }}</p> }
     </form>
   </app-component-card>
+
+  <app-daytime-overtime [companyId]="companyId" />
 
   @if (result(); as totals) {
     <p class="sr-only" role="status"><ng-container i18n="@@payroll-engine-simulation-complete">Simulation complete.</ng-container></p>
@@ -57,5 +45,7 @@
     <app-component-card i18n-title="@@payroll-engine-simulation-evidence" title="Simulation evidence">
       <app-engine-evidence [evidence]="{currency: totals.currency, lines: totals.lines, issues: totals.issues, trace: totals.trace}" />
     </app-component-card>
+  } @else if (!working() && !error()) {
+    <p class="text-sm text-gray-600 dark:text-gray-400" role="status" i18n="@@payroll-engine-not-calculated">Not yet calculated.</p>
   }
 </div>

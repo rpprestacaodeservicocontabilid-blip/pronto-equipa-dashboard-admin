@@ -56,4 +56,45 @@ describe('Documents administration', () => {
     expect(view.textContent).not.toContain('Prepare download');
     expect(view.querySelector('button[aria-label="Reorder Quarantined documents"]')).not.toBeNull();
   });
+
+  it('uses civil expiry classification without requiring an expired lifecycle status', async () => {
+    signIn(['ADMIN']);
+    const harness = await RouterTestingHarness.create();
+    const resolving = firstValueFrom(TestBed.inject(Router).events.pipe(filter(event => event instanceof ResolveStart)));
+    const navigation = harness.navigateByUrl('/documents/18/expired');
+    await resolving;
+    http.expectOne('/api/v1/company/context').flush({ data: {
+      company: { id: 18, name: 'Test company', status: 'ACTIVE' }, permissions: ['documents:read', 'documents:read-sensitive'],
+    } });
+    await navigation;
+    const request = http.expectOne(req => req.url === '/api/v1/documents');
+    expect(request.request.headers.get('X-Company-Id')).toBe('18');
+    expect(request.request.params.get('validity')).toBe('EXPIRED');
+    expect(request.request.params.has('status')).toBeFalse();
+    request.flush({ data: [{ id: 'current', status: 'ACTIVE', name: 'Current document', expiresOn: '2026-03-04', validity: 'EXPIRED' }] });
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(harness.routeNativeElement?.textContent).toContain('04/03/2026');
+  });
+
+  it('opens identification alerts with the employee identification grant and explicit company scope', async () => {
+    signIn(['ADMIN']);
+    const harness = await RouterTestingHarness.create();
+    const resolving = firstValueFrom(TestBed.inject(Router).events.pipe(filter(event => event instanceof ResolveStart)));
+    const navigation = harness.navigateByUrl('/documents/18/identifications');
+    await resolving;
+    http.expectOne('/api/v1/company/context').flush({ data: {
+      company: { id: 18, name: 'Test company', status: 'ACTIVE' }, permissions: ['employees.identifications.read', 'employees.read'],
+    } });
+    await navigation;
+    const request = http.expectOne(req => req.url === '/api/v1/documents/validity/identifications');
+    expect(request.request.headers.get('X-Company-Id')).toBe('18');
+    const employeeId = 'ea7557e4-9fe0-46b3-b2bf-858bdc616c9f';
+    request.flush({ data: { today: '2026-03-04', through: '2026-04-18',
+      items: [{ employeeId, type: 'BI', expiresOn: '2026-03-04', validity: 'EXPIRING' }],
+    } });
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(harness.routeNativeElement?.querySelector('a[href="/employees/18/details/' + employeeId + '/identification"]')).not.toBeNull();
+  });
 });

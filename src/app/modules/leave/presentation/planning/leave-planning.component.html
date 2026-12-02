@@ -66,7 +66,7 @@
                     <td class="table-cell text-center" [class]="cell.matches.length ? (cell.completed ? 'bg-success-50 dark:bg-success-500/10' : 'bg-brand-50 dark:bg-brand-500/10') : ''">
                       @for (record of cell.matches; track record.id) {
                         <a class="block text-xs text-brand-700 hover:underline dark:text-brand-300" [routerLink]="['/leave', context.company.id, 'requests', record.id]"
-                          [attr.title]="(record.startDate | date:'mediumDate':'UTC') + ' – ' + (record.endDate | date:'mediumDate':'UTC')">{{ labels[record.status] }}</a>
+                          [attr.title]="(civilDate(record.startDate)) + ' – ' + (civilDate(record.endDate))">{{ labels[record.status] }}</a>
                       }
                     </td>
                   }
@@ -94,7 +94,7 @@
     @if (mode === 'calendar') {
       <div class="flex flex-wrap items-center justify-between gap-2">
         <button type="button" class="action" (click)="move(-1)" [disabled]="loading()"><ng-container i18n="@@leave-previous">Previous</ng-container></button>
-        <p class="text-sm font-semibold text-gray-900 dark:text-gray-100" aria-live="polite">{{ range().startDate | date:'mediumDate':'UTC' }} – {{ range().endDate | date:'mediumDate':'UTC' }}</p>
+        <p class="text-sm font-semibold text-gray-900 dark:text-gray-100" aria-live="polite">{{ civilDate(range().startDate) }} – {{ civilDate(range().endDate) }}</p>
         <button type="button" class="action" (click)="move(1)" [disabled]="loading()"><ng-container i18n="@@leave-next">Next</ng-container></button>
       </div>
       @if (site) { <p class="text-sm text-gray-600 dark:text-gray-400"><ng-container i18n="@@leave-establishment-changes-the-workday-overlay-leave-requests-remain-company">Establishment changes the workday overlay. Leave requests remain company-wide.</ng-container></p> }
@@ -107,7 +107,7 @@
                 <button class="min-h-16 rounded-lg border border-gray-200 p-2 text-start text-sm text-gray-800 hover:border-brand-300 dark:border-gray-800 dark:text-gray-200"
                   [class]="cell.nonWorking ? 'bg-gray-100 dark:bg-gray-800' : ''" type="button" (click)="selectDay(cell.day)"
                   [attr.aria-pressed]="selectedDay() === cell.day" [attr.aria-label]="calendarDayLabel(cell.day, cell.nonWorking)">
-                  <strong class="block">{{ cell.day | date:'d':'UTC' }}</strong>
+                  <strong class="block">{{ cell.day.slice(-2) }}</strong>
                   @if (cell.count) { <span><ng-container i18n="@@leave-value-scheduled">{{ cell.count }} scheduled</ng-container></span> } @else if (cell.nonWorking) { <span class="text-xs"><ng-container i18n="@@leave-rest-day">Rest day</ng-container></span> }
                 </button>
               } @else { <div></div> }
@@ -120,7 +120,7 @@
           @for (row of calendarRows(); track row.period.id) {
             <li class="flex flex-wrap justify-between gap-2 py-2 text-sm text-gray-700 dark:text-gray-300">
               <a class="text-brand-700 dark:text-brand-300" [routerLink]="['/leave', context.company.id, 'requests', row.request.id]">{{ directory.name(row.request.employeeId) }} · {{ directory.department(row.request.employeeId) }}</a>
-              <span>{{ row.period.startDate | date:'mediumDate':'UTC' }} – {{ row.period.endDate | date:'mediumDate':'UTC' }} · {{ labels[row.request.status] }}</span>
+              <span>{{ civilDate(row.period.startDate) }} – {{ civilDate(row.period.endDate) }} · {{ labels[row.request.status] }}</span>
             </li>
           } @empty { <li class="text-sm text-gray-600 dark:text-gray-400">{{ has('leave.requests.read') ? copy.noMatchingPeriods : copy.chronologicalRequestsAccessHelp }}</li> }
         </ul>

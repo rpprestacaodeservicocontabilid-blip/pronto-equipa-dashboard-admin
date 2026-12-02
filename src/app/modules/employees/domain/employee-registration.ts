@@ -41,6 +41,10 @@ export function normalizeEmployee(input: EmployeeRegistration): EmployeeRegistra
   if (row.departmentId !== null && (!Number.isSafeInteger(row.departmentId) || row.departmentId < 1)) {
     throw new Error($localize`:@@employees-department-id-must-be-a-positive-integer:Department ID must be a positive integer.`);
   }
+  const minutes = row.normalAbsenceDayMinutes;
+  if (minutes != null && (!Number.isInteger(minutes) || minutes < 1 || minutes > 1440)) {
+    throw new Error($localize`:@@employees-invalid-absence-minutes:Enter a whole number from 1 to 1440 minutes.`);
+  }
   return row;
 }
 

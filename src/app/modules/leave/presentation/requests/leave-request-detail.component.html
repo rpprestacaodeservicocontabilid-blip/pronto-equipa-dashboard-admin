@@ -19,7 +19,7 @@
       <ul class="mt-4 divide-y divide-gray-200 dark:divide-gray-800">
         @for (period of row.periods; track period.id) {
           <li class="flex flex-wrap justify-between gap-2 py-2 text-sm text-gray-700 dark:text-gray-300">
-            <span>{{ period.startDate | date:'mediumDate':'UTC' }} – {{ period.endDate | date:'mediumDate':'UTC' }}</span><strong><ng-container i18n="@@leave-value-working-days">{{ period.calculatedDays }} working days</ng-container></strong>
+            <span>{{ civilDate(period.startDate) }} – {{ civilDate(period.endDate) }}</span><strong><ng-container i18n="@@leave-value-working-days">{{ period.calculatedDays }} working days</ng-container></strong>
           </li>
         }
       </ul>
@@ -86,7 +86,7 @@
             <ul class="space-y-2 text-sm text-gray-700 dark:text-gray-300">
               @for (entry of entries; track $index) {
                 <li><a class="text-brand-700 dark:text-brand-300" [routerLink]="['/leave', context.company.id, 'requests', entry.conflictingRequestId]">
-                  {{ entry.overlapStart | date:'mediumDate':'UTC' }} – {{ entry.overlapEnd | date:'mediumDate':'UTC' }} · {{ statuses[entry.conflictingStatus] }}</a></li>
+                  {{ civilDate(entry.overlapStart) }} – {{ civilDate(entry.overlapEnd) }} · {{ statuses[entry.conflictingStatus] }}</a></li>
               } @empty { <li><ng-container i18n="@@leave-no-blocking-overlaps-found">No blocking overlaps found.</ng-container></li> }
             </ul>
           } @else { <p class="text-sm text-gray-600 dark:text-gray-400"><ng-container i18n="@@leave-overlap-check-unavailable">Overlap check unavailable.</ng-container></p> }

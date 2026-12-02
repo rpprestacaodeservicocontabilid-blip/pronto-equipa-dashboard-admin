@@ -19,6 +19,10 @@
       <label class="field"><ng-container i18n="@@employees-department-id">Department ID</ng-container>
         <input class="control" type="number" name="departmentId" min="1" step="1" [(ngModel)]="draft.departmentId" [disabled]="busy()" />
       </label>
+      <label class="field"><ng-container i18n="@@employees-normal-absence-minutes">Average absence day (minutes)</ng-container>
+        <input class="control" type="number" name="absenceMinutes" [(ngModel)]="draft.normalAbsenceDayMinutes"
+          min="1" max="1440" step="1" [disabled]="busy()" />
+      </label>
       <div class="sm:col-span-2 xl:col-span-3">
         <button class="action action-primary" [disabled]="busy() || registration.invalid"><ng-container i18n="@@employees-register-employee">Register employee</ng-container></button>
       </div>

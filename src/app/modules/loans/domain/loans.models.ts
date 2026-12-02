@@ -12,6 +12,7 @@ export interface Terms {
   requestedAmount: string;
   currency: 'AOA';
   installmentCount: number;
+  fixedInstallmentAmount?: string | null;
   firstDueDate: string;
   frequency: Frequency;
   annualInterestBps: number;
@@ -86,6 +87,8 @@ export interface Repayment {
   source: string;
   externalReference: string | null;
   status: string;
+  payrollRunId?: string | null;
+  payrollMonth?: string | null;
   createdBy: number | null;
   createdAt: string;
 }

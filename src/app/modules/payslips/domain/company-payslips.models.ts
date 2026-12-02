@@ -8,6 +8,7 @@ export interface CompanyReceipt {
   id: string; number: string; type: ReceiptType; status: ReceiptStatus; employeeId: string;
   payrollRunId: string; originalPayslipId?: string; supersededBy?: string; issuedAt: string;
   grossAmount: string; totalDeductions: string; netAmount: string; currency: string;
+  originalNetAmount?: string; legacyLoanAdjustment?: string; paidAmount?: string; outstandingBalance?: string; excessPayment?: boolean;
   snapshot?: { employer: { name: string; taxId: string }; employee: { fullName: string; employeeCode: string };
     period: Period; earnings: Line[]; deductions: Line[]; legalRuleSetVersion?: string };
 }

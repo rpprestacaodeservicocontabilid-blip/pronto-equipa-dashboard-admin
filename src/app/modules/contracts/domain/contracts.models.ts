@@ -5,6 +5,7 @@ export const CONTRACT_STATUSES = {
   PENDING_APPROVAL: $localize`:@@contracts-pending-approval:Pending approval`,
   APPROVED: $localize`:@@contracts-approved:Approved`,
   ACTIVE: $localize`:@@contracts-active:Active`,
+  RENEWED: $localize`:@@contracts-renewed:Renewed`,
   SUSPENDED: $localize`:@@contracts-suspended:Suspended`,
   EXPIRED: $localize`:@@contracts-expired:Expired`,
   TERMINATED: $localize`:@@contracts-terminated:Terminated`,
@@ -13,7 +14,7 @@ export const CONTRACT_STATUSES = {
 } as const;
 
 export type ContractStatus = keyof typeof CONTRACT_STATUSES;
-export const CLOSED_STATUSES: readonly ContractStatus[] = ['EXPIRED', 'TERMINATED', 'REJECTED', 'CANCELLED'];
+export const CLOSED_STATUSES: readonly ContractStatus[] = ['RENEWED', 'EXPIRED', 'TERMINATED', 'REJECTED', 'CANCELLED'];
 
 export const CONTRACT_VIEWS = {
   dashboard: $localize`:@@contracts-overview:Overview`,
@@ -67,6 +68,9 @@ export interface EmploymentContract extends CreateContract {
   status: ContractStatus;
   legalRuleVersionId: string | null;
   version: number;
+  previousContractId?: string | null;
+  daysRemaining?: number;
+  alertWindow?: number | null;
 }
 
 export interface ContractType {
@@ -101,6 +105,7 @@ export interface ContractRecord {
   createdAt: string;
   payload: Record<string, unknown> & {
     snapshot?: EmploymentContract;
+    successorContractId?: string;
     documentId?: string;
     documentType?: string;
     reason?: string;
@@ -144,6 +149,7 @@ export const CONTRACT_ACTIONS = {
   reject: { label: $localize`:@@contracts-reject:Reject`, grant: 'reject', states: ['PENDING_APPROVAL'] },
   activate: { label: $localize`:@@contracts-activate:Activate`, grant: 'activate', states: ['APPROVED'] },
   renewals: { label: $localize`:@@contracts-renew:Renew`, grant: 'renew', states: ['ACTIVE'] },
+  annul: { label: $localize`:@@contracts-annul-contract:Annul contract`, grant: 'terminate', states: ['ACTIVE', 'SUSPENDED'] },
   amendments: { label: $localize`:@@contracts-create-amendment:Create amendment`, grant: 'amend', states: ['ACTIVE', 'SUSPENDED'] },
   suspensions: { label: $localize`:@@contracts-suspend:Suspend`, grant: 'suspend', states: ['ACTIVE'] },
   resume: { label: $localize`:@@contracts-resume:Resume`, grant: 'resume', states: ['SUSPENDED'] },

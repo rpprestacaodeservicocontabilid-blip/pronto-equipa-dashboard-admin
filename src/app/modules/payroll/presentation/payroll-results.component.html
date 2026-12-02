@@ -12,6 +12,12 @@
           <label class="field"><ng-container i18n="@@payroll-export-format">Export format</ng-container> <select class="control" [ngModel]="exportFormat()" (ngModelChange)="exportFormat.set($event)" [disabled]="exportBusy()">
             <option value="PDF">PDF</option><option value="XLSX" i18n="@@payroll-excel-xlsx">Excel (XLSX)</option>
           </select></label>
+          @if (exportFormat() === 'PDF') {
+            <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+              <input type="checkbox" class="accent-brand-500" [ngModel]="fitToOnePage()" (ngModelChange)="fitToOnePage.set($event)" [disabled]="exportBusy()" />
+              <ng-container i18n="@@payroll-worksheet-fit">Fit the worksheet to one page</ng-container>
+            </label>
+          }
           <button class="action" type="button" [disabled]="exportBusy()" (click)="requestExport()" i18n="@@payroll-request-export">Request export</button>
         </div>
       }
@@ -35,7 +41,11 @@
         <tbody class="divide-y divide-gray-200 dark:divide-gray-800">
           @for (row of visible(); track row.id) {
             <tr>
-              <td class="table-cell"><button type="button" class="cursor-pointer text-start font-medium text-brand-700 hover:underline dark:text-brand-300" [attr.aria-expanded]="resultId() === row.id" (click)="resultId.set(resultId() === row.id ? '' : row.id)">{{ row.employeeId }}</button></td>
+              <td class="table-cell"><button type="button" class="cursor-pointer text-start font-medium text-brand-700 hover:underline dark:text-brand-300" [attr.aria-expanded]="resultId() === row.id" (click)="resultId.set(resultId() === row.id ? '' : row.id)">{{ row.employeeId }}</button>
+                @if (canReadBalances()) {
+                  <button class="action ms-2" type="button" [attr.aria-expanded]="paymentResultId() === row.id" (click)="paymentResultId.set(paymentResultId() === row.id ? '' : row.id)" i18n="@@payroll-recorded-open">Recorded payments</button>
+                }
+              </td>
               <td class="table-cell whitespace-nowrap">{{ money(row.grossAmount, row.currency) }}</td>
               <td class="table-cell whitespace-nowrap">{{ money(row.deductionsAmount, row.currency) }}</td>
               <td class="table-cell whitespace-nowrap">{{ money(row.netAmount, row.currency) }}</td>
@@ -56,6 +66,9 @@
     }
   }
 </app-component-card>
+@if (canReadBalances() && paymentResultId(); as id) {
+  <app-recorded-payments [context]="context()" [targetId]="id" scope="result" />
+}
 @if (resultId()) {
   <div class="mt-4">
     <app-component-card title="Calculation details" i18n-title="@@payroll-calculation-details">

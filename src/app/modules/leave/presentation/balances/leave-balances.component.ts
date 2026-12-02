@@ -3,14 +3,14 @@ import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, Input, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, forkJoin, map, of, switchMap } from 'rxjs';
 import { ApiPage, CompanyWorkspace } from '../../../../core/api/company-workspace-api';
 import { leaveErrorMessage } from '../../application/leave-error';
 import { ComponentCardComponent } from '../../../../shared/components/common/component-card/component-card.component';
 import { LeaveDirectory } from '../../application/leave-directory';
 import { Entitlement, LeaveAccount, LeaveBalance, MOVEMENTS, Movement, MovementType } from '../../domain/leave.models';
-import { dateKey, validRange } from '../../domain/leave-rules';
+import { dateKey, validRange, formatCivilDate } from '../../domain/leave-rules';
 import { LeaveApi } from '../../infrastructure/leave-api.service';
 
 type Operation = 'accrue' | 'recalculate' | 'adjust';
@@ -22,6 +22,7 @@ type Operation = 'accrue' | 'recalculate' | 'adjust';
   templateUrl: './leave-balances.component.html',
 })
 export class LeaveBalancesComponent implements OnInit {
+  protected readonly civilDate = formatCivilDate;
   protected readonly copy = {
     recordAdjustment: $localize`:@@leave-record-adjustment:Record adjustment`,
     recalculateEntitlement: $localize`:@@leave-recalculate-entitlement:Recalculate entitlement`,
@@ -36,6 +37,7 @@ export class LeaveBalancesComponent implements OnInit {
   @Input() id = '';
   private readonly api = inject(LeaveApi);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly destroy = inject(DestroyRef);
   protected readonly directory = inject(LeaveDirectory);
   protected readonly rows = signal<ApiPage<LeaveAccount> | null>(null);
@@ -62,9 +64,27 @@ export class LeaveBalancesComponent implements OnInit {
   protected reason = '';
   protected legalVersion = '';
   protected reference = '';
+  protected year = Number(dateKey().slice(0, 4));
+  protected appliedYear = this.year;
 
-  ngOnInit() { if (this.id) this.detail(); else this.list(1); }
+  ngOnInit() {
+    const year = Number(this.route.snapshot.queryParamMap.get('year'));
+    if (Number.isInteger(year) && year >= 1900 && year <= 9998) this.year = this.appliedYear = year;
+    if (this.id) this.detail(); else this.list(1);
+  }
   protected has(permission: string) { return this.context.permissions.includes(permission); }
+
+  protected applyYear() {
+    if (!Number.isInteger(this.year) || this.year < 1900 || this.year > 9998) {
+      this.error.set($localize`:@@leave-invalid-balance-year:Enter a year between 1900 and 9998.`);
+      return;
+    }
+    if (this.loading() || this.saving()) return;
+    this.appliedYear = this.year;
+    this.operation.set(null);
+    this.notice.set('');
+    if (this.id) this.detail(); else this.list(1);
+  }
 
   protected list(page: number) {
     if (this.loading()) return;
@@ -73,7 +93,7 @@ export class LeaveBalancesComponent implements OnInit {
     const company = this.context.company.id;
     this.api.accounts(company, this.employee, page).pipe(
       switchMap(rows => rows.data.length ? forkJoin(rows.data.map(row =>
-        this.api.balance(company, row.id).pipe(catchError(() => of(null))),
+        this.api.balance(company, row.id, this.appliedYear).pipe(catchError(() => of(null))),
       )).pipe(map(balances => ({ rows, balances }))) : of({ rows, balances: [] })),
       takeUntilDestroyed(this.destroy),
     ).subscribe({
@@ -92,7 +112,7 @@ export class LeaveBalancesComponent implements OnInit {
     this.error.set('');
     const company = this.context.company.id;
     forkJoin({
-      account: this.api.account(company, this.id), balance: this.api.balance(company, this.id),
+      account: this.api.account(company, this.id), balance: this.api.balance(company, this.id, this.appliedYear),
       entitlements: this.api.entitlements(company, this.id),
     }).pipe(takeUntilDestroyed(this.destroy)).subscribe({
       next: result => {
@@ -122,12 +142,17 @@ export class LeaveBalancesComponent implements OnInit {
     this.saving.set(true);
     const company = this.context.company.id;
     this.api.createAccount(company, this.newEmployee).pipe(takeUntilDestroyed(this.destroy)).subscribe({
-      next: account => { this.saving.set(false); void this.router.navigate(['/leave', company, 'balances', account.id]); },
+      next: account => {
+        this.saving.set(false);
+        void this.router.navigate(['/leave', company, 'balances', account.id], { queryParams: { year: this.appliedYear } });
+      },
       error: error => { this.error.set(leaveErrorMessage(error)); this.saving.set(false); },
     });
   }
 
   protected open(operation: Operation) {
+    this.from = this.appliedYear + '-01-01';
+    this.to = this.appliedYear + '-12-31';
     this.days = null;
     this.reason = '';
     this.reference = '';
@@ -156,7 +181,7 @@ export class LeaveBalancesComponent implements OnInit {
       return;
     }
     const request = adjustment
-      ? this.api.adjust(company, this.id, days, this.reason.trim(), this.reference.trim() || null)
+      ? this.api.adjust(company, this.id, days, this.reason.trim(), this.reference.trim() || null, this.appliedYear)
       : this.api.entitlement(company, this.id, {
         accrualPeriodStart: this.from, accrualPeriodEnd: this.to, days, legalRuleVersionId: this.legalVersion.trim() || null,
       }, op === 'recalculate');

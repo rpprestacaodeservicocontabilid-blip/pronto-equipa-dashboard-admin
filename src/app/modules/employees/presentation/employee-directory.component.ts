@@ -57,6 +57,7 @@ export class EmployeeDirectoryComponent implements OnInit {
   protected admittedTo = '';
   protected departmentId: number | null = null;
   protected sort: EmployeeFilter['sort'] = 'name';
+  protected archive: NonNullable<EmployeeFilter['archive']> = 'active';
   private applied: EmployeeFilter = { page: 1, limit: 20 };
 
   ngOnInit() {
@@ -135,7 +136,7 @@ export class EmployeeDirectoryComponent implements OnInit {
     return {
       page, limit, search: this.search.trim(), status: this.status || undefined,
       admittedFrom: this.admittedFrom || undefined, admittedTo: this.admittedTo || undefined,
-      departmentId: this.departmentId ?? undefined, sort: this.sort,
+      departmentId: this.departmentId ?? undefined, sort: this.sort, archive: this.archive,
     };
   }
 

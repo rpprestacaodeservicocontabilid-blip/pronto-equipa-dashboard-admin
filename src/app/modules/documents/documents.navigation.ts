@@ -1,4 +1,4 @@
-const grant = (key: string) => 'documents:' + key;
+const grant = (key: string) => key === 'employees.identifications.read' ? key : 'documents:' + key;
 export const canDocument = (grants: readonly string[], ...keys: string[]) => keys.every(key => grants.includes(grant(key)));
 const library = ['read', 'read-sensitive'];
 export interface Section { path: string; title: string; group: string; permissions: readonly string[]; view: string; filters?: Record<string, string> }
@@ -6,8 +6,9 @@ export const sections: readonly Section[] = [
   { path: 'library', title: $localize`:@@documents-document-library:Document library`, group: $localize`:@@documents-library:Library`, permissions: library, view: 'library' },
   { path: 'employee-files', title: $localize`:@@documents-employee-categories:Employee categories`, group: $localize`:@@documents-library:Library`, permissions: library, view: 'library', filters: { scope: 'EMPLOYEE' } },
   { path: 'company-files', title: $localize`:@@documents-company-categories:Company categories`, group: $localize`:@@documents-library:Library`, permissions: library, view: 'library', filters: { scope: 'COMPANY' } },
-  { path: 'expiring', title: $localize`:@@documents-expiring-in-30-days:Expiring in 30 days`, group: $localize`:@@documents-validity:Validity`, permissions: library, view: 'library', filters: { expiring: 'true' } },
-  { path: 'expired', title: $localize`:@@documents-expired-documents:Expired documents`, group: $localize`:@@documents-validity:Validity`, permissions: library, view: 'library', filters: { status: 'EXPIRED' } },
+  { path: 'expiring', title: $localize`:@@documents-expiring-documents:Expiring documents`, group: $localize`:@@documents-validity:Validity`, permissions: library, view: 'library', filters: { validity: 'EXPIRING' } },
+  { path: 'expired', title: $localize`:@@documents-expired-documents:Expired documents`, group: $localize`:@@documents-validity:Validity`, permissions: library, view: 'library', filters: { validity: 'EXPIRED' } },
+  { path: 'identifications', title: $localize`:@@documents-identification-validity:Identification validity`, group: $localize`:@@documents-validity:Validity`, permissions: ['employees.identifications.read'], view: 'identifications' },
   { path: 'archived', title: $localize`:@@documents-archived-documents:Archived documents`, group: $localize`:@@documents-retention:Retention`, permissions: library, view: 'library', filters: { status: 'ARCHIVED' } },
   { path: 'pending-review', title: $localize`:@@documents-pending-validation:Pending validation`, group: $localize`:@@documents-review:Review`, permissions: library, view: 'library', filters: { status: 'PENDING_VALIDATION' } },
   { path: 'reviews', title: $localize`:@@documents-validation-decisions:Validation decisions`, group: $localize`:@@documents-review:Review`, permissions: library, view: 'reviews' },

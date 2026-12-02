@@ -1,0 +1,80 @@
+<app-component-card title="Recorded payroll payments" i18n-title="@@payroll-recorded-title">
+  <p class="mb-3 text-sm text-gray-600 dark:text-gray-400" i18n="@@payroll-recorded-guidance">Record payments already made. This operation does not send a bank transfer.</p>
+  <button type="button" class="action mb-3" [disabled]="busy()" (click)="refresh()" i18n="@@payroll-recorded-refresh">Refresh balances</button>
+  @if (error()) { <p class="feedback mb-3" role="alert">{{ error() }}</p> }
+  @if (notice()) { <p class="notice mb-3" role="status">{{ notice() }}</p> }
+  @let response = state();
+  @if (!response) { <p role="status" i18n="@@payroll-recorded-loading">Loading payment balances…</p> }
+  @else if ('error' in response) { <p role="alert" class="feedback">{{ response.error }}</p> }
+  @else {
+    @let data = response.data;
+    <div class="overflow-x-auto">
+      <table class="w-full text-start text-sm text-gray-700 dark:text-gray-300">
+        <thead class="table-heading"><tr>
+          <th scope="col" i18n="@@payroll-employee">Employee</th><th scope="col" i18n="@@payroll-net">Net</th>
+          <th scope="col" i18n="@@payroll-recorded-paid">Paid</th><th scope="col" i18n="@@payroll-recorded-balance">Balance</th>
+        </tr></thead>
+        <tbody class="divide-y divide-gray-200 dark:divide-gray-800">
+          @for (row of data.balances; track row.resultId) {
+            <tr>
+              <td class="table-cell">{{ row.employeeId }} @if (scope() === 'period') { <small class="block" [attr.title]="row.runId">{{ row.runId.slice(0, 8) }}</small> }</td>
+              <td class="table-cell">{{ money(row.net, 'AOA') }}</td><td class="table-cell">{{ money(row.paid, 'AOA') }}</td>
+              <td class="table-cell">{{ money(row.balance, 'AOA') }}
+                @if (row.excess) { <span class="block text-error-600 dark:text-error-400" i18n="@@payroll-recorded-excess">Overpaid</span> }
+                @if (row.pendingBank) { <span class="block text-warning-700 dark:text-warning-300" i18n="@@payroll-recorded-pending-bank">Bank confirmation pending</span> }
+              </td>
+            </tr>
+          } @empty { <tr><td class="table-cell" colspan="4" i18n="@@payroll-recorded-empty">No payment balances available.</td></tr> }
+        </tbody>
+      </table>
+    </div>
+    @if (canPay(data.balances)) {
+      <form class="mt-4 flex flex-wrap items-end gap-3" (ngSubmit)="submit(data.balances)">
+        @if (scope() === 'result') {
+          <label class="field"><ng-container i18n="@@payroll-recorded-amount">Payment amount (Kz)</ng-container>
+            <input class="control" required name="amount" inputmode="decimal" maxlength="28" [(ngModel)]="form().amount" [disabled]="busy()" />
+          </label>
+        }
+        <label class="field"><ng-container i18n="@@payroll-recorded-date">Actual payment date</ng-container>
+          <input class="control" required type="date" name="paymentDate" [max]="today" [(ngModel)]="form().paymentDate" [disabled]="busy()" />
+        </label>
+        <label class="field"><ng-container i18n="@@payroll-recorded-method">Payment method</ng-container>
+          <select class="control" name="method" [required]="scope() === 'result'" [(ngModel)]="form().method" [disabled]="busy()">
+            <option value="">{{ scope() === 'period' ? methods.UNSPECIFIED : '—' }}</option>
+            <option value="BANK_TRANSFER">{{ methods.BANK_TRANSFER }}</option><option value="CASH">{{ methods.CASH }}</option><option value="CHEQUE">{{ methods.CHEQUE }}</option>
+          </select>
+        </label>
+        <label class="field"><ng-container i18n="@@payroll-recorded-reference">Payment reference</ng-container>
+          <input class="control" required name="reference" minlength="3" maxlength="200" [(ngModel)]="form().reference" [disabled]="busy()" />
+        </label>
+        <button class="action action-primary" [disabled]="busy() || !form().paymentDate || form().reference.trim().length < 3" type="submit">
+          @if (scope() === 'period') { <ng-container i18n="@@payroll-recorded-confirm-period">Confirm period paid</ng-container> }
+          @else { <ng-container i18n="@@payroll-recorded-submit">Record payment</ng-container> }
+        </button>
+      </form>
+    }
+    @if (data.movements.length) {
+      <ul class="mt-4 space-y-2 text-sm text-gray-700 dark:text-gray-300">
+        @for (row of data.movements; track row.id) {
+          <li class="flex flex-wrap items-center gap-3 rounded-lg border border-gray-200 px-3 py-2 dark:border-gray-800">
+            <span class="font-medium">{{ money(row.amount, 'AOA') }}</span>
+            <span>{{ date(row.paymentDate) }} · {{ methods[row.method] }} · {{ row.reference }}</span>
+            @if (row.reason) { <span>{{ row.reason }}</span> }
+            @if (canReverse(row, data)) {
+              <button class="action" type="button" [disabled]="busy()" [attr.aria-expanded]="reversal().id === row.id" (click)="reversal.set({id: row.id, reason: ''})" i18n="@@payroll-recorded-reverse">Reverse payment</button>
+              @if (reversal().id === row.id) {
+                <form class="flex flex-wrap items-end gap-2" (ngSubmit)="reverse(data)">
+                  <label class="field"><ng-container i18n="@@payroll-action-reason">Reason</ng-container>
+                    <input class="control" required name="reason" minlength="3" maxlength="1000" [(ngModel)]="reversal().reason" [disabled]="busy()" />
+                  </label>
+                  <button class="action action-primary" [disabled]="busy() || reversal().reason.trim().length < 3" type="submit" i18n="@@payroll-recorded-confirm-reversal">Confirm reversal</button>
+                  <button class="action" type="button" [disabled]="busy()" (click)="reversal.set({id: '', reason: ''})" i18n="@@payroll-back">Back</button>
+                </form>
+              }
+            }
+          </li>
+        }
+      </ul>
+    }
+  }
+</app-component-card>

@@ -48,6 +48,7 @@ export class AttendanceEditorComponent {
   protected readonly titles = TITLES;
   protected readonly copy = {
     workDateOptional: $localize`:@@attendance-work-date-optional:Work date (optional)`,
+    employeeId: $localize`:@@attendance-employee-id:Employee ID`,
     workDate: $localize`:@@attendance-work-date:Work date`,
     punchType: $localize`:@@attendance-punch-type:Punch type`,
     proposedPunchType: $localize`:@@attendance-proposed-punch-type:Proposed punch type`,

@@ -8,6 +8,7 @@ import {
   Query, Report, Revision, SalaryCollection, Simulation, Snapshot, StructureDetail, TableDetail,
 } from '../domain/salary.models';
 import { EmployeeSummary, EmploymentContract } from '../../contracts/domain/contracts.models';
+import { RecurringAllowance, RecurringAllowanceInput } from '../domain/recurring-allowance.models';
 
 interface Reply<T> { data: T }
 export interface SalaryEmployee extends EmployeeSummary { jobCategory: string | null }
@@ -41,6 +42,18 @@ export class SalaryApi {
   }
   current(company: number, employee: string, effectiveDate: string) {
     return this.read<EffectiveSalary>(company, 'employees/' + encodeURIComponent(employee) + '/current', { effectiveDate });
+  }
+  allowances(company: number, employee: string) {
+    return this.read<RecurringAllowance[]>(company, 'employees/' + encodeURIComponent(employee) + '/allowances');
+  }
+  addAllowances(company: number, employee: string, items: RecurringAllowanceInput[]) {
+    return this.post<RecurringAllowance[]>(company, 'employees/' + encodeURIComponent(employee) + '/allowances', { items });
+  }
+  updateAllowance(company: number, employee: string, row: RecurringAllowance, amount: string, active: boolean) {
+    return this.http.put<Reply<RecurringAllowance>>(
+      this.url + 'employees/' + encodeURIComponent(employee) + '/allowances/' + encodeURIComponent(row.id),
+      { amount, active, expectedVersion: row.version }, companyScope(company),
+    ).pipe(map(result => result.data));
   }
   snapshot(company: number, employee: string, effectiveDate: string) {
     return this.read<Snapshot>(company, 'employees/' + encodeURIComponent(employee) + '/snapshot', { effectiveDate });

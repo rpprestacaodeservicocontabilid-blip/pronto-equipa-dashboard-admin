@@ -1,6 +1,6 @@
 @let state = width();
 <aside
-  class="fixed start-0 top-0 z-50 flex h-dvh flex-col border-e border-gray-200 bg-white px-5 text-gray-900 transition-[width,translate] duration-300 ease-in-out dark:border-gray-800 dark:bg-gray-900 dark:text-gray-100 xl:translate-x-0"
+  class="ux-sidebar fixed start-0 top-0 z-50 flex h-dvh flex-col border-e border-gray-200 bg-gray-25 px-5 text-gray-900 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-100 xl:translate-x-0"
   [ngClass]="{
     'w-[290px]': state.wide,
     'w-[90px]': !state.wide,
@@ -10,9 +10,15 @@
   (mouseenter)="hover()"
   (mouseleave)="sidebar.setHovered(false)"
 >
-  <div class="flex shrink-0 py-8" [class.justify-center]="!state.wide">
-    <a [routerLink]="auth.homeUrl" (click)="closeMobile()" class="text-xl font-semibold tracking-tight text-brand-600 dark:text-brand-400" aria-label="PRONTOEQUIPAS">
-      {{ state.wide ? 'PRONTOEQUIPAS' : 'PE' }}
+  <div class="flex h-24 shrink-0 items-center" [class.justify-center]="!state.wide">
+    <a [routerLink]="auth.homeUrl" (click)="closeMobile()" class="flex rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-500" aria-label="PRONTOEQUIPAS">
+      @if (state.wide) {
+        <img src="/brand/signature.svg" class="h-auto w-52 dark:hidden" width="1580" height="270" alt="" />
+        <img src="/brand/signature-dark.svg" class="hidden h-auto w-52 dark:block" width="1580" height="270" alt="" />
+      } @else {
+        <img src="/brand/icon.svg" class="size-10 dark:hidden" width="384" height="384" alt="" />
+        <img src="/brand/icon-dark.svg" class="hidden size-10 dark:block" width="384" height="384" alt="" />
+      }
     </a>
   </div>
 
@@ -31,15 +37,14 @@
           @let selected = current() === nav.id;
           <li cdkDrag cdkDragLockAxis="y" [cdkDragStartDelay]="dragDelay" [cdkDragData]="nav" [cdkDragDisabled]="!state.wide">
             <div class="flex min-w-0 items-center gap-1">
-              <button type="button" class="menu-item group min-w-0 cursor-pointer"
-                [class.justify-center]="!state.wide" [class.menu-item-active]="selected || open" [class.menu-item-inactive]="!selected && !open"
+              <button type="button" class="menu-item sidebar-control min-w-0 cursor-pointer font-semibold"
+                [class.justify-center]="!state.wide" [class.sidebar-module-active]="selected" [class.sidebar-module-open]="open"
                 [attr.aria-label]="nav.title" [attr.aria-expanded]="open" [attr.aria-controls]="'sidebar-module-' + nav.id"
                 (click)="toggle(nav.id)">
-                <span class="menu-item-icon-size shrink-0" [class.menu-item-icon-active]="selected || open"
-                  [class.menu-item-icon-inactive]="!selected && !open" [innerHTML]="nav.icon | safeHtml"></span>
+                <span class="menu-item-icon-size shrink-0" [innerHTML]="nav.icon | safeHtml"></span>
                 @if (state.wide) {
                   <span class="min-w-0 flex-1 text-start">{{ nav.title }}</span>
-                  <svg class="size-4 shrink-0 transition-transform" [class.rotate-180]="open" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <svg class="ux-chevron size-4 shrink-0" [class.rotate-180]="open" viewBox="0 0 20 20" fill="none" aria-hidden="true">
                     <path d="m5 7 5 5 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
                   </svg>
                 }
@@ -52,39 +57,59 @@
                 </button>
               }
             </div>
-            <div [id]="'sidebar-module-' + nav.id" [hidden]="!open" class="ms-3 border-s border-gray-100 ps-2 dark:border-gray-800">
+            <div [id]="'sidebar-module-' + nav.id" [hidden]="!open" class="ux-submenu sidebar-branch ms-3 my-1 border-s ps-2">
               @if (open) {
-                @for (group of groups(); track group.key) {
-                  @if (group.title) {
-                    <p class="pb-1 ps-2 pt-3 text-xs font-semibold text-gray-500 dark:text-gray-400">{{ group.title }}</p>
-                  }
-                  <ul class="space-y-0.5 py-1" cdkDropList [cdkDropListData]="group.links" [cdkDropListDisabled]="group.links.length < 2"
-                    (cdkDropListDropped)="dropLinks($event, nav, group)">
-                    @for (link of group.links; track linkId(link); let position = $index) {
-                      @let chosen = active(nav, link);
-                      <li cdkDrag cdkDragLockAxis="y" [cdkDragStartDelay]="dragDelay" [cdkDragData]="link"
-                        [cdkDragDisabled]="group.links.length < 2" class="flex min-w-0 items-center gap-1">
-                        <a class="menu-dropdown-item min-w-0 flex-1 py-2 text-start"
-                          [class.menu-dropdown-item-active]="chosen" [class.menu-dropdown-item-inactive]="!chosen"
-                          [attr.aria-current]="chosen ? 'page' : null" [routerLink]="destination(nav, link)"
-                          [queryParams]="query(nav, link)" [fragment]="link.fragment" (click)="closeMobile()">{{ link.title }}</a>
-                        @if (group.links.length > 1) {
-                          <button cdkDragHandle type="button" class="sidebar-grip" [attr.aria-label]="'Reorder ' + link.title"
-                            aria-describedby="sidebar-reorder-help" [title]="'Reorder ' + link.title"
-                            (keydown.arrowup)="keyLink($event, nav, group, position, -1)"
-                            (keydown.arrowdown)="keyLink($event, nav, group, position, 1)">
-                            <ng-container [ngTemplateOutlet]="grip" />
-                          </button>
-                        }
-                      </li>
+                @for (group of groups(); track group.key; let groupIndex = $index) {
+                  @let groupId = 'sidebar-group-' + nav.id + '-' + groupIndex;
+                  @let expanded = groupOpen(group);
+                  <div class="py-0.5">
+                    @if (group.title) {
+                      <button type="button" class="sidebar-control sidebar-group flex min-h-9 w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-start text-sm font-semibold"
+                        [class.sidebar-group-active]="group.active" [class.sidebar-group-open]="expanded"
+                        [id]="groupId + '-button'" [attr.aria-expanded]="expanded" [attr.aria-controls]="groupId"
+                        (click)="toggleGroup(group)">
+                        <svg class="size-4 shrink-0" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                          <path d="M3 6a1 1 0 0 1 1-1h4l2 2h6a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+                        </svg>
+                        <span class="min-w-0 flex-1">{{ group.title }}</span>
+                        <svg class="ux-chevron size-3.5 shrink-0" [class.rotate-180]="expanded" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                          <path d="m5 7 5 5 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                      </button>
                     }
-                  </ul>
+                    <div [id]="groupId" [hidden]="!expanded" [class.sidebar-branch]="group.title"
+                      [class.ms-3]="group.title" [class.border-s]="group.title" [class.ps-2]="group.title">
+                      @if (expanded) {
+                        <ul class="space-y-0.5 py-1" [attr.aria-labelledby]="group.title ? groupId + '-button' : null"
+                          cdkDropList [cdkDropListData]="group.links" [cdkDropListDisabled]="group.links.length < 2"
+                          (cdkDropListDropped)="dropLinks($event, nav, group)">
+                          @for (link of group.links; track linkId(link); let position = $index) {
+                            @let chosen = active(nav, link);
+                            <li cdkDrag cdkDragLockAxis="y" [cdkDragStartDelay]="dragDelay" [cdkDragData]="link"
+                              [cdkDragDisabled]="group.links.length < 2" class="flex min-w-0 items-center gap-1">
+                              <a class="menu-dropdown-item sidebar-control sidebar-link min-w-0 flex-1 py-2 text-start"
+                                [attr.aria-current]="chosen ? 'page' : null" [routerLink]="destination(nav, link)"
+                                [queryParams]="query(nav, link)" [fragment]="link.fragment" (click)="closeMobile()">{{ link.title }}</a>
+                              @if (group.links.length > 1) {
+                                <button cdkDragHandle type="button" class="sidebar-grip" [attr.aria-label]="'Reorder ' + link.title"
+                                  aria-describedby="sidebar-reorder-help" [title]="'Reorder ' + link.title"
+                                  (keydown.arrowup)="keyLink($event, nav, group, position, -1)"
+                                  (keydown.arrowdown)="keyLink($event, nav, group, position, 1)">
+                                  <ng-container [ngTemplateOutlet]="grip" />
+                                </button>
+                              }
+                            </li>
+                          }
+                        </ul>
+                      }
+                    </div>
+                  </div>
                 }
                 @if (nav.tenant && company()) {
                   @if (!groups().length) {
                     <p class="px-3 py-2 text-xs text-gray-500 dark:text-gray-400">No sections are available for this company.</p>
                   }
-                  <a class="menu-dropdown-item menu-dropdown-item-inactive my-1" [routerLink]="['/' + nav.id]"
+                  <a class="menu-dropdown-item sidebar-control my-1" [routerLink]="['/' + nav.id]"
                     (click)="closeMobile()">Switch company</a>
                 }
               }

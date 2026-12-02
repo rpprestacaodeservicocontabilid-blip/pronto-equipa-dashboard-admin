@@ -1,11 +1,6 @@
 import { ACTIONS, EmployeeReference, LeaveAction, LeaveRequest, LeaveStatus, Segment } from './leave.models';
 
-export function dateKey(date = new Date()) {
-  const parts = new Intl.DateTimeFormat('en', {
-    timeZone: 'Africa/Luanda', year: 'numeric', month: '2-digit', day: '2-digit',
-  }).formatToParts(date);
-  return ['year', 'month', 'day'].map(key => parts.find(part => part.type === key)?.value).join('-');
-}
+export { formatCivilDate, luandaDateKey as dateKey } from '../../../shared/utils/business-date';
 
 export function dateAt(value: string) { return new Date(value + 'T00:00:00Z'); }
 export function isoDate(date: Date) { return date.toISOString().slice(0, 10); }

@@ -35,7 +35,30 @@
           <button class="action" type="button" [disabled]="busy()" (click)="confirming.set(true)" i18n="@@payroll-close-period">Close period</button>
         }
         <a class="action" [routerLink]="['/payroll', context().company.id, 'monthly']" [queryParams]="{ period: period.id }" i18n="@@payroll-view-monthly-runs">View monthly runs</a>
+        @if (canReadBalances()) {
+          <button class="action" type="button" [attr.aria-expanded]="showBalances()" (click)="showBalances.set(!showBalances())" i18n="@@payroll-recorded-open">Recorded payments</button>
+        }
+        @if (canPrepare(period)) {
+          <button class="action action-primary" type="button" [disabled]="busy()" (click)="prepare(period)" i18n="@@payroll-prepare-month">Prepare monthly payroll</button>
+          @if (context().permissions.includes('employees.read') && !individual()) {
+            <button class="action" type="button" [disabled]="busy()" (click)="openIndividual()" i18n="@@payroll-prepare-individual">Prepare one employee</button>
+          }
+        }
       </div>
+      @if (individual() && canPrepare(period)) {
+        <form class="mt-4 flex flex-wrap items-end gap-3" (ngSubmit)="employeeId && prepare(period, employeeId)">
+          <label class="field"><ng-container i18n="@@payroll-preparation-employee">Employee to prepare</ng-container>
+            <select class="control" name="worker" [(ngModel)]="employeeId" [disabled]="loadingWorkers() || busy()" required>
+              <option value="">—</option>
+              @for (worker of workers(); track worker.id) {
+                <option [value]="worker.id">{{ worker.firstName }} {{ worker.lastName }} · {{ worker.employeeNumber }}</option>
+              }
+            </select>
+          </label>
+          <button class="action action-primary" [disabled]="busy() || !employeeId" i18n="@@payroll-prepare-individual">Prepare one employee</button>
+          <button class="action" type="button" [disabled]="busy()" (click)="individual.set(false)" i18n="@@payroll-back">Back</button>
+        </form>
+      }
       @if (confirming()) {
         <div class="mt-4 space-y-3 rounded-xl border border-warning-200 p-4 dark:border-warning-500/30">
           <p class="text-sm text-gray-700 dark:text-gray-300" i18n="@@payroll-close-period-guidance">Close the period after all its payroll runs have been closed or cancelled.</p>
@@ -49,6 +72,9 @@
         <div class="mt-5 border-t border-gray-200 pt-5 dark:border-gray-800"><ng-container [ngTemplateOutlet]="periodForm" /></div>
       }
     </app-component-card>
+    @if (canReadBalances() && showBalances()) {
+      <app-recorded-payments [context]="context()" [targetId]="period.id" scope="period" />
+    }
   } @else if (response && 'data' in response && response.data.page; as result) {
     <div class="flex justify-end">
       @if (allowed('create')) { <a class="action action-primary" [routerLink]="[...root(), 'new']" i18n="@@payroll-new-period">New payroll period</a> }

@@ -1,4 +1,7 @@
 {
+  "payroll-engine-invalid-scenario": "Choose a month from 2000 to 2099. Amounts must be non-negative, with up to 12 whole digits and two decimal places.",
+  "payroll-engine-kz-input-hint": "Amounts accept a decimal comma or point. Use spaces to group thousands, for example 1 234,50 Kz.",
+  "payroll-engine-not-calculated": "Not yet calculated.",
   "payroll-engine-a-deduction-category-is-not-enabled-by-the-applicable-rule-set": "A deduction category is not enabled by the applicable rule set.",
   "payroll-engine-absence-adjustment-applied-to-base-remuneration-authorised-occurrence": "Absence adjustment applied to base remuneration (authorised occurrence).",
   "payroll-engine-absence-adjustment-applied-to-base-remuneration-unjustified-occurrence": "Absence adjustment applied to base remuneration (unjustified occurrence).",
@@ -31,7 +34,6 @@
   "payroll-engine-employee-and-employer-contributions-from-the-versioned-contribution-base": "Employee and employer contributions from the versioned contribution base.",
   "payroll-engine-employer-cost": "Employer cost",
   "payroll-engine-engine-version": "Engine version",
-  "payroll-engine-enter-a-month-between-2000-and-2099-and-non-negative-decimal-amounts-with-up-to-six-decimal-places": "Enter a month between 2000 and 2099 and non-negative decimal amounts with up to six decimal places.",
   "payroll-engine-error-absence-exceeds-earnings": "The absence adjustment exceeds the salary earned for the period.",
   "payroll-engine-error-calculation-input-hash-mismatch": "The calculation input failed its integrity check.",
   "payroll-engine-error-daily-overtime-limit-exceeded": "Overtime exceeds the daily limit configured in the rules.",
@@ -155,5 +157,17 @@
   "payroll-engine-type": "Type",
   "payroll-engine-use-synthetic-pay-amounts-to-exercise-the-payroll-engine-this-calculation-uses-a-fictional-rule-set-and-creates-no-payroll-records": "Use synthetic pay amounts to exercise the payroll engine. This calculation uses a fictional rule set and creates no payroll records.",
   "payroll-engine-warning": "Warning",
-  "payroll-engine-your-company-role-does-not-allow-access-to-this-payroll-engine-section": "Your company role does not allow access to this payroll engine section."
+  "payroll-engine-your-company-role-does-not-allow-access-to-this-payroll-engine-section": "Your company role does not allow access to this payroll engine section.",
+  "payroll-engine-invalid-monthly-scenario": "Choose a month in 2026 and check the rubrics. Amounts must be non-negative, with up to 12 whole digits and two decimal places.",
+  "payroll-engine-contribution-regime": "Contribution regime",
+  "payroll-engine-general-regime": "General",
+  "payroll-engine-retired-regime": "Retired worker",
+  "payroll-engine-monthly-simulation-description": "Simulate the 2026 monthly rules. The simulation creates no payroll records, payslips or payments.",
+  "payroll-engine-daytime-overtime": "Daytime overtime estimate",
+  "payroll-engine-daytime-overtime-scope": "Estimate for normal daytime overtime. Night work, holidays, rest days and authorization require separate review.",
+  "payroll-engine-overtime-weekly-hours": "Weekly hours",
+  "payroll-engine-overtime-monthly-minutes": "Total overtime minutes in the month",
+  "payroll-engine-estimate-overtime": "Estimate overtime",
+  "payroll-engine-overtime-estimate-result": "Hourly reference {$INTERPOLATION} · {$INTERPOLATION_1} payable minutes · Estimated amount {$INTERPOLATION_2}",
+  "payroll-engine-overtime-invalid": "Enter a valid base salary, up to 54 weekly hours and whole overtime minutes."
 }

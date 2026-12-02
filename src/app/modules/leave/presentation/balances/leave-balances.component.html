@@ -1,6 +1,13 @@
 <div class="space-y-5">
   @if (error()) { <p role="alert" class="feedback">{{ error() }}</p> }
   @if (notice()) { <p role="status" class="notice">{{ notice() }}</p> }
+  <form class="flex flex-wrap items-end gap-2" (ngSubmit)="applyYear()">
+    <label class="field"><ng-container i18n="@@leave-balance-year">Balance year</ng-container>
+      <input class="control" type="number" min="1900" max="9998" step="1" name="year" [(ngModel)]="year" [disabled]="loading() || saving()" required />
+    </label>
+    <button class="action" [disabled]="loading() || saving()" i18n="@@leave-view-year">View year</button>
+  </form>
+  <p class="text-sm text-gray-600 dark:text-gray-400" i18n="@@leave-balance-year-explanation">Days are counted in the year the request starts. A negative balance does not automatically prevent approval.</p>
   @if (!id) {
     <app-component-card i18n-title="@@leave-leave-balances-and-entitlements" title="Leave balances and entitlements">
       <div class="space-y-4">
@@ -34,7 +41,7 @@
                 @for (row of page.data; track row.id) {
                   @let item = balances().get(row.id);
                   <tr>
-                    <td class="table-cell"><a class="font-semibold text-brand-700 dark:text-brand-300" [routerLink]="['/leave', context.company.id, 'balances', row.id]">{{ directory.name(row.employeeId) }}</a><span class="block text-xs">{{ accountStatuses[row.status] }}</span></td>
+                    <td class="table-cell"><a class="font-semibold text-brand-700 dark:text-brand-300" [routerLink]="['/leave', context.company.id, 'balances', row.id]" [queryParams]="{ year: appliedYear }">{{ directory.name(row.employeeId) }}</a><span class="block text-xs">{{ accountStatuses[row.status] }}</span></td>
                     <td class="table-cell">{{ item?.entitled ?? '—' }}</td><td class="table-cell">{{ item?.used ?? '—' }}</td>
                     <td class="table-cell">{{ item?.reserved ?? '—' }}</td><td class="table-cell">{{ item?.adjusted ?? '—' }}</td><td class="table-cell font-semibold">{{ item?.available ?? '—' }}</td>
                   </tr>
@@ -53,16 +60,17 @@
       </div>
     </app-component-card>
   } @else {
-    <a class="action" [routerLink]="['/leave', context.company.id, 'balances']"><ng-container i18n="@@leave-back-to-balances">Back to balances</ng-container></a>
+    <a class="action" [routerLink]="['/leave', context.company.id, 'balances']" [queryParams]="{ year: appliedYear }"><ng-container i18n="@@leave-back-to-balances">Back to balances</ng-container></a>
     @if (loading()) { <p role="status" class="text-sm text-gray-600 dark:text-gray-400"><ng-container i18n="@@leave-loading-leave-account">Loading leave account…</ng-container></p> }
     @else if (account(); as row) {
       <app-component-card [title]="directory.name(row.employeeId)" [desc]="copy.leaveAccount + ' · ' + accountStatuses[row.status]">
         @if (balance(); as item) {
-          <dl class="grid grid-cols-2 gap-3 text-sm text-gray-700 dark:text-gray-300 md:grid-cols-5">
+          <dl class="grid grid-cols-2 gap-3 text-sm text-gray-700 dark:text-gray-300 md:grid-cols-3 xl:grid-cols-6">
             <div><dt><ng-container i18n="@@leave-entitled">Entitled</ng-container></dt><dd class="text-lg font-semibold">{{ item.entitled }}</dd></div>
             <div><dt><ng-container i18n="@@leave-used">Used</ng-container></dt><dd class="text-lg font-semibold">{{ item.used }}</dd></div>
             <div><dt><ng-container i18n="@@leave-reserved">Reserved</ng-container></dt><dd class="text-lg font-semibold">{{ item.reserved }}</dd></div>
             <div><dt><ng-container i18n="@@leave-adjustments">Adjustments</ng-container></dt><dd class="text-lg font-semibold">{{ item.adjusted }}</dd></div>
+            <div><dt i18n="@@leave-approved-days-total">Approved days</dt><dd class="text-lg font-semibold">{{ item.approvedDays ?? item.reserved + item.used }}</dd></div>
             <div><dt><ng-container i18n="@@leave-available">Available</ng-container></dt><dd class="text-lg font-semibold">{{ item.available }}</dd></div>
           </dl>
         }
@@ -99,7 +107,7 @@
         <ul class="divide-y divide-gray-200 dark:divide-gray-800">
           @for (entry of entitlements(); track entry.id) {
             <li class="flex flex-wrap justify-between gap-2 py-2 text-sm text-gray-700 dark:text-gray-300">
-              <span>{{ entry.accrualPeriodStart | date:'mediumDate':'UTC' }} – {{ entry.accrualPeriodEnd | date:'mediumDate':'UTC' }}
+              <span>{{ civilDate(entry.accrualPeriodStart) }} – {{ civilDate(entry.accrualPeriodEnd) }}
                 @if (entry.legalRuleVersionId) { <ng-container i18n="@@leave-rule-value">· Rule {{ entry.legalRuleVersionId }}</ng-container> }</span><strong><ng-container i18n="@@leave-value-days">{{ entry.days }} days</ng-container></strong>
             </li>
           } @empty { <li class="text-sm text-gray-600 dark:text-gray-400"><ng-container i18n="@@leave-no-entitlements-recorded">No entitlements recorded.</ng-container></li> }

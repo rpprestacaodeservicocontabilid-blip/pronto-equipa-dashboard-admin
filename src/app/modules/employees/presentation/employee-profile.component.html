@@ -7,17 +7,32 @@
   @if (notice()) { <p role="status" class="notice mb-3">{{ notice() }}</p> }
   @if (employee(); as row) {
     <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
-      <p class="text-sm text-gray-600 dark:text-gray-400">{{ row.employeeNumber }} · {{ labels[row.status] }}</p>
+      <p class="text-sm text-gray-600 dark:text-gray-400">{{ row.employeeNumber }} · {{ labels[row.status] }}
+        @if (row.archivedAt) { · <ng-container i18n="@@employees-archived">Archived</ng-container> }
+      </p>
       <a [routerLink]="['/employees', company, 'all']" class="text-sm text-brand-600 hover:underline dark:text-brand-400"><ng-container i18n="@@employees-back-to-directory">Back to directory</ng-container></a>
     </div>
     @switch (view) {
       @case ('profile') {
         <dl class="mb-5 grid gap-4 text-sm text-gray-700 dark:text-gray-300 sm:grid-cols-2 xl:grid-cols-4">
-          <div><dt class="font-medium"><ng-container i18n="@@employees-admitted">Admitted</ng-container></dt><dd>{{ row.admissionDate | date:'mediumDate':'UTC' }}</dd></div>
+          <div><dt class="font-medium"><ng-container i18n="@@employees-admitted">Admitted</ng-container></dt><dd>{{ row.admissionDate | date:'dd/MM/yyyy':'UTC' }}</dd></div>
           <div><dt class="font-medium"><ng-container i18n="@@employees-job-title">Job title</ng-container></dt><dd>{{ row.jobTitle || '—' }}</dd></div>
           <div><dt class="font-medium"><ng-container i18n="@@employees-job-category">Job category</ng-container></dt><dd>{{ row.jobCategory || '—' }}</dd></div>
           <div><dt class="font-medium"><ng-container i18n="@@employees-department-id">Department ID</ng-container></dt><dd>{{ row.departmentId ?? '—' }}</dd></div>
+          @if (row.terminationDate) {
+            <div><dt class="font-medium" i18n="@@employees-departure-date">Departure date</dt><dd>{{ row.terminationDate | date:'dd/MM/yyyy':'UTC' }}</dd></div>
+          }
         </dl>
+        @if (allowed(grants.status)) {
+          <button class="action mb-5" type="button" [disabled]="busy() || loading()" (click)="archive(row)">
+            @if (row.archivedAt) { <ng-container i18n="@@employees-restore-employee">Restore employee</ng-container> }
+            @else { <ng-container i18n="@@employees-archive-employee">Archive employee</ng-container> }
+          </button>
+        }
+        @if (allowed('contracts.read')) {
+          <a class="action mb-5" [routerLink]="['/contracts', company, 'all']" [queryParams]="{ employeeId: row.id }"
+            i18n="@@employees-view-contracts">View employment contracts</a>
+        }
         @if (allowed(grants.update)) {
           <form #form="ngForm" (ngSubmit)="form.valid && saveNames()" class="grid gap-4 sm:grid-cols-2">
             <label class="field"><ng-container i18n="@@employees-first-name">First name</ng-container> <input class="control" name="firstName" [(ngModel)]="firstName" maxlength="100" required /></label>
@@ -25,6 +40,27 @@
             <div class="sm:col-span-2"><button class="action action-primary" [disabled]="loading() || busy() || form.invalid || (!firstName.trim() || !lastName.trim()) || (firstName.trim() === row.firstName && lastName.trim() === row.lastName)"><ng-container i18n="@@employees-save-name">Save name</ng-container></button></div>
           </form>
         }
+        <section class="mt-6 border-t border-gray-200 pt-5 dark:border-gray-800">
+          <h3 class="mb-3 font-semibold" i18n="@@employees-pending-items">Pending items</h3>
+          <form (ngSubmit)="loadPending()" class="mb-3 flex flex-wrap items-end gap-3">
+            <label class="field"><ng-container i18n="@@employees-reference-month">Reference month</ng-container>
+              <input class="control" type="month" name="period" [(ngModel)]="period" required />
+            </label>
+            <button class="action" i18n="@@employees-check-pending">Check pending items</button>
+          </form>
+          @if (pendingError()) { <p role="alert" class="feedback">{{ pendingError() }}</p> }
+          @else if (pending(); as items) {
+            <ul class="divide-y divide-gray-200 text-sm dark:divide-gray-800">
+              @for (item of items; track item.field) {
+                <li class="flex flex-wrap items-center gap-3 py-2">
+                  <span class="font-medium">{{ pendingFields[item.field] }}</span>
+                  <span class="text-gray-600 dark:text-gray-400">{{ pendingUses[item.affects] }}</span>
+                  @if (item.blocking) { <span class="text-warning-700 dark:text-warning-400" i18n="@@employees-blocking-pending">Blocking</span> }
+                </li>
+              } @empty { <li class="py-2" i18n="@@employees-no-pending-items">No pending items for this month.</li> }
+            </ul>
+          } @else { <p role="status" class="text-sm" i18n="@@employees-loading-pending">Loading pending items…</p> }
+        </section>
       }
       @case ('personal') {
         <form #form="ngForm" (ngSubmit)="form.valid && savePersonal()" class="grid gap-4 sm:grid-cols-2">
@@ -32,17 +68,44 @@
           <label class="field"><ng-container i18n="@@employees-nationality">Nationality</ng-container> <input class="control" name="nationality" maxlength="80" [(ngModel)]="personal.nationality" [readonly]="!allowed(grants.personalManage)" /></label>
           <label class="field">Email <input class="control" type="email" name="email" email maxlength="255" [(ngModel)]="personal.email" [readonly]="!allowed(grants.personalManage)" /></label>
           <label class="field"><ng-container i18n="@@employees-telephone">Telephone</ng-container> <input class="control" type="tel" name="phone" maxlength="40" [(ngModel)]="personal.phone" [readonly]="!allowed(grants.personalManage)" /></label>
+          <label class="field"><ng-container i18n="@@employees-normal-absence-minutes">Average absence day (minutes)</ng-container>
+            <input class="control" type="number" min="1" max="1440" step="1" name="absenceMinutes" [(ngModel)]="personal.normalAbsenceDayMinutes" [readonly]="!allowed(grants.personalManage)" />
+          </label>
           @if (allowed(grants.personalManage)) {
             <div class="sm:col-span-2"><button class="action action-primary" [disabled]="loading() || busy() || form.invalid"><ng-container i18n="@@employees-save-personal-data">Save personal data</ng-container></button></div>
           }
         </form>
       }
       @case ('professional') {
+        @let canTransfer = allowed(grants.transfer) && !row.archivedAt && row.status !== 'TERMINATED';
+        @if (structureError()) { <p role="status" class="mb-3 text-sm">{{ structureError() }}</p> }
         <form #form="ngForm" (ngSubmit)="form.valid && saveTransfer()" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           <label class="field"><ng-container i18n="@@employees-department-id">Department ID</ng-container> <input class="control" type="number" min="1" step="1" name="department" [(ngModel)]="job.departmentId" [readonly]="!allowed(grants.transfer)" /></label>
           <label class="field"><ng-container i18n="@@employees-job-title">Job title</ng-container> <input class="control" name="jobTitle" maxlength="150" [(ngModel)]="job.jobTitle" [readonly]="!allowed(grants.transfer)" /></label>
           <label class="field"><ng-container i18n="@@employees-job-category">Job category</ng-container> <input class="control" name="jobCategory" maxlength="100" [(ngModel)]="job.jobCategory" [readonly]="!allowed(grants.transfer)" /></label>
-          @if (allowed(grants.transfer)) {
+          @for (field of structure; track field.key) {
+            <label class="field">{{ field.label }}
+              @if (field.options(); as options) {
+                <select class="control" [name]="field.key" [(ngModel)]="job[field.key]" [disabled]="!canTransfer">
+                  <option [ngValue]="null">—</option>
+                  @if (row[field.key] && !hasStructureOption(options, row[field.key])) {
+                    <option [ngValue]="row[field.key]">{{ row[field.key] }}</option>
+                  }
+                  @for (item of options; track item.id) {
+                    @if (item.status === 'ACTIVE' || item.id === row[field.key]) {
+                      <option [ngValue]="item.id">{{ item.name }}</option>
+                    }
+                  }
+                </select>
+              } @else { <span class="break-all">{{ job[field.key] ?? '—' }}</span> }
+            </label>
+          }
+          @if (canTransfer) {
+            @if (allowed('salary-structure:assignments:manage')) {
+              <label class="field"><ng-container i18n="@@employees-historical-base-salary">Base salary</ng-container>
+                <input class="control" name="baseSalary" inputmode="decimal" maxlength="25" [(ngModel)]="baseSalary" />
+              </label>
+            }
             <label class="field"><ng-container i18n="@@employees-effective-date">Effective date</ng-container> <input class="control" type="date" name="effectiveDate" [(ngModel)]="effectiveDate" required /></label>
             <label class="field xl:col-span-2"><ng-container i18n="@@employees-reason">Reason</ng-container> <input class="control" name="reason" maxlength="500" [(ngModel)]="reason" required /></label>
             <div class="sm:col-span-2 xl:col-span-3"><button class="action action-primary" [disabled]="loading() || busy() || form.invalid || !reason.trim()"><ng-container i18n="@@employees-record-transfer">Record transfer</ng-container></button></div>
@@ -89,7 +152,7 @@
             <label class="field"><ng-container i18n="@@employees-bank-name">Bank name</ng-container> <input class="control" name="bankName" maxlength="120" [(ngModel)]="bankDraft.bankName" required /></label>
             <label class="field"><ng-container i18n="@@employees-account-holder">Account holder</ng-container> <input class="control" name="accountName" maxlength="150" [(ngModel)]="bankDraft.accountName" required /></label>
             <label class="field"><ng-container i18n="@@employees-account-number">Account number</ng-container> <input class="control" name="accountNumber" maxlength="50" [(ngModel)]="bankDraft.accountNumber" required /></label>
-            <label class="field">IBAN <input class="control" name="iban" maxlength="34" [(ngModel)]="bankDraft.iban" /></label>
+            <label class="field">IBAN <input class="control" name="iban" maxlength="40" [(ngModel)]="bankDraft.iban" /></label>
             <label class="field"><ng-container i18n="@@employees-currency">Currency</ng-container> <input class="control" name="currency" maxlength="3" pattern="[A-Za-z]{3}" [(ngModel)]="bankDraft.currency" required /></label>
             <div class="sm:col-span-2 xl:col-span-3"><button class="action action-primary" [disabled]="loading() || busy() || form.invalid"><ng-container i18n="@@employees-save-bank-account">Save bank account</ng-container></button></div>
           </form>
@@ -167,6 +230,9 @@
               <ol class="divide-y divide-gray-200 dark:divide-gray-800">
                 @for (item of data.professional; track item.id) {
                   <li class="py-3"><p>{{ item.effectiveFrom | date:'mediumDate':'UTC' }} · {{ item.jobTitle || copy.noJobTitle }} · {{ item.jobCategory || copy.noJobCategory }}</p>
+                    @if (item.baseSalary != null) {
+                      <p><ng-container i18n="@@employees-historical-base-salary">Base salary</ng-container> · {{ salary(item.baseSalary) }}</p>
+                    }
                     @if (item.reason) { <p class="mt-1 break-words">{{ item.reason }}</p> }
                   </li>
                 } @empty { <li class="py-3"><ng-container i18n="@@employees-no-professional-history">No professional history.</ng-container></li> }

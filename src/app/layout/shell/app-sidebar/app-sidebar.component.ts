@@ -13,8 +13,8 @@ import { SIDEBAR_MODULES, SidebarLink, SidebarModule } from '../../../navigation
 import { moveVisible, ordered } from './sidebar-order';
 
 type Preferences = Record<string, string[]>;
-interface SidebarLocation { segments: string[]; fragment: string | null; context?: CompanyWorkspace }
-interface MenuGroup { title: string; key: string; links: SidebarLink[] }
+interface SidebarLocation { segments: string[]; fragment: string | null; requestedSection: string | null; context?: CompanyWorkspace }
+interface MenuGroup { title: string; key: string; links: SidebarLink[]; active: boolean }
 const MODULE_ORDER = 'modules';
 
 function activeLocation(root: ActivatedRouteSnapshot): SidebarLocation {
@@ -25,7 +25,7 @@ function activeLocation(root: ActivatedRouteSnapshot): SidebarLocation {
     const company = route.data['access']?.context as CompanyWorkspace | undefined;
     if (company?.company.status === 'ACTIVE') context = company;
   }
-  return { segments, context, fragment: root.fragment };
+  return { segments, context, fragment: root.fragment, requestedSection: root.queryParamMap.get('section') };
 }
 
 @Component({
@@ -43,7 +43,7 @@ export class AppSidebarComponent {
   private readonly location = toSignal(this.router.events.pipe(
     filter(event => event instanceof NavigationEnd),
     startWith(null),
-    map(() => activeLocation(this.router.routerState.snapshot.root)),
+    map(event => ({ ...activeLocation(this.router.routerState.snapshot.root), navigationId: event?.id ?? 0 })),
   ), { requireSync: true });
   protected readonly width = toSignal(combineLatest([this.sidebar.isExpanded$, this.sidebar.isMobileOpen$, this.sidebar.isHovered$]).pipe(
     map(([expanded, mobile, hovered]) => ({ expanded, mobile, wide: expanded || mobile || hovered })),
@@ -55,6 +55,7 @@ export class AppSidebarComponent {
   protected readonly dragDelay = { mouse: 0, touch: 180 };
 
   private readonly changes = signal<{ key: string; value: Preferences } | null>(null);
+  private readonly groupChoices = signal<Record<string, { open: boolean; navigationId: number }>>({});
   private readonly preferenceKey = computed(() => {
     const user = this.auth.claims()?.sub;
     return user ? 'prontoequipas.sidebar.' + user : undefined;
@@ -83,9 +84,17 @@ export class AppSidebarComponent {
     const permissions = nav.tenant ? this.location().context?.permissions : this.auth.claims()?.permissions;
     return [...groups].map(([id, { title, links }]): MenuGroup => {
       const key = nav.id + '/' + id;
-      return { title, key, links: ordered(links, this.preferences()[key], item => this.linkId(item))
-        .filter(link => !permissions || !link.requires || link.requires(permissions, !nav.tenant && this.auth.isPlatformAdmin())) };
+      const visible = ordered(links, this.preferences()[key], item => this.linkId(item))
+        .filter(link => !permissions || !link.requires || link.requires(permissions, !nav.tenant && this.auth.isPlatformAdmin()));
+      return { title, key, links: visible, active: visible.some(link => this.active(nav, link)) };
     }).filter(group => group.links.length);
+  });
+  private readonly defaultGroup = computed(() => {
+    const groups = this.groups();
+    const requested = this.unfolded() === this.current() ? this.location().requestedSection : null;
+    return (groups.find(group => group.active)
+      ?? groups.find(group => group.links.some(link => link.id === requested))
+      ?? groups.find(group => group.title))?.key;
   });
 
   constructor() {
@@ -99,6 +108,18 @@ export class AppSidebarComponent {
       return;
     }
     this.unfolded.update(open => open === id ? undefined : id);
+  }
+
+  protected groupOpen(group: MenuGroup) {
+    if (!group.title) return true;
+    const choice = this.groupChoices()[group.key];
+    if (group.active && choice?.navigationId !== this.location().navigationId) return true;
+    return choice?.open ?? (group.key === this.defaultGroup());
+  }
+
+  protected toggleGroup(group: MenuGroup) {
+    const choice = { open: !this.groupOpen(group), navigationId: this.location().navigationId };
+    this.groupChoices.update(choices => ({ ...choices, [group.key]: choice }));
   }
 
   protected hover() {

@@ -7,6 +7,7 @@ export type CompanyStatus = 'ACTIVE' | 'SUSPENDED';
 export interface Company {
   id: number; name: string; slug: string; nif: string | null; email: string | null;
   phone: string | null; status: CompanyStatus; timezone: string; locale: string;
+  isDemo?: boolean;
   createdAt: string; updatedAt: string;
 }
 export type CompanyProfile = Pick<Company, 'name' | 'nif' | 'email' | 'phone' | 'timezone' | 'locale'>;

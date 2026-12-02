@@ -41,6 +41,33 @@ describe('Leave API', () => {
     request.flush({ data: [] });
   });
 
+  it('keeps the editable requested days distinct from the company calendar suggestion', () => {
+    const range = { startDate: '2026-03-02', endDate: '2026-03-08' };
+    api.suggestDays(24, range).subscribe(result => expect(result.suggestedDays).toBe(5));
+    const suggestion = requests.expectOne(req => req.url.endsWith('/leave/requests/suggest-days'));
+    expect(suggestion.request.params.get('startDate')).toBe(range.startDate);
+    expect(suggestion.request.headers.get('X-Company-Id')).toBe('24');
+    suggestion.flush({ data: { suggestedDays: 5 } });
+
+    api.create(24, { employeeId: 'worker', leaveType: 'ANNUAL', reason: 'Test notes',
+      segments: [{ ...range, days: 4 }] }).subscribe();
+    const draft = requests.expectOne('/api/v1/leave/requests');
+    expect(draft.request.body.segments).toEqual([{ ...range, days: 4 }]);
+    draft.flush({ data: { id: 'request' } });
+  });
+
+  it('queries the annual balance and uses the selected year for a signed adjustment', () => {
+    api.balance(24, 'account', 2026).subscribe();
+    const balance = requests.expectOne(req => req.url.endsWith('/leave/accounts/account/balance'));
+    expect(balance.request.params.get('year')).toBe('2026');
+    balance.flush({ data: { accountId: 'account', year: 2026 } });
+
+    api.adjust(24, 'account', -2, 'Documented correction', null, 2026).subscribe();
+    const adjustment = requests.expectOne('/api/v1/leave/accounts/account/adjustments');
+    expect(adjustment.request.body).toEqual({ days: -2, reason: 'Documented correction', referenceId: null, year: 2026 });
+    adjustment.flush({ data: { movementId: 1 } });
+  });
+
   it('preserves Unicode audit reasons in the HTTP header', () => {
     const reason = 'Revisão de férias · 休假';
     api.audit(24, reason).subscribe();

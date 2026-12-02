@@ -25,6 +25,13 @@
         <input class="control" type="number" name="departmentId" min="1" step="1" [(ngModel)]="departmentId" [disabled]="loading()" />
       </label>
       @if (view !== 'reports') {
+        <label class="field"><ng-container i18n="@@employees-archive-filter">Archive</ng-container>
+          <select class="control" name="archive" [(ngModel)]="archive" [disabled]="loading()">
+            <option value="active" i18n="@@employees-not-archived">Not archived</option>
+            <option value="archived" i18n="@@employees-archived">Archived</option>
+            <option value="all" i18n="@@employees-include-all-records">All records</option>
+          </select>
+        </label>
         <label class="field"><ng-container i18n="@@employees-sort-by">Sort by</ng-container>
           <select class="control" name="sort" [(ngModel)]="sort" [disabled]="loading()">
             <option value="name"><ng-container i18n="@@employees-name">Name</ng-container></option><option value="admission-desc"><ng-container i18n="@@employees-newest-admission">Newest admission</ng-container></option>
@@ -71,6 +78,7 @@
               <td class="table-cell">
                 <a [routerLink]="['/employees', company, 'details', row.id]" class="font-medium text-brand-600 hover:underline dark:text-brand-400">{{ row.firstName }} {{ row.lastName }}</a>
                 <span class="block text-xs text-gray-500 dark:text-gray-400">{{ row.employeeNumber }}</span>
+                @if (row.archivedAt) { <span class="block text-xs" i18n="@@employees-archived">Archived</span> }
               </td>
               <td class="table-cell">{{ row.jobTitle || '—' }}</td><td class="table-cell">{{ row.departmentId ?? '—' }}</td>
               <td class="table-cell">{{ row.admissionDate | date:'mediumDate':'UTC' }}</td><td class="table-cell">{{ labels[row.status] }}</td>

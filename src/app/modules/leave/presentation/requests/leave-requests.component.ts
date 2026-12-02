@@ -9,7 +9,7 @@ import { leaveErrorMessage } from '../../application/leave-error';
 import { ComponentCardComponent } from '../../../../shared/components/common/component-card/component-card.component';
 import { LeaveDirectory } from '../../application/leave-directory';
 import { LEAVE_STATUSES, LEAVE_TYPES, LeaveRequest, LeaveStatus, LeaveType, RequestFilter } from '../../domain/leave.models';
-import { validRange } from '../../domain/leave-rules';
+import { validRange, formatCivilDate } from '../../domain/leave-rules';
 import { LeaveApi } from '../../infrastructure/leave-api.service';
 
 @Component({
@@ -19,6 +19,7 @@ import { LeaveApi } from '../../infrastructure/leave-api.service';
   templateUrl: './leave-requests.component.html',
 })
 export class LeaveRequestsComponent implements OnInit {
+  protected readonly civilDate = formatCivilDate;
   protected readonly copy = {
     requestsAwaitingADecision: $localize`:@@leave-requests-awaiting-a-decision:Requests awaiting a decision`,
     requestHistory: $localize`:@@leave-request-history:Request history`,

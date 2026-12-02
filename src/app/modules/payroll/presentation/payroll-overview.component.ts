@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { forkJoin, from, map, mergeMap, of, reduce, toArray } from 'rxjs';
 import { CompanyWorkspace } from '../../../core/api/company-workspace-api';
 import { ComponentCardComponent } from '../../../shared/components/common/component-card/component-card.component';
+import { luandaDateKey } from '../../../shared/utils/business-date';
 import { childCollection, OrganizationApi } from '../../organization/infrastructure/organization-api.service';
 import { centsAmount, payrollCents, payrollDate, payrollLabel, payrollMoney } from '../domain/payroll-format';
 import { PayrollRun, RUN_STATUSES, RUN_TITLES } from '../domain/payroll.models';
@@ -12,7 +13,7 @@ import { PayrollApi } from '../infrastructure/payroll-api.service';
 import { payrollQuery } from './payroll-ui';
 
 const INCOMPLETE = ['DRAFT', 'VALIDATING', 'VALIDATION_FAILED', 'PROCESSING', 'FAILED', 'PARTIALLY_PROCESSED', 'READY_FOR_REVIEW', 'SUBMITTED'];
-const WITH_CALCULATIONS = ['PROCESSING', 'PARTIALLY_PROCESSED', 'FAILED', 'READY_FOR_REVIEW', 'SUBMITTED', 'APPROVED', 'REJECTED', 'CLOSED'];
+const WITH_COMPLETE_TOTALS = ['READY_FOR_REVIEW', 'SUBMITTED', 'APPROVED', 'CLOSED'];
 
 @Component({
   selector: 'app-payroll-overview', standalone: true,
@@ -45,7 +46,11 @@ export class PayrollOverviewComponent {
     const index = this.index();
     return index && 'data' in index ? index.data.periods : [];
   });
-  protected readonly period = linkedSignal(() => this.periods()[0]?.id ?? '');
+  protected readonly period = linkedSignal(() => {
+    const today = luandaDateKey();
+    const periods = this.periods();
+    return (periods.find(period => period.startDate <= today && today <= period.endDate) ?? periods[0])?.id ?? '';
+  });
   protected readonly organizationOptions = payrollQuery(computed(() => ({
     enabled: this.canFilterOrganization(), company: this.context().company.id, retry: this.retryOrganization(),
   })), ({ enabled, company }) => enabled
@@ -119,6 +124,7 @@ export class PayrollOverviewComponent {
     toArray(),
     map(rows => {
       const currencies = new Map<string, bigint>();
+      const regularRuns = rows.filter(({ run }) => run.runType === 'REGULAR');
       for (const { run, totals } of rows) {
         if (run.runType === 'REGULAR') {
           for (const { currency, netAmount } of totals.net) {
@@ -129,6 +135,9 @@ export class PayrollOverviewComponent {
       return {
         employees: rows.reduce((count, row) => count + row.totals.employees, 0),
         net: [...currencies].map(([currency, amount]) => this.money(centsAmount(amount), currency)),
+        waitingForRegularCalculation: regularRuns.some(({ run }) =>
+          ['DRAFT', 'VALIDATING', 'PROCESSING'].includes(run.status)),
+        regularCalculationFailed: regularRuns.some(({ run }) => ['FAILED', 'PARTIALLY_PROCESSED', 'VALIDATION_FAILED'].includes(run.status)),
         pending: rows.filter(row => INCOMPLETE.includes(row.run.status)).length,
         blockers: rows.reduce((count, row) => count + row.issues.filter(issue =>
           issue.status === 'OPEN' && issue.data.severity === 'BLOCKING' &&
@@ -141,13 +150,13 @@ export class PayrollOverviewComponent {
   protected retryScope() { this.retryOrganization.update(value => value + 1); }
 
   private totals(company: number, run: PayrollRun, employees: Set<string> | null) {
-    if (!WITH_CALCULATIONS.includes(run.status)) return of({ employees: 0, net: [] });
+    if (!WITH_COMPLETE_TOTALS.includes(run.status)) return of({ employees: 0, net: [] });
     if (employees) return this.api.runRead(company, run.id, 'results').pipe(map(results => {
       const selected = results.filter(result => employees.has(result.employeeId));
       return { employees: selected.length, net: selected };
     }));
     return this.api.runRead(company, run.id, 'summary').pipe(
-      map(summary => ({ employees: summary.employees, net: summary.currency ? [summary] : [] })),
+      map(summary => ({ employees: summary.employees, net: summary.employees > 0 && summary.currency ? [summary] : [] })),
     );
   }
 }

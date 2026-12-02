@@ -23,6 +23,18 @@ const catalogues: CatalogueLoaders = {
 };
 const moduleCatalogues: readonly CatalogueLoaders[] = [
   {
+    'pt-AO': () => import('../../modules/disciplinary/i18n/messages.pt-AO.json'),
+    en: () => import('../../modules/disciplinary/i18n/messages.en.json'),
+    es: () => import('../../modules/disciplinary/i18n/messages.es.json'),
+    'zh-Hans': () => import('../../modules/disciplinary/i18n/messages.zh-Hans.json'),
+  },
+  {
+    'pt-AO': () => import('../../modules/cessation/i18n/messages.pt-AO.json'),
+    en: () => import('../../modules/cessation/i18n/messages.en.json'),
+    es: () => import('../../modules/cessation/i18n/messages.es.json'),
+    'zh-Hans': () => import('../../modules/cessation/i18n/messages.zh-Hans.json'),
+  },
+  {
     'pt-AO': () => import('../../modules/audit/i18n/messages.pt-AO.json'),
     en: () => import('../../modules/audit/i18n/messages.en.json'),
     es: () => import('../../modules/audit/i18n/messages.es.json'),

@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+
 import { Component, DestroyRef, Input, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -8,16 +8,17 @@ import { leaveErrorMessage } from '../../application/leave-error';
 import { ComponentCardComponent } from '../../../../shared/components/common/component-card/component-card.component';
 import { LeaveDirectory } from '../../application/leave-directory';
 import { LEAVE_STATUSES, LeaveAbsence, LeaveConflict } from '../../domain/leave.models';
-import { dateKey, validRange } from '../../domain/leave-rules';
+import { dateKey, validRange, formatCivilDate } from '../../domain/leave-rules';
 import { LeaveApi } from '../../infrastructure/leave-api.service';
 
 @Component({
   selector: 'app-leave-conflicts',
   standalone: true,
-  imports: [DatePipe, FormsModule, RouterLink, ComponentCardComponent],
+  imports: [FormsModule, RouterLink, ComponentCardComponent],
   templateUrl: './leave-conflicts.component.html',
 })
 export class LeaveConflictsComponent {
+  protected readonly civilDate = formatCivilDate;
   protected readonly copy = {
     checking: $localize`:@@leave-checking:Checking…`,
     checkOverlaps: $localize`:@@leave-check-overlaps:Check overlaps`,

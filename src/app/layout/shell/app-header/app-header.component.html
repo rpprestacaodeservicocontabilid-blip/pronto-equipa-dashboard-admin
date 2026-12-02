@@ -1,10 +1,10 @@
 <header
-  class="sticky top-0 z-50 flex w-full shrink-0 border-gray-200 bg-white xl:border-b dark:border-gray-800 dark:bg-gray-900"
+  class="sticky top-0 z-50 flex w-full shrink-0 border-t-2 border-t-brand-500 bg-white shadow-theme-xs xl:border-b xl:border-b-gray-200 dark:bg-gray-900 dark:xl:border-b-gray-800"
 >
   <div class="flex grow flex-col items-center justify-between xl:flex-row xl:px-6">
     <!-- Left side content -->
     <div
-      class="flex w-full items-center justify-between gap-2 border-b border-gray-200 px-3 py-3 sm:gap-4 xl:justify-normal xl:border-b-0 xl:px-0 xl:py-4 dark:border-gray-800"
+      class="flex w-full min-w-0 flex-wrap items-center justify-between gap-2 border-b border-gray-200 px-3 py-3 sm:gap-4 xl:flex-nowrap xl:justify-normal xl:border-b-0 xl:px-0 xl:py-4 dark:border-gray-800"
     >
       <button app-button variant="unstyled"
         type="button"
@@ -39,8 +39,9 @@
       </button>
 
       <!-- Logo (Mobile) -->
-      <a [routerLink]="auth.homeUrl" class="xl:hidden">
-        <span class="font-semibold text-brand-600 dark:text-brand-400">PRONTOEQUIPAS</span>
+      <a [routerLink]="auth.homeUrl" class="rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-500 xl:hidden">
+        <img src="/brand/signature.svg" class="h-auto w-36 dark:hidden" width="1580" height="270" alt="PRONTOEQUIPAS" />
+        <img src="/brand/signature-dark.svg" class="hidden h-auto w-36 dark:block" width="1580" height="270" alt="PRONTOEQUIPAS" />
       </a>
 
       <!-- Dots button (Mobile) -->
@@ -48,6 +49,8 @@
         type="button"
         (click)="toggleApplicationMenu()"
         aria-label="Toggle application menu"
+        aria-controls="header-actions"
+        [attr.aria-expanded]="isApplicationMenuOpen"
         class="inline-flex size-10 items-center justify-center rounded-lg text-gray-700 hover:bg-gray-100 xl:hidden dark:text-gray-400 dark:hover:bg-gray-800"
       >
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
@@ -60,17 +63,26 @@
         </svg>
       </button>
 
-      <p class="hidden text-sm font-medium text-gray-600 dark:text-gray-400 xl:block"><ng-container i18n="@@platform-administration">Platform administration</ng-container></p>
+      @if (workspace(); as current) {
+        <a routerLink="/company-access" class="min-w-0 truncate text-sm font-medium text-brand-700 hover:underline max-xl:order-last max-xl:basis-full max-xl:border-t max-xl:border-gray-100 max-xl:pt-2 dark:text-brand-300 dark:max-xl:border-gray-800">
+          {{ current.company.name }}
+          @if (current.company.isDemo) { · <ng-container i18n="@@tenancy-demo-company">Demo</ng-container> }
+          @if (current.membership?.roleId) { · {{ companyRole(current.membership?.roleId, current.membership?.roleName) }} }
+        </a>
+      } @else {
+        <a routerLink="/company-access" class="text-sm font-medium text-brand-700 hover:underline max-xl:order-last max-xl:basis-full max-xl:border-t max-xl:border-gray-100 max-xl:pt-2 dark:text-brand-300 dark:max-xl:border-gray-800" i18n="@@tenancy-company-access">Company access</a>
+      }
 
     </div>
 
     <!-- Right side content -->
-    <div
+    <div id="header-actions"
       class="w-full items-center justify-between gap-4 px-5 py-4 shadow-theme-md xl:flex xl:justify-end xl:px-0 xl:shadow-none"
       [ngClass]="isApplicationMenuOpen ? 'flex' : 'hidden'"
+      [class.ux-mobile-actions]="isApplicationMenuOpen"
     >
       <div class="flex items-center gap-2 2xsm:gap-3">
-        <app-theme-toggle-button />
+        <app-appearance-picker />
         <app-notification-dropdown />
 
       </div>

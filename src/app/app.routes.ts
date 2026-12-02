@@ -17,6 +17,10 @@ export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'signin' },
   { path: '', loadChildren: () => import('./modules/auth/auth.routes').then(m => m.AUTH_ROUTES) },
   {
+    path: 'company-access', component: AppLayoutComponent, canActivate: [authenticatedGuard],
+    loadChildren: () => import('./modules/tenancy/access/company-access.routes').then(module => module.COMPANY_ACCESS_ROUTES),
+  },
+  {
     path: 'attendance', component: AppLayoutComponent, canActivate: [authenticatedGuard],
     loadChildren: () => import('./modules/attendance/attendance.routes').then(module => module.ATTENDANCE_ROUTES),
   },

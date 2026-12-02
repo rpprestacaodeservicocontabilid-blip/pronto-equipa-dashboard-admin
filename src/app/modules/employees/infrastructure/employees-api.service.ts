@@ -3,7 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { map } from 'rxjs';
 import { API_CONFIG } from '../../../core/api/api-config';
 import { ApiPage, companyScope } from '../../../core/api/company-workspace-api';
-import { BankAccount, Dependent, DependentInput, Employee, EmployeeFilter, EmployeeHistory, EmployeePersonal, EmployeeProfessional, EmployeeRegistration, EmployeeStatus, ImportResult } from '../domain/employee.models';
+import { BankAccount, Dependent, DependentInput, Employee, EmployeeFilter, EmployeeHistory, EmployeePending, EmployeePersonal, EmployeeProfessional, EmployeeRegistration, EmployeeStatus, ImportResult } from '../domain/employee.models';
 import { ProfileContent, ProfileSection, ProfileVersion, RegistrationDetails, RegistrationsPage, RegistrationStatus } from '../domain/employee-administration';
 
 interface Reply<T> { data: T }
@@ -24,7 +24,17 @@ export class EmployeesApi {
 
   get(company: number, employee: string) { return this.read<Employee>(company, employee); }
   personal(company: number, employee: string) { return this.read<EmployeePersonal>(company, employee, '/personal-info'); }
-  history(company: number, employee: string) { return this.read<EmployeeHistory>(company, employee, '/history'); }
+  history(company: number, employee: string, includeSalary = false) {
+    return this.read<EmployeeHistory>(company, employee, includeSalary ? '/salary-history' : '/history');
+  }
+  pending(company: number, employee: string, periodStart: string) {
+    return this.http.get<Reply<{ pending: EmployeePending[] }>>(this.base + this.path(employee, '/pending'), {
+      ...companyScope(company), params: { periodStart },
+    }).pipe(map(reply => reply.data.pending));
+  }
+  setArchived(company: number, employee: string, archived: boolean) {
+    return this.send<Employee>(company, this.path(employee, archived ? '/archive' : '/unarchive'), 'POST', {});
+  }
   bank(company: number, employee: string) { return this.read<BankAccount | null>(company, employee, '/bank-account'); }
   dependents(company: number, employee: string) { return this.read<Dependent[]>(company, employee, '/dependents'); }
 
@@ -58,7 +68,7 @@ export class EmployeesApi {
   updatePersonal(company: number, employee: string, body: EmployeePersonal) {
     return this.send<EmployeePersonal>(company, this.path(employee, '/personal-info'), 'PATCH', body);
   }
-  transfer(company: number, employee: string, body: EmployeeProfessional & { effectiveFrom: string; reason: string }) {
+  transfer(company: number, employee: string, body: Partial<EmployeeProfessional> & { effectiveFrom: string; reason: string; baseSalary?: string }) {
     return this.send(company, this.path(employee, '/transfers'), 'POST', body);
   }
   changeStatus(company: number, employee: string, action: 'status' | 'termination' | 'rehire',
@@ -80,11 +90,12 @@ export class EmployeesApi {
     });
   }
 
-  private params({ page, limit, status, search, admittedFrom, admittedTo, departmentId, sort }: EmployeeFilter) {
+  private params({ page, limit, status, search, admittedFrom, admittedTo, departmentId, sort, archive }: EmployeeFilter) {
     return {
       page, limit, ...(status ? { status } : {}), ...(search ? { search } : {}),
       ...(admittedFrom ? { admittedFrom } : {}), ...(admittedTo ? { admittedTo } : {}),
       ...(departmentId ? { departmentId } : {}), ...(sort ? { sort } : {}),
+      ...(archive ? { archive } : {}),
     };
   }
   private path(employee: string, path = '') { return '/' + encodeURIComponent(employee) + path; }

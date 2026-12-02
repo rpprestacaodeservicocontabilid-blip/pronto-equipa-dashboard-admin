@@ -1,0 +1,85 @@
+<section class="space-y-5">
+  <form class="flex flex-wrap items-end gap-3" #filters="ngForm" (ngSubmit)="load()">
+    @if (annual) {
+      <label class="pr-label">Ano <input class="pr-input" type="number" name="year" min="1000" max="9999" step="1" required [(ngModel)]="year" /></label>
+    } @else {
+      <label class="pr-label">De <input class="pr-input" type="date" name="from" required [(ngModel)]="from" /></label>
+      <label class="pr-label">Até <input class="pr-input" type="date" name="to" required [(ngModel)]="to" /></label>
+    }
+    <label class="pr-label">Processamentos
+      <select class="pr-input" name="selection" [(ngModel)]="selection">
+        <option value="CLOSED">{{ states.CLOSED }}</option>
+        <option value="CALCULATED_APPROVED_CLOSED">{{ states.CALCULATED_APPROVED_CLOSED }}</option>
+      </select>
+    </label>
+    <button class="pr-button" [disabled]="filters.invalid || busy()">Consultar</button>
+  </form>
+  @if (busy()) { <p role="status">A consultar resultados…</p> }
+  @if (error()) { <p class="pr-error" role="alert">{{ error() }}</p> }
+  @if (result(); as report) {
+    <p class="pr-muted">{{ report.company.name }} · {{ date(report.period.from) }} a {{ date(report.period.to) }} · {{ states[report.selection] }} · {{ report.unit }}</p>
+    @if (canExport()) {
+      <div class="flex flex-wrap gap-2">
+        <button class="pr-secondary" [disabled]="file.busy()" (click)="download('PDF')">Exportar PDF</button>
+        <button class="pr-secondary" [disabled]="file.busy()" (click)="download('XLSX')">Exportar Excel</button>
+      </div>
+      @if (file.error()) { <p class="pr-error" role="alert">{{ file.error() }}</p> }
+      @if (file.notice()) { <p role="status">{{ file.notice() }}</p> }
+    }
+    @if (report.kind === 'ANNUAL') {
+      <div class="overflow-x-auto">
+        <table class="pr-table">
+          <caption class="text-start font-semibold">Totais por mês</caption>
+          <thead><tr><th scope="col">Mês</th><th scope="col">Processamentos</th><th scope="col">Trabalhadores distintos</th><th scope="col">Entradas</th><th scope="col">Bruto</th><th scope="col">INSS trabalhador</th><th scope="col">INSS empresa</th><th scope="col">IRT</th><th scope="col">Descontos</th><th scope="col">Líquido</th><th scope="col">Custo</th><th scope="col">Pago</th><th scope="col">Saldo de fechos</th></tr></thead>
+          <tbody>
+            @for (row of report.periods; track row.month) {
+              <tr><th scope="row">{{ row.month }}</th><ng-container [ngTemplateOutlet]="annualAmounts" [ngTemplateOutletContext]="{ $implicit: row }" /></tr>
+            } @empty { <tr><td colspan="13">Sem resultados para os filtros aplicados.</td></tr> }
+          </tbody>
+          @if (report.periods.length) {
+            <tfoot><tr><th scope="row">Total anual</th><ng-container [ngTemplateOutlet]="annualAmounts" [ngTemplateOutletContext]="{ $implicit: report.totals }" /></tr></tfoot>
+          }
+        </table>
+      </div>
+      @if (report.rubrics.length) {
+        <details>
+          <summary class="font-semibold">Rubricas apuradas por mês</summary>
+          <div class="overflow-x-auto">
+            <table class="pr-table">
+              <thead><tr><th scope="col">Mês</th><th scope="col">Tipo</th><th scope="col">Rubrica</th><th scope="col">Montante</th></tr></thead>
+              <tbody>
+                @for (row of report.rubrics; track row.month + ':' + row.type + ':' + row.code) {
+                  <tr><td>{{ row.month }}</td><td>{{ row.type }}</td><td>{{ row.code }}</td><td>{{ amount(row.amount, report.unit) }}</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </details>
+      }
+    } @else {
+      <div class="overflow-x-auto">
+        <table class="pr-table">
+          <caption class="text-start font-semibold">Custos pela afectação histórica</caption>
+          <thead><tr><th scope="col">Centro</th><th scope="col">Trabalhadores distintos</th><th scope="col">Bruto</th><th scope="col">INSS empresa</th><th scope="col">Custo</th></tr></thead>
+          <tbody>
+            @for (row of report.centers; track row.centerId) {
+              <tr><th scope="row">{{ row.name }}</th><ng-container [ngTemplateOutlet]="centerAmounts" [ngTemplateOutletContext]="{ $implicit: row, currency: report.unit }" /></tr>
+            } @empty { <tr><td colspan="5">Sem resultados para os filtros aplicados.</td></tr> }
+          </tbody>
+          @if (report.centers.length) {
+            <tfoot><tr><th scope="row">Total do período</th><ng-container [ngTemplateOutlet]="centerAmounts" [ngTemplateOutletContext]="{ $implicit: report.totals, currency: report.unit }" /></tr></tfoot>
+          }
+        </table>
+      </div>
+    }
+  }
+</section>
+<ng-template #annualAmounts let-row>
+  <td>{{ row.runs }}</td><td>{{ row.workers }}</td><td>{{ row.resultCount }}</td><td>{{ amount(row.grossAmount, row.currency) }}</td>
+  <td>{{ amount(row.employeeInss, row.currency) }}</td><td>{{ amount(row.employerInss, row.currency) }}</td><td>{{ amount(row.irt, row.currency) }}</td>
+  <td>{{ amount(row.deductionsAmount, row.currency) }}</td><td>{{ amount(row.netAmount, row.currency) }}</td><td>{{ amount(row.personnelCost, row.currency) }}</td>
+  <td>{{ amount(row.paid, row.currency) }}</td><td>{{ amount(row.balance, row.currency) }}</td>
+</ng-template>
+<ng-template #centerAmounts let-row let-currency="currency">
+  <td>{{ row.workers }}</td><td>{{ amount(row.grossAmount, currency) }}</td><td>{{ amount(row.employerInss, currency) }}</td><td>{{ amount(row.personnelCost, currency) }}</td>
+</ng-template>

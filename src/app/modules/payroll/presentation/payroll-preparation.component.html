@@ -1,0 +1,92 @@
+<app-component-card [title]="title">
+  @if (error()) { <p role="alert" class="feedback mb-3">{{ error() }}</p> }
+  @if (notice()) { <p role="status" class="notice mb-3">{{ notice() }}</p> }
+  @if (busy()) { <p role="status" i18n="@@payroll-preparation-loading">Loading salary preparation…</p> }
+  <div class="mb-4 flex flex-wrap gap-2">
+    <button class="action" type="button" (click)="load()" [disabled]="busy()" i18n="@@payroll-preparation-reload">Reload preparation</button>
+    @if (canEdit()) {
+      <button class="action" type="button" (click)="refresh()" [disabled]="busy()" i18n="@@payroll-preparation-refresh">Refresh from employee records</button>
+    }
+  </div>
+  @if (canReturnToDraft()) {
+    <form class="mb-4 flex flex-wrap items-end gap-3" (ngSubmit)="returnToDraft()">
+      <label class="field"><ng-container i18n="@@payroll-return-draft-reason">Reason for returning to draft</ng-container>
+        <input class="control" name="returnReason" maxlength="1000" [(ngModel)]="returnReason" [disabled]="busy()" />
+      </label>
+      <button class="action" [disabled]="busy() || returnReason.trim().length < 3" i18n="@@payroll-return-draft">Return to draft</button>
+    </form>
+  }
+  @if (data(); as preparation) {
+    @if (preparation.month && preparation.sequence) {
+      <p class="mb-3 text-sm" i18n="@@payroll-preparation-sequence">{{ preparation.month }}/{{ preparation.year }} · Run {{ preparation.sequence }}</p>
+    }
+    <p class="mb-3 text-sm" i18n="@@payroll-preparation-eligibility">Preparation can include employees with pending checks. Validation determines who can be calculated.</p>
+    <ul class="mb-4 divide-y divide-gray-200 dark:divide-gray-800">
+      @for (entry of preparation.entries; track entry.employeeId) {
+        <li class="py-3">
+          <p class="break-words font-semibold">{{ employeeName(entry.employeeId) }}</p>
+          <p i18n="@@payroll-preparation-historical-base">Historical base · {{ money(entry.salaryHistory.baseSalary, 'AOA') }}</p>
+          <p i18n="@@payroll-preparation-applied-base">Base in this run · {{ money(entry.base, 'AOA') }}</p>
+          @if (entry.salaryHistory.sourceReference; as reference) { <p class="break-all text-sm">{{ reference }}</p> }
+          @for (issue of entry.issues; track $index) { <p class="text-sm text-warning-700 dark:text-warning-400">{{ issue }}</p> }
+          @for (line of entry.rubrics; track $index) { <p class="text-sm">{{ line.code }} · {{ money(line.amount, line.currency ?? 'AOA') }}</p> }
+          @for (line of entry.monthlyRubrics; track line.id) { <p class="text-sm">{{ line.code }} · {{ money(line.amount, 'AOA') }} @if (line.evidence) { · {{ line.evidence }} }</p> }
+          @if (canEdit() && preparation.year === 2026) {
+            <button class="action mt-2" type="button" [disabled]="busy()" (click)="startRubrics(entry)" i18n="@@payroll-edit-monthly-rubrics">Edit monthly rubrics</button>
+          }
+          @if (rubricEmployee === entry.employeeId) {
+            <form class="mt-3 space-y-3 rounded-xl border border-gray-200 p-4 dark:border-gray-800" (ngSubmit)="saveRubrics()">
+              <app-monthly-rubrics [(rows)]="rubricDraft" [disabled]="busy()" />
+              <div class="flex flex-wrap gap-2">
+                <button class="action action-primary" [disabled]="busy()" i18n="@@payroll-save-monthly-rubrics">Save monthly rubrics</button>
+                <button class="action" type="button" [disabled]="busy()" (click)="rubricEmployee = ''" i18n="@@payroll-back">Back</button>
+              </div>
+            </form>
+          }
+          @if (entry.christmas; as christmas) {
+            <p class="font-medium" i18n="@@payroll-christmas-result">Christmas allowance · {{ money(christmas.amount, 'AOA') }} · {{ christmas.confirmedMonths }} confirmed months</p>
+          }
+        </li>
+      } @empty { <li class="py-3" i18n="@@payroll-preparation-empty">No preparation entries.</li> }
+    </ul>
+    @if (canEdit() && preparation.entries.length) {
+      <form class="space-y-3" (ngSubmit)="apply()">
+        <label class="field"><ng-container i18n="@@payroll-christmas-scope">Christmas allowance scope</ng-container>
+          <select class="control" name="scope" [ngModel]="selection" (ngModelChange)="choose($event)" [disabled]="busy()">
+            <option value="" i18n="@@payroll-christmas-select">Select an employee or the full run</option>
+            @if (preparation.year === 2026 && preparation.entries.length === run.employeeIds.length) {
+              <option value="batch" i18n="@@payroll-christmas-batch">All employees in the run</option>
+            }
+            @for (entry of preparation.entries; track entry.employeeId) { <option [value]="entry.employeeId">{{ employeeName(entry.employeeId) }}</option> }
+          </select>
+        </label>
+        @if (selection) {
+          @if (selection === 'batch') {
+            <p class="text-sm" i18n="@@payroll-christmas-suggested-months">Batch suggestions count through 31 December. Confirm effective service for each employee.</p>
+          }
+          <label class="field"><ng-container i18n="@@payroll-christmas-percentage">Christmas percentage</ng-container>
+            <select class="control" name="percentage" [(ngModel)]="percentage" [disabled]="busy()"><option [ngValue]="50">50%</option><option [ngValue]="100">100%</option></select>
+          </label>
+          @for (entry of selectedEntries(); track entry.employeeId) {
+            @if (confirmations[entry.employeeId]; as confirmation) {
+              <fieldset class="rounded-lg border border-gray-200 p-3 dark:border-gray-800" [disabled]="busy()">
+                <legend class="break-words px-1">{{ employeeName(entry.employeeId) }}</legend>
+                <label class="field"><ng-container i18n="@@payroll-christmas-months">Complete months of effective service</ng-container>
+                  <input class="control" type="number" min="0" max="12" step="1" [name]="'months-' + entry.employeeId" [(ngModel)]="confirmation.months" (ngModelChange)="confirmation.confirmed = false" />
+                </label>
+                <label class="mt-2 flex items-center gap-2">
+                  <input type="checkbox" [name]="'confirm-' + entry.employeeId" [(ngModel)]="confirmation.confirmed" />
+                  <ng-container i18n="@@payroll-christmas-confirm">Confirm effective service</ng-container>
+                </label>
+              </fieldset>
+            }
+          }
+          <label class="field"><ng-container i18n="@@payroll-christmas-foundation">Contractual or collective agreement basis for 100%</ng-container>
+            <textarea class="control" name="foundation" [(ngModel)]="foundation" [maxlength]="selection === 'batch' ? 200 : 1000" [disabled]="busy()"></textarea>
+          </label>
+          <button class="action action-primary" [disabled]="busy()" i18n="@@payroll-christmas-apply">Apply Christmas allowance</button>
+        }
+      </form>
+    }
+  }
+</app-component-card>

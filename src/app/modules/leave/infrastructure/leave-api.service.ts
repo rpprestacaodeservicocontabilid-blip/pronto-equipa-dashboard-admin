@@ -58,7 +58,9 @@ export class LeaveApi {
 
   account(company: number, id: string) { return this.get<LeaveAccount>(company, this.path('accounts', id)); }
   createAccount(company: number, employeeId: string) { return this.post<LeaveAccount>(company, 'accounts', { employeeId }); }
-  balance(company: number, id: string) { return this.get<LeaveBalance>(company, this.path('accounts', id) + '/balance'); }
+  balance(company: number, id: string, year?: number) {
+    return this.get<LeaveBalance>(company, this.path('accounts', id) + '/balance', year === undefined ? {} : { year });
+  }
   entitlements(company: number, id: string) { return this.get<Entitlement[]>(company, this.path('accounts', id) + '/entitlements'); }
 
   movements(company: number, id: string, page: number, movementType: MovementType | '' = '') {
@@ -75,8 +77,12 @@ export class LeaveApi {
     return this.post<unknown>(company, this.path('accounts', id) + '/entitlements' + (recalculate ? '/recalculate' : ''), input);
   }
 
-  adjust(company: number, id: string, days: number, reason: string, referenceId: string | null) {
-    return this.post<unknown>(company, this.path('accounts', id) + '/adjustments', { days, reason, referenceId });
+  adjust(company: number, id: string, days: number, reason: string, referenceId: string | null, year?: number) {
+    return this.post<unknown>(company, this.path('accounts', id) + '/adjustments', { days, reason, referenceId, year });
+  }
+
+  suggestDays(company: number, { startDate, endDate }: Segment) {
+    return this.get<{ suggestedDays: number }>(company, 'requests/suggest-days', { startDate, endDate });
   }
 
   conflicts(company: number, employeeId: string, period: Segment, excludeRequestId?: string) {

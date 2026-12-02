@@ -52,10 +52,15 @@
           <p class="text-sm text-gray-700 dark:text-gray-300"><ng-container i18n="@@loans-next-open-installment-no-value-due-value">Next open installment · No. {{ next.installmentNumber }} · Due {{ next.dueDate }}</ng-container></p>
         }
         <div class="flex flex-wrap gap-2">
-          @if (can('loans.manage') && isCollecting(loan)) {
+          @if (can('loans.manage') && loan.status === 'SUSPENDED') {
             <button type="button" class="action" [disabled]="!!pending()" (click)="begin({
-              action: loan.status === 'ACTIVE' ? 'suspend' : 'resume', id: loan.id, description: loan.loanNumber
-            })">@if (loan.status === 'ACTIVE') { <ng-container i18n="@@loans-suspend-collection">Suspend collection</ng-container> } @else { <ng-container i18n="@@loans-resume-collection">Resume collection</ng-container> }</button>
+              action: 'resume', id: loan.id, description: loan.loanNumber
+            })" i18n="@@loans-resume-collection">Resume collection</button>
+          }
+          @if (can('loans.manage') && (loan.status === 'DRAFT' || loan.status === 'PENDING_DISBURSEMENT' || loan.status === 'DISBURSEMENT_FAILED')) {
+            <button type="button" class="action" [disabled]="!!pending()" (click)="begin({
+              action: 'cancel-loan', id: loan.id, description: loan.loanNumber
+            })" i18n="@@loans-cancel-loan">Cancel loan</button>
           }
           @if (can('applications.read')) {
             <a class="action" [routerLink]="['/loans', company, 'applications', loan.applicationId]"><ng-container i18n="@@loans-original-application">Original application</ng-container></a>
@@ -107,6 +112,27 @@
             }
           }
           <app-loan-installments [installments]="installments" [currency]="loan.currency" [showPaid]="true" />
+          @if (loan.status === 'ACTIVE' && (can('loans.manage') || can('repayments.register'))) {
+            <ul class="mt-4 divide-y divide-gray-200 dark:divide-gray-800">
+              @for (item of installments; track item.id) {
+                @if (item.status === 'PENDING' || item.status === 'PARTIALLY_PAID' || item.status === 'SUSPENDED') {
+                  <li class="flex flex-wrap items-center gap-2 py-2">
+                    <span>{{ item.installmentNumber }} · {{ item.dueDate }} · {{ label(item.status) }}</span>
+                    @if (can('loans.manage')) {
+                      @if (item.status === 'SUSPENDED') {
+                        <button type="button" class="action" [disabled]="!!pending()" (click)="begin({action: 'resume-installment', id: loan.id, itemId: item.id, description: item.dueDate})" i18n="@@loans-resume-installment">Resume installment</button>
+                      } @else {
+                        <button type="button" class="action" [disabled]="!!pending()" (click)="begin({action: 'suspend-installment', id: loan.id, itemId: item.id, description: item.dueDate})" i18n="@@loans-suspend-installment">Suspend installment</button>
+                      }
+                    }
+                    @if (can('repayments.register') && item.status !== 'SUSPENDED') {
+                      <button type="button" class="action" [disabled]="!!pending()" (click)="begin({action: 'repayment', id: loan.id, itemId: item.id, maximum: loan.balance.total, description: item.dueDate})" i18n="@@loans-record-repayment">Record repayment</button>
+                    }
+                  </li>
+                }
+              }
+            </ul>
+          }
         </app-component-card>
       }
     }
@@ -140,7 +166,7 @@
     }
     @case ('repayments') {
       <app-component-card i18n-title="@@loans-confirmed-repayments" title="Confirmed repayments">
-        @if (isCollecting(loan) && !zeroBalance(loan) && can('repayments.register')) {
+        @if (loan.status === 'ACTIVE' && !zeroBalance(loan) && can('repayments.register')) {
           <button class="action action-primary" type="button" [disabled]="!!pending()" (click)="begin({
             action: 'repayment', id: loan.id, maximum: loan.balance.total, description: loan.loanNumber + ' · Use the reference from the confirmed payment.'
           })"><ng-container i18n="@@loans-record-repayment">Record repayment</ng-container></button>
@@ -153,7 +179,7 @@
                   <p class="font-medium">{{ money(item.amount, loan.currency) }} · {{ label(item.status) }}</p>
                   <p class="wrap-anywhere">{{ label(item.source) }} · Reference {{ item.externalReference || '—' }} · User {{ item.createdBy ?? '—' }} · {{ item.createdAt | date:'medium' }}</p>
                 </div>
-                @if (item.status === 'CONFIRMED' && item.source !== 'PAYROLL' && can('repayments.reverse')) {
+                @if (item.status === 'CONFIRMED' && !item.payrollRunId && (item.source !== 'PAYROLL' || item.payrollMonth) && can('repayments.reverse')) {
                   <button class="action" type="button" [disabled]="!!pending()" (click)="begin({
                     action: 'reverse', id: loan.id, itemId: item.id,
                     description: reversalDescription(loan, item)
@@ -197,14 +223,14 @@
         @if (loan.status === 'SETTLED' && zeroBalance(loan)) {
           <p class="text-sm text-gray-700 dark:text-gray-300"><ng-container i18n="@@loans-this-loan-is-settled-reconciled-balance-value">This loan is settled. Reconciled balance {{ money(loan.balance.total, loan.currency) }}.</ng-container></p>
           <button class="action" type="button" (click)="settlementStatement(data)"><ng-container i18n="@@loans-print-settlement-statement-pdf">Print settlement statement / PDF</ng-container></button>
-        } @else if (isCollecting(loan) && zeroBalance(loan)) {
+        } @else if (loan.status === 'ACTIVE' && !zeroBalance(loan)) {
           @if (can('loans.settle')) {
             <button class="action action-primary" type="button" [disabled]="!!pending()" (click)="begin({
               action: 'settle', id: loan.id, description: settlementDescription(loan)
             })"><ng-container i18n="@@loans-settle-loan">Settle loan</ng-container></button>
-          } @else { <p class="text-sm text-gray-600 dark:text-gray-400"><ng-container i18n="@@loans-this-loan-has-a-zero-balance-and-is-awaiting-settlement">This loan has a zero balance and is awaiting settlement.</ng-container></p> }
+          }
         } @else {
-          <p class="text-sm text-gray-700 dark:text-gray-300"><ng-container i18n="@@loans-settlement-requires-a-confirmed-disbursement-and-a-reconciled-balance-of-zero">Settlement requires a confirmed disbursement and a reconciled balance of zero.</ng-container></p>
+          <p class="text-sm text-gray-700 dark:text-gray-300" i18n="@@loans-settlement-active-only">Early settlement is available for active loans with an outstanding balance.</p>
         }
       </app-component-card>
     }

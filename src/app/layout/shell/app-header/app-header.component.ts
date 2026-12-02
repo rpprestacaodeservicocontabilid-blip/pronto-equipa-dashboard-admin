@@ -1,11 +1,15 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
-import { RouterModule } from '@angular/router';
-import { ThemeToggleButtonComponent } from '../../../shared/components/common/theme-toggle/theme-toggle-button.component';
+import { ActivatedRouteSnapshot, NavigationEnd, Router, RouterModule } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { filter, map, startWith } from 'rxjs';
+import { AppearancePickerComponent } from '../../../shared/components/common/appearance-picker/appearance-picker.component';
 import { UserDropdownComponent } from '../../header/user-dropdown/user-dropdown.component';
 import { NotificationDropdownComponent } from '../../header/notification-dropdown/notification-dropdown.component';
 import { SidebarService } from '../../../core/services/sidebar.service';
 import { AuthService } from '../../../core/auth/auth.service';
+import { CompanyWorkspace } from '../../../core/api/company-workspace-api';
+import { companyRoleLabel } from '../../../modules/tenancy/tenancy-labels';
 
 import { ButtonComponent } from '../../../shared/components/ui/button/button.component';
 
@@ -14,7 +18,7 @@ import { ButtonComponent } from '../../../shared/components/ui/button/button.com
   imports: [ButtonComponent,
     CommonModule,
     RouterModule,
-    ThemeToggleButtonComponent,
+    AppearancePickerComponent,
     UserDropdownComponent,
     NotificationDropdownComponent,
   ],
@@ -22,6 +26,20 @@ import { ButtonComponent } from '../../../shared/components/ui/button/button.com
 })
 export class AppHeaderComponent {
   protected readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+  protected readonly companyRole = companyRoleLabel;
+  protected readonly workspace = toSignal(this.router.events.pipe(
+    filter(event => event instanceof NavigationEnd),
+    startWith(null),
+    map(() => {
+      let context: CompanyWorkspace | undefined;
+      for (let route: ActivatedRouteSnapshot | null = this.router.routerState.snapshot.root; route; route = route.firstChild) {
+        const next = route.data['access']?.context as CompanyWorkspace | undefined;
+        if (next?.company.status === 'ACTIVE') context = next;
+      }
+      return context;
+    }),
+  ), { requireSync: true });
   isApplicationMenuOpen = false;
   readonly isMobileOpen$;
 

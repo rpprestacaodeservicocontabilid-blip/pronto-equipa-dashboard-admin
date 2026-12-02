@@ -32,6 +32,16 @@
         <a class="section-link" [routerLink]="[]" [queryParams]="{tab: entry[0]}" [attr.aria-current]="tab() === entry[0] ? 'page' : null">{{ entry[1] }}</a>
       }
     </nav>
+    @if (current.previousContractId || successor()) {
+      <div class="flex flex-wrap gap-3">
+        @if (current.previousContractId; as previous) {
+          <a class="action" [routerLink]="['/contracts', context.company.id, 'details', previous]" i18n="@@contracts-previous-contract">Previous contract</a>
+        }
+        @if (successor(); as next) {
+          <a class="action" [routerLink]="['/contracts', context.company.id, 'details', next]" i18n="@@contracts-successor-contract">Successor contract</a>
+        }
+      </div>
+    }
     @switch (tab()) {
       @case ('overview') {
         <app-component-card i18n-title="@@contracts-contract-summary" title="Contract summary">

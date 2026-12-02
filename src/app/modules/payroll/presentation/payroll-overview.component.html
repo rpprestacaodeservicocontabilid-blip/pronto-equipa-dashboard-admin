@@ -46,7 +46,18 @@
         <dt class="text-sm text-gray-600 dark:text-gray-400" i18n="@@payroll-calculated-employee-results">Calculated employee results</dt><dd class="mt-2 text-2xl font-semibold text-gray-900 dark:text-white">{{ indicator.data.employees }}</dd>
       </div>
       <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
-        <dt class="text-sm text-gray-600 dark:text-gray-400" i18n="@@payroll-net-calculated-regular">Net calculated · regular runs</dt><dd class="mt-2 text-2xl font-semibold text-gray-900 dark:text-white">{{ indicator.data.net.join(' · ') || '—' }}</dd>
+        <dt class="text-sm text-gray-600 dark:text-gray-400" i18n="@@payroll-net-calculated-regular">Net calculated · regular runs</dt>
+        <dd class="mt-2 text-2xl font-semibold text-gray-900 dark:text-white">
+          @if (indicator.data.net.length) {
+            {{ indicator.data.net.join(' · ') }}
+          } @else if (indicator.data.regularCalculationFailed) {
+            <ng-container i18n="@@payroll-calculation-failed">Calculation failed</ng-container>
+          } @else if (indicator.data.waitingForRegularCalculation) {
+            <ng-container i18n="@@payroll-not-calculated">Not yet calculated</ng-container>
+          } @else {
+            <ng-container i18n="@@payroll-no-calculation-data">No calculation data</ng-container>
+          }
+        </dd>
       </div>
       <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
         <dt class="text-sm text-gray-600 dark:text-gray-400" i18n="@@payroll-pending-runs">Pending runs</dt><dd class="mt-2 text-2xl font-semibold text-gray-900 dark:text-white">{{ indicator.data.pending }}</dd>

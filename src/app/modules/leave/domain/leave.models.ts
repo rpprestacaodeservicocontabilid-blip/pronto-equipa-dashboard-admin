@@ -12,6 +12,7 @@ export const LEAVE_TYPES = {
 export type LeaveType = keyof typeof LEAVE_TYPES;
 
 export interface Segment { startDate: string; endDate: string }
+export interface DraftSegment extends Segment { days?: number | null }
 export interface LeavePeriod extends Segment { id: string; calculatedDays: number }
 export interface LeaveDecision {
   id: number | null;
@@ -39,7 +40,7 @@ export interface LeaveRequest extends Segment {
 export interface DraftInput {
   leaveType: LeaveType;
   reason: string | null;
-  segments: Segment[];
+  segments: DraftSegment[];
 }
 export interface RequestFilter {
   employeeId?: string;
@@ -63,6 +64,8 @@ export interface LeaveBalance {
   reserved: number;
   used: number;
   available: number;
+  year?: number;
+  approvedDays?: number;
 }
 export const MOVEMENTS = ['ACCRUAL', 'ADJUSTMENT', 'RESERVATION', 'RELEASE', 'USAGE'] as const;
 export type MovementType = typeof MOVEMENTS[number];

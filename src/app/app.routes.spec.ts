@@ -263,10 +263,15 @@ describe('Dashboard entry routes', () => {
     requests.expectOne(request => request.url === '/api/v1/contracts').flush({
       data: [], pagination: { page: 1, limit: 100, total: 0, totalPages: 0 },
     });
+    requests.expectOne(request => request.url === '/api/v1/contracts/compliance').flush({
+      data: [{ id: 'contract-overdue', contractNumber: 'CT-OVERDUE', status: 'ACTIVE', daysRemaining: -1 }],
+      pagination: { page: 1, limit: 100, total: 1, totalPages: 1 },
+    });
     requests.expectOne('/api/v1/contracts/types').flush({ data: [] });
     harness.detectChanges();
     expect(harness.routeNativeElement?.textContent).toContain('Example Company');
     expect(harness.routeNativeElement?.textContent).toContain('Total contracts');
+    expect(harness.routeNativeElement?.textContent).toContain('CT-OVERDUE');
     expect(harness.routeNativeElement?.textContent).not.toContain('New contract');
     requests.verify();
   });

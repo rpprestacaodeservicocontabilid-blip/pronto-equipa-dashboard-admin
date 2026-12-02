@@ -138,5 +138,10 @@
   "payslips-worker": "Empleado",
   "payslips-worker-id": "ID del empleado",
   "payslips-workers": "Empleados",
-  "payslips-workers-processed": "Empleados procesados"
+  "payslips-workers-processed": "Empleados procesados",
+  "company-payslips-paid-amount": "Importe pagado",
+  "company-payslips-outstanding-balance": "Saldo pendiente",
+  "company-payslips-original-net": "Neto original del cierre",
+  "company-payslips-confirmed-loan": "Deducción puntual de préstamo confirmada",
+  "company-payslips-excess-payment": "Los pagos superan el importe neto."
 }

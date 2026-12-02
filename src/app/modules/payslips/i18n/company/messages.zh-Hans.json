@@ -138,5 +138,10 @@
   "payslips-worker": "员工",
   "payslips-worker-id": "员工 ID",
   "payslips-workers": "员工",
-  "payslips-workers-processed": "已处理员工"
+  "payslips-workers-processed": "已处理员工",
+  "company-payslips-paid-amount": "已付金额",
+  "company-payslips-outstanding-balance": "待付余额",
+  "company-payslips-original-net": "结算时原始实发金额",
+  "company-payslips-confirmed-loan": "已确认的一次性贷款扣款",
+  "company-payslips-excess-payment": "付款金额超出实发金额。"
 }

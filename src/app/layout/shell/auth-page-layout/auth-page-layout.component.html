@@ -1,41 +1,33 @@
-<div class="relative p-6 bg-white z-1 dark:bg-gray-900 sm:p-0">
-  <label class="absolute top-4 end-4 z-20 sm:top-6 sm:end-6">
-    <span class="sr-only" i18n="@@ui-16us7mj">Language</span>
-    <select class="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 shadow-theme-xs dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200"
-      [value]="currentLocale" (change)="selectLocale($any($event.target).value)">
-      @for (language of languages; track language.id) {
-        <option [value]="language.id" [selected]="currentLocale === language.id" [lang]="language.id">{{ language.name }}</option>
-      }
-    </select>
-  </label>
-  <div
-    class="relative flex min-h-dvh w-full flex-col justify-center lg:flex-row dark:bg-gray-900 sm:p-0"
-  >
-    <ng-content></ng-content>
-    <div
-      class="relative hidden w-full items-center bg-brand-950 dark:bg-white/5 lg:grid lg:w-1/2"
-    >
-      <div class="flex items-center justify-center z-1">
-        <!-- ===== Common Grid Shape Start ===== -->
-        <app-grid-shape />
-        <div class="flex max-w-xs flex-col items-center gap-3">
-          <a routerLink="/" class="flex items-center gap-3 text-title-sm font-semibold text-white">
-            <img
-              width="32"
-              height="32"
-              src="/images/logo/logo-icon.svg"
-              alt=""
-            />
-            PRONTOEQUIPAS
-          </a>
-          <p class="text-center text-gray-400 dark:text-white/60">
-            <ng-container i18n="@@platform-administration">Platform administration</ng-container>
-          </p>
-        </div>
-      </div>
+<div class="relative flex min-h-dvh flex-col border-t-2 border-brand-500 bg-white dark:bg-gray-900">
+  <div class="z-20 flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6 lg:absolute lg:end-0 lg:top-0 lg:justify-end">
+    <a routerLink="/" class="rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-500 lg:hidden">
+      <img src="/brand/signature.svg" class="h-auto w-32 dark:hidden" width="1580" height="270" alt="PRONTOEQUIPAS" />
+      <img src="/brand/signature-dark.svg" class="hidden h-auto w-32 dark:block" width="1580" height="270" alt="PRONTOEQUIPAS" />
+    </a>
+    <div class="ms-auto flex items-center gap-2">
+      <label>
+        <span class="sr-only" i18n="@@ui-16us7mj">Language</span>
+        <select class="h-10 max-w-40 rounded-xl border border-gray-200 bg-white px-2 text-sm text-gray-800 focus-visible:outline-2 focus-visible:outline-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200"
+          [value]="currentLocale" (change)="selectLocale($any($event.target).value)">
+          @for (language of languages; track language.id) {
+            <option [value]="language.id" [selected]="currentLocale === language.id" [lang]="language.id">{{ language.name }}</option>
+          }
+        </select>
+      </label>
+      <app-appearance-picker />
     </div>
-    <div class="fixed z-50 hidden bottom-6 ltr:right-6 rtl:left-6 sm:block">
-      <app-theme-toggle-two />
+  </div>
+  <div class="ux-auth-entry flex min-w-0 flex-1 flex-col px-4 sm:px-6 lg:flex-row lg:px-0">
+    <ng-content />
+    <div class="brand-auth-panel relative isolate hidden w-1/2 shrink-0 place-items-center overflow-hidden p-12 text-white lg:grid">
+      <img src="/brand/symbol-white.svg" class="pointer-events-none absolute -bottom-12 -end-20 h-auto w-3/4 opacity-[0.07]"
+        width="680" height="365" alt="" />
+      <div class="relative w-full max-w-md text-center">
+        <a routerLink="/" class="inline-block w-full rounded-sm focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-white">
+          <img src="/brand/signature-white.svg" class="h-auto w-full" width="1580" height="270" alt="PRONTOEQUIPAS" />
+        </a>
+        <p class="mt-6 text-base text-white/80" i18n="@@platform-administration">Platform administration</p>
+      </div>
     </div>
   </div>
 </div>

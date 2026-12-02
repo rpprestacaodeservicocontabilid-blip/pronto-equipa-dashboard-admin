@@ -45,7 +45,7 @@
                 <td class="table-cell"><a class="font-semibold text-brand-700 dark:text-brand-300" [routerLink]="['/leave', context.company.id, 'requests', row.id]">{{ directory.name(row.employeeId) }}</a>
                   <span class="block text-xs">{{ directory.employee(row.employeeId)?.employeeNumber || typeNames[row.leaveType] }}</span></td>
                 <td class="table-cell">{{ directory.department(row.employeeId) }}</td>
-                <td class="table-cell">{{ row.startDate | date:'mediumDate':'UTC' }} – {{ row.endDate | date:'mediumDate':'UTC' }}</td>
+                <td class="table-cell">{{ civilDate(row.startDate) }} – {{ civilDate(row.endDate) }}</td>
                 <td class="table-cell">{{ row.requestedDays }}</td>
                 <td class="table-cell">{{ (row.submittedAt | date:'mediumDate') || '—' }}</td>
                 <td class="table-cell">{{ statusNames[row.status] }}</td>

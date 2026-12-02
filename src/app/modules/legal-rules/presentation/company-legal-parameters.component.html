@@ -1,0 +1,98 @@
+<section class="rounded-xl border border-gray-200 bg-white p-5 text-gray-800 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-100 space-y-4">
+  <h2 class="text-lg font-semibold">Elegibilidade administrativa do mês</h2>
+  <p class="text-sm text-gray-600 dark:text-gray-400">A elegibilidade verifica as vigências de IRT e INSS para o mês inteiro. A versão e o ano suportados pelo motor salarial são verificados no processamento.</p>
+  @if (busy()) { <p role="status">A comunicar com a API…</p> }
+  @if (error()) { <p role="alert" class="feedback">{{ error() }}</p> }
+  <form class="flex flex-wrap items-end gap-3" (ngSubmit)="check()">
+    <label class="field">Mês <input class="control" type="month" name="month" required [(ngModel)]="month" /></label>
+    <button class="action" [disabled]="busy() || !month">Verificar vigência</button>
+  </form>
+  @if (eligibility(); as result) {
+    <p role="status">{{ date(result.start) }} a {{ date(result.end) }} · {{ result.eligible ? 'Elegível administrativamente' : 'Validação em falta' }}</p>
+    <dl class="grid gap-3 sm:grid-cols-2">
+      <div><dt class="font-semibold">IRT</dt><dd>@for (rule of result.irt; track $index) { <p>{{ rule.title }}</p> } @empty { Sem parâmetro validado }</dd></div>
+      <div><dt class="font-semibold">INSS</dt><dd>@for (rule of result.inss; track $index) { <p>{{ rule.title }}</p> } @empty { Sem parâmetro validado }</dd></div>
+    </dl>
+  }
+</section>
+
+<section class="rounded-xl border border-gray-200 bg-white p-5 text-gray-800 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-100 space-y-4">
+  <h2 class="text-lg font-semibold">Parâmetros da empresa</h2>
+  <div class="overflow-x-auto">
+    <table class="w-full text-start text-sm">
+      <thead class="table-heading"><tr><th scope="col">Categoria</th><th scope="col">Parâmetro</th><th scope="col">Vigência</th><th scope="col">Estado</th><th scope="col">Acções</th></tr></thead>
+      <tbody>
+        @for (row of rows(); track row.id) {
+          <tr>
+            <td class="table-cell">{{ row.parameter.category === 'OTHER' ? 'Outra' : row.parameter.category }}</td>
+            <th scope="row" class="table-cell text-start">{{ row.parameter.title }}</th>
+            <td class="table-cell">{{ date(row.parameter.effectiveFrom) }} a {{ row.parameter.effectiveTo ? date(row.parameter.effectiveTo) : 'Sem termo' }}</td>
+            <td class="table-cell">{{ states[row.state] }} · Versão {{ row.version }}</td>
+            <td class="table-cell">
+              <div class="flex flex-wrap gap-2">
+                <button class="action" [disabled]="busy()" (click)="inspect(row)">Histórico</button>
+                @if (row.state !== 'VALIDATED') {
+                  <button class="action" [disabled]="busy()" (click)="edit(row)">{{ row.state === 'REVOKED' ? 'Nova versão' : 'Editar pendente' }}</button>
+                }
+                @if (canDecide()) {
+                  @if (row.state === 'PENDING') {
+                    <button class="action" [disabled]="busy()" (click)="decide(row, 'validate')">Validar</button>
+                  } @else if (row.state === 'VALIDATED') {
+                    <button class="action" [disabled]="busy()" (click)="revoking = row; reason = ''">Revogar</button>
+                  }
+                }
+              </div>
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="5">{{ busy() ? 'A carregar…' : 'Sem parâmetros disponíveis.' }}</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  @if (revoking; as row) {
+    <form class="space-y-3" (ngSubmit)="decide(row, 'revoke')">
+      <p class="font-semibold">Revogar {{ row.parameter.title }}</p>
+      <label class="field">Fundamento <textarea class="control" name="reason" maxlength="1000" required [(ngModel)]="reason"></textarea></label>
+      <div class="flex flex-wrap gap-2">
+        <button class="action action-primary" [disabled]="busy() || !reason.trim()">Confirmar revogação</button>
+        <button class="action" type="button" (click)="revoking = null">Cancelar</button>
+      </div>
+    </form>
+  }
+  @if (history().length) {
+    <div class="space-y-2">
+      <h3 class="font-semibold">Histórico de versões e decisões</h3>
+      <ol class="space-y-2">
+        @for (row of history(); track row.id) {
+          <li class="rounded-lg border border-gray-200 p-3 dark:border-gray-700">
+            <p>{{ row.parameter.title }} · {{ states[row.state] }} · Versão {{ row.version }} · Revisão {{ row.revision }}</p>
+            <p>{{ date(row.parameter.effectiveFrom) }} a {{ row.parameter.effectiveTo ? date(row.parameter.effectiveTo) : 'Sem termo' }} · {{ row.parameter.source }}</p>
+            <p>Utilizador {{ row.actorId }} · <time [attr.datetime]="row.createdAt">{{ row.createdAt }}</time></p>
+            @if (row.reason) { <p>{{ row.reason }}</p> }
+          </li>
+        }
+      </ol>
+    </div>
+  }
+</section>
+<section class="rounded-xl border border-gray-200 bg-white p-5 text-gray-800 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-100 space-y-4">
+  <h2 class="text-lg font-semibold">{{ editing ? editing.parameter.title : 'Novo parâmetro' }}</h2>
+  <form class="space-y-4" #parameterForm="ngForm" (ngSubmit)="save()">
+    <fieldset class="grid gap-3 md:grid-cols-3" [disabled]="busy()">
+      <label class="field">Categoria
+        <select class="control" name="category" [(ngModel)]="draft.category" [disabled]="!!editing">
+          <option value="IRT">IRT</option><option value="INSS">INSS</option><option value="OTHER">Outra</option>
+        </select>
+      </label>
+      <label class="field">Início da vigência <input class="control" type="date" name="effectiveFrom" required [(ngModel)]="draft.effectiveFrom" /></label>
+      <label class="field">Fim da vigência <input class="control" type="date" name="effectiveTo" [(ngModel)]="draft.effectiveTo" /></label>
+      <label class="field">Título <input class="control" name="title" maxlength="200" required [(ngModel)]="draft.title" /></label>
+      <label class="field md:col-span-2">Fonte <textarea class="control" rows="2" name="source" maxlength="2000" required [(ngModel)]="draft.source"></textarea></label>
+    </fieldset>
+    <div class="flex flex-wrap gap-2">
+      <button class="action action-primary" [disabled]="parameterForm.invalid || busy()">Guardar parâmetro pendente</button>
+      @if (editing) { <button type="button" class="action" [disabled]="busy()" (click)="edit(null)">Cancelar edição</button> }
+    </div>
+  </form>
+</section>

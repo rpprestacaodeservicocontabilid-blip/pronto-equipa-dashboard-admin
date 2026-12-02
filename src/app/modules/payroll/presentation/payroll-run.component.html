@@ -1,4 +1,11 @@
 <a class="action" [routerLink]="['/payroll', context().company.id, section().path]" i18n="@@payroll-back-section">Back to {{ section().title }}</a>
+@if (context().permissions.includes('payroll:results:read-sensitive') && run(); as preparedRun) {
+  <button class="action ms-2" type="button" (click)="showPreparation.set(!showPreparation())"
+    [attr.aria-expanded]="showPreparation()" i18n="@@payroll-salary-preparation">Salary preparation</button>
+  @if (showPreparation()) {
+    <app-payroll-preparation [context]="context()" [run]="preparedRun" (changed)="refreshRun()" />
+  }
+}
 @let response = state();
 @if (!response) {
   <p role="status" class="text-sm text-gray-600 dark:text-gray-400" i18n="@@payroll-loading-run">Loading payroll run…</p>
@@ -45,11 +52,11 @@
     @if (confirmation(); as action) {
       <form class="mt-4 space-y-3 rounded-xl border border-warning-200 p-4 dark:border-warning-500/30" (ngSubmit)="execute(action)">
         <p class="text-sm text-gray-700 dark:text-gray-300">{{ action.confirmation }}</p>
-        @if (action.id === 'reject') {
-          <label class="field max-w-lg"><ng-container i18n="@@payroll-rejection-reason">Rejection reason</ng-container> <textarea class="control" name="reason" maxlength="1000" required rows="3" [(ngModel)]="reason" [disabled]="busy()"></textarea></label>
+        @if (action.reasonMin) {
+          <label class="field max-w-lg"><ng-container i18n="@@payroll-action-reason">Reason</ng-container> <textarea class="control" name="reason" maxlength="1000" required rows="3" [(ngModel)]="reason" [disabled]="busy()"></textarea></label>
         }
         <div class="flex flex-wrap gap-2">
-          <button class="action action-primary" type="submit" [disabled]="busy() || syncing() || !!progressError() || (action.id === 'reject' && !reason.trim())"><ng-container i18n="@@payroll-confirm">Confirm</ng-container> {{ action.label.toLowerCase() }}</button>
+          <button class="action action-primary" type="submit" [disabled]="busy() || syncing() || !!progressError() || reason.trim().length < (action.reasonMin ?? 0)"><ng-container i18n="@@payroll-confirm">Confirm</ng-container> {{ action.label.toLowerCase() }}</button>
           <button class="action" type="button" [disabled]="busy()" (click)="confirmation.set(null)"><ng-container i18n="@@payroll-back">Back</ng-container></button>
         </div>
       </form>

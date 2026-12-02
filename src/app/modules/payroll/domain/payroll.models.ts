@@ -3,7 +3,7 @@ import type { EngineIssue, EngineLine, EngineTrace } from '../../payroll-engine/
 export const RUN_TYPES = ['REGULAR', 'OFF_CYCLE', 'SUPPLEMENTARY', 'RETROACTIVE', 'CORRECTION', 'TERMINATION', 'SIMULATION'] as const;
 export const RUN_STATUSES = [
   'DRAFT', 'VALIDATING', 'VALIDATION_FAILED', 'PROCESSING', 'PARTIALLY_PROCESSED', 'FAILED',
-  'READY_FOR_REVIEW', 'SUBMITTED', 'APPROVED', 'REJECTED', 'CLOSED', 'CANCELLED',
+  'READY_FOR_REVIEW', 'SUBMITTED', 'APPROVED', 'REJECTED', 'CLOSED', 'CANCELLED', 'ANNULLED',
 ] as const;
 export const RUN_TITLES: Record<RunType, string> = {
   REGULAR: $localize`:@@payroll-run-type-regular:Regular`, OFF_CYCLE: $localize`:@@payroll-run-type-off-cycle:Off-cycle`,
@@ -15,7 +15,7 @@ export type RunType = typeof RUN_TYPES[number];
 export type RunStatus = typeof RUN_STATUSES[number];
 export type ExecutionScope = 'INDIVIDUAL' | 'COLLECTIVE';
 export type PeriodStatus = 'DRAFT' | 'OPEN' | 'CLOSED';
-export type RunAction = 'validate' | 'process' | 'retry-failed' | 'cancel' | 'submit' | 'approve' | 'reject' | 'close' | 'payment-instructions';
+export type RunAction = 'validate' | 'process' | 'retry-failed' | 'cancel' | 'submit' | 'approve' | 'reject' | 'close' | 'annul' | 'payment-instructions';
 export type ReportType = 'summary' | 'deductions' | 'employer-costs';
 export type ExportFormat = 'PDF' | 'XLSX';
 
@@ -29,6 +29,9 @@ export interface PayrollPeriod extends PeriodDates {
 export interface PayrollRun {
   id: string;
   periodId: string;
+  year?: number;
+  month?: number;
+  sequence?: number;
   runType: RunType;
   executionScope: ExecutionScope;
   employeeIds: string[];
@@ -91,6 +94,7 @@ export type PayrollClosing = WorkflowRecord<{
   closingHash: string;
 }>;
 export type PayrollInstruction = WorkflowRecord<{ amount: string; currency: string; reference: string; resultId: string }>;
+export type PayrollAnnulment = WorkflowRecord<{ reason: string; actorUserId: number; annulledAt: string }>;
 export type PayrollPolicy = WorkflowRecord<{ code: string; requiredApprovals: number; actorUserId: number }>;
 export type SummaryReportRow = PayrollAmounts & { runId: string; runType: RunType; employees: number };
 export type LineReportRow = PayrollLine & { runId: string; employeeId: string; currency?: string };

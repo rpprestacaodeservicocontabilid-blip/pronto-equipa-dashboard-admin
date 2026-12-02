@@ -14,7 +14,7 @@ const grant = employeeGrants;
 export interface EmployeeSection {
   path: string;
   title: string;
-  view: 'overview' | 'directory' | 'new' | 'imports' | 'exports' | 'profile' | 'personal' | 'professional' | 'status' | 'bank' | 'dependents' | 'history' | 'documents' | 'complementary' | 'registrations' | 'reports';
+  view: 'overview' | 'directory' | 'new' | 'imports' | 'exports' | 'profile' | 'personal' | 'professional' | 'status' | 'bank' | 'dependents' | 'history' | 'documents' | 'complementary' | 'registrations' | 'reports' | 'allowances' | 'disciplinary' | 'cessation' | 'rent' | 'legal-parameters' | 'company-assistant';
   grants: readonly string[];
   status?: EmployeeStatus;
   profileSection?: ProfileSection;
@@ -27,6 +27,11 @@ export const EMPLOYEE_SECTIONS: readonly EmployeeSection[] = [
   { path: 'on-leave', title: $localize`:@@employees-employees-on-leave:Employees on leave`, view: 'directory', grants: [grant.read], status: 'ON_LEAVE' },
   { path: 'admissions', title: $localize`:@@employees-admissions:Admissions`, view: 'directory', grants: [grant.read] },
   { path: 'departures', title: $localize`:@@employees-departures:Departures`, view: 'directory', grants: [grant.read], status: 'TERMINATED' },
+  { path: 'disciplinary', title: $localize`:@@disciplinary-title:Disciplinary proceedings`, view: 'disciplinary', grants: ['disciplinary:read'] },
+  { path: 'contract-cessations', title: $localize`:@@cessation-title:Contract cessation`, view: 'cessation', grants: ['cessation:manage'] },
+  { path: 'rent', title: 'RENT anual', view: 'rent', grants: ['rent:manage'] },
+  { path: 'legal-parameters', title: 'Parâmetros legais', view: 'legal-parameters', grants: ['legal-parameters:manage'] },
+  { path: 'company-assistant', title: 'Assistente da empresa', view: 'company-assistant', grants: ['ai-assistant:company:ask'] },
   { path: 'new', title: $localize`:@@employees-new-employee:New employee`, view: 'new', grants: [grant.create, grant.personalManage] },
   { path: 'registrations', title: $localize`:@@employees-registration-review:Registration review`, view: 'registrations', grants: [grant.read, grant.personalRead] },
   { path: 'imports', title: $localize`:@@employees-import-employees:Import employees`, view: 'imports', grants: [grant.import, grant.personalManage] },
@@ -40,6 +45,8 @@ export const EMPLOYEE_PROFILE: readonly EmployeeSection[] = [
     path: key, title: section.title, view: 'complementary', profileSection: key as ProfileSection, grants: [grant.read, section.read],
   })),
   { path: 'professional', title: $localize`:@@employees-professional-data:Professional data`, view: 'professional', grants: [grant.read] },
+  { path: 'allowances', title: $localize`:@@employees-recurring-allowances:Recurring allowances`, view: 'allowances',
+    grants: [grant.read, 'salary-structure:assignments:read'] },
   { path: 'status', title: $localize`:@@employees-employment-status:Employment status`, view: 'status', grants: [grant.read] },
   { path: 'bank', title: $localize`:@@employees-bank-account:Bank account`, view: 'bank', grants: [grant.read, grant.bankRead] },
   { path: 'dependents', title: $localize`:@@employees-dependents:Dependents`, view: 'dependents', grants: [grant.read, grant.dependentRead] },

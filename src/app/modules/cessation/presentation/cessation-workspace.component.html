@@ -1,0 +1,157 @@
+<app-component-card title="Contract cessation" i18n-title="@@cessation-title">
+  <p class="mb-4 text-sm text-gray-600 dark:text-gray-400" i18n="@@cessation-scope">Prepare a separate calculation for review. Saving it does not end employment or create a payroll payment.</p>
+  <form class="grid items-end gap-3 sm:grid-cols-2" (ngSubmit)="load()">
+    <app-employee-lookup [context]="context()" [includeArchived]="true" [employeeId]="employeeId" (employeeIdChange)="employeeId = $event; keyChanged()" [disabled]="busy() || file.busy()" />
+    <div class="space-y-2">
+      <label class="field"><ng-container i18n="@@cessation-end-date">Last day of employment</ng-container>
+        <input class="control" type="date" min="1000-01-01" name="endDate" [ngModel]="endDate" (ngModelChange)="endDate = $event; keyChanged()" [disabled]="busy() || file.busy()" />
+      </label>
+      <button type="submit" class="action action-primary" [disabled]="busy() || file.busy() || !employeeId || !endDate" i18n="@@cessation-load">Load or reload preparation</button>
+    </div>
+  </form>
+</app-component-card>
+@if (error()) { <p class="feedback" role="alert">{{ error() }}</p> }
+@if (notice()) { <p class="notice" role="status">{{ notice() }}</p> }
+@if (current(); as key) {
+  <app-component-card title="Gross entitlements" i18n-title="@@cessation-gross-title">
+    <dl class="mb-4 grid gap-3 rounded-lg border border-gray-200 p-3 text-sm dark:border-gray-800 sm:grid-cols-3">
+      <div><dt class="font-medium" i18n="@@cessation-admission">Admission date</dt><dd>{{ date(key.sources.admissionDate) }}</dd></div>
+      <div><dt class="font-medium" i18n="@@cessation-base">Historical monthly base</dt><dd>{{ money(key.sources.base) }} · {{ date(key.sources.salaryEffectiveFrom) }}</dd></div>
+      <div><dt class="font-medium" i18n="@@cessation-seniority">Complete months of service</dt><dd>{{ key.service.fullMonths }}</dd></div>
+      <div><dt class="font-medium" i18n="@@cessation-indemnity-years">Years for compensation</dt><dd>{{ key.service.indemnityYears }}</dd></div>
+      <div><dt class="font-medium" i18n="@@cessation-revision">Revision</dt><dd>{{ key.revision || '—' }}</dd></div>
+    </dl>
+    <form class="space-y-4" (ngSubmit)="saveGross(key)" (input)="invalidateGross()" (change)="invalidateGross()">
+      <fieldset class="grid gap-3 sm:grid-cols-2" [disabled]="busy() || file.busy()">
+        <label class="field"><ng-container i18n="@@cessation-reason">Reason</ng-container>
+          <select class="control" name="reason" [(ngModel)]="gross.reason" required><option value="">—</option>@for (reason of reasons; track reason.value) { <option [value]="reason.value">{{ reason.label }}</option> }</select>
+        </label>
+        <label class="field"><ng-container i18n="@@cessation-effective-months">Confirmed months of effective service this year</ng-container>
+          <input class="control" name="effectiveMonths" type="number" min="0" [max]="key.service.maxEffectiveMonths" step="1" [(ngModel)]="gross.effectiveMonths" required />
+        </label>
+        @if (gross.reason === 'WRITTEN_AGREEMENT') {
+          <label class="field"><ng-container i18n="@@cessation-agreement-amount">Written agreement amount (Kz)</ng-container>
+            <input class="control" name="agreementAmount" inputmode="decimal" maxlength="25" [(ngModel)]="gross.agreementAmount" />
+          </label>
+        }
+        <label class="field"><ng-container i18n="@@cessation-basis">Documented grounds</ng-container>
+          <textarea class="control" name="documentationBasis" maxlength="4000" rows="3" [(ngModel)]="gross.documentationBasis"></textarea>
+        </label>
+        <label class="field"><ng-container i18n="@@cessation-documents">Supporting document references, one per line</ng-container>
+          <textarea class="control" name="documents" maxlength="25050" rows="3" [(ngModel)]="documentaryReferences"></textarea>
+        </label>
+      </fieldset>
+      <fieldset class="grid gap-3 sm:grid-cols-2" [disabled]="busy() || file.busy()">
+        <legend class="mb-2 font-semibold" i18n="@@cessation-unused-vacation">Unused leave</legend>
+        <label class="field"><ng-container i18n="@@cessation-vacation-vested">Vested days</ng-container><input class="control" name="vestedDays" inputmode="decimal" [(ngModel)]="gross.vacation.vestedDays" /></label>
+        <label class="field"><ng-container i18n="@@cessation-vacation-proportional">Proportional days</ng-container><input class="control" name="proportionalDays" inputmode="decimal" [(ngModel)]="gross.vacation.proportionalDays" />
+          <small i18n="@@cessation-vacation-suggested">Suggestion to review · {{ (gross.effectiveMonths || 0) * 2 }} days</small></label>
+        <label class="field"><ng-container i18n="@@cessation-vacation-day-value">Daily value (Kz)</ng-container><input class="control" name="dailyValue" inputmode="decimal" [(ngModel)]="gross.vacation.dailyValue" /></label>
+        <label class="field"><ng-container i18n="@@cessation-vacation-day-basis">Basis for the daily value</ng-container><input class="control" name="dailyValueBasis" maxlength="4000" [(ngModel)]="gross.vacation.dailyValueBasis" /></label>
+      </fieldset>
+      <div class="grid gap-4 sm:grid-cols-2">
+        @for (item of gratifications; track item.key) {
+          <fieldset class="space-y-2" [disabled]="busy() || file.busy()">
+            <legend class="mb-2 font-semibold">{{ item.label }}</legend>
+            <label class="field"><ng-container i18n="@@cessation-percentage">Percentage</ng-container><input class="control" [name]="item.key + '_percentage'" inputmode="decimal" [(ngModel)]="gross[item.key].percentage" /></label>
+            <label class="field"><ng-container i18n="@@cessation-already-paid">Already paid (Kz)</ng-container><input class="control" [name]="item.key + '_paid'" inputmode="decimal" [(ngModel)]="gross[item.key].paid" /></label>
+          </fieldset>
+        }
+      </div>
+      <fieldset class="grid gap-3 sm:grid-cols-2" [disabled]="busy() || file.busy()">
+        @for (item of grossAmounts; track item.key) {
+          <label class="field">{{ item.label }}<input class="control" [name]="item.key" inputmode="decimal" [(ngModel)]="gross[item.key]" /></label>
+        }
+      </fieldset>
+      <fieldset class="space-y-2" [disabled]="busy() || file.busy()">
+        <legend class="mb-2 font-semibold" i18n="@@cessation-confirmations">Confirmations</legend>
+        @for (check of grossChecks; track check.key) { <label class="flex items-center gap-2 text-sm"><input type="checkbox" [name]="check.key" [(ngModel)]="gross.confirmations[check.key]" />{{ check.label }}</label> }
+      </fieldset>
+      <button class="action action-primary" type="submit" [disabled]="busy() || file.busy()" i18n="@@cessation-save-gross">Calculate and save gross entitlements</button>
+    </form>
+  </app-component-card>
+
+  @if (saved(); as preparation) {
+    <app-component-card title="Saved gross calculation" i18n-title="@@cessation-saved-gross-title">
+      <dl class="grid gap-3 text-sm sm:grid-cols-2 xl:grid-cols-3">
+        <div><dt class="font-medium" i18n="@@cessation-compensation">Compensation</dt><dd>{{ money(preparation.result.compensation) }} · {{ preparation.result.compensationBasis }}</dd></div>
+        <div><dt class="font-medium" i18n="@@cessation-unused-vacation">Unused leave</dt><dd>{{ money(preparation.result.unusedVacation) }}</dd></div>
+        @for (item of gratifications; track item.key) {
+          @let balance = preparation.result[item.key];
+          <div><dt class="font-medium">{{ item.label }}</dt><dd i18n="@@cessation-gratuity-breakdown">Proportional {{ money(balance.proportional) }} · Paid {{ money(balance.paid) }} · Due {{ money(balance.due) }} · Overpaid {{ money(balance.overpaid) }}</dd></div>
+        }
+        @for (item of grossAmounts; track item.key) { <div><dt class="font-medium">{{ item.label }}</dt><dd>{{ money(preparation.result[item.key]) }}</dd></div> }
+        <div><dt class="font-medium" i18n="@@cessation-gross-total">Gross total</dt><dd class="font-semibold">{{ money(preparation.result.grossTotal) }}</dd></div>
+      </dl>
+    </app-component-card>
+    @if (grossConfirmed()) {
+      <app-component-card title="Net calculation · 2026" i18n-title="@@cessation-net-title">
+        <form class="space-y-4" (ngSubmit)="previewNet(key)" (input)="invalidateNet()" (change)="invalidateNet()">
+          <fieldset class="grid gap-3 sm:grid-cols-2" [disabled]="busy() || file.busy()">
+            <label class="field"><ng-container i18n="@@cessation-month">Tax and contribution month</ng-container><input class="control" type="month" name="month" min="2026-01" max="2026-12" [(ngModel)]="fiscalMonth" /></label>
+            <label class="field"><ng-container i18n="@@cessation-regime">INSS regime</ng-container><select class="control" name="regime" [(ngModel)]="regime">
+              <option value="GENERAL" i18n="@@cessation-general">General</option><option value="RETIRED" i18n="@@cessation-retired">Retired</option>
+            </select></label>
+            @if (preparation.result.unpaidGrossWages !== '0.00') {
+              <label class="field"><ng-container i18n="@@cessation-wages-evidence">Evidence for unpaid wages</ng-container><textarea class="control" name="unpaidWagesEvidence" maxlength="2000" [(ngModel)]="unpaidWagesEvidence"></textarea></label>
+            }
+            @if (preparation.result.otherCredits !== '0.00') {
+              <label class="field"><ng-container i18n="@@cessation-credit-classification">Classification of other credits</ng-container><select class="control" name="creditType" [(ngModel)]="creditType">
+                <option value="NONE">—</option><option value="REMUNERATION" i18n="@@cessation-remuneration">Cash remuneration</option>
+                <option value="DOCUMENTED_TRAVEL_REIMBURSEMENT" i18n="@@cessation-travel">Documented travel reimbursement</option>
+              </select></label>
+              @if (creditType === 'DOCUMENTED_TRAVEL_REIMBURSEMENT') {
+                <label class="field"><ng-container i18n="@@cessation-travel-evidence">Travel reimbursement evidence</ng-container><textarea class="control" name="creditEvidence" maxlength="2000" [(ngModel)]="creditEvidence"></textarea></label>
+              }
+            }
+            <label class="field"><ng-container i18n="@@cessation-deductions">Other deductions (Kz)</ng-container><input class="control" name="deductions" inputmode="decimal" [(ngModel)]="deductions" /></label>
+            <label class="field"><ng-container i18n="@@cessation-deductions-approval">Basis and authorization for other deductions</ng-container><textarea class="control" name="authorization" maxlength="2000" [(ngModel)]="authorization"></textarea></label>
+          </fieldset>
+          <fieldset class="space-y-2" [disabled]="busy() || file.busy()">
+            <legend class="mb-2 font-semibold" i18n="@@cessation-confirmations">Confirmations</legend>
+            @for (check of fiscalChecks; track check.key) { <label class="flex items-center gap-2 text-sm"><input type="checkbox" [name]="check.key" [(ngModel)]="fiscalConfirmed[check.key]" />{{ check.label }}</label> }
+          </fieldset>
+          <fieldset class="space-y-2" [disabled]="busy() || file.busy()">
+            <legend class="mb-2 font-semibold" i18n="@@cessation-excluded-cases">Cases requiring a separate calculation</legend>
+            @for (check of fiscalExclusions; track check.key) { <label class="flex items-center gap-2 text-sm"><input type="checkbox" [name]="check.key" [(ngModel)]="exceptions[check.key]" />{{ check.label }}</label> }
+          </fieldset>
+          <button class="action action-primary" type="submit" [disabled]="busy() || file.busy()" i18n="@@cessation-preview-net">Calculate net for review</button>
+        </form>
+      </app-component-card>
+    }
+    @if (preview()?.fiscalMemory || preparation.fiscalMemory; as memory) {
+      <app-component-card title="Fiscal calculation record" i18n-title="@@cessation-net-memory">
+        <p class="mb-3 text-sm">{{ memory.input.month }} · {{ memory.rule.version }}</p>
+        <div class="overflow-x-auto">
+          <table class="w-full text-start text-sm"><thead class="table-heading"><tr>
+            <th i18n="@@cessation-fiscal-part">Amount</th><th i18n="@@cessation-prior">Previous</th><th i18n="@@cessation-current">Cessation</th><th i18n="@@cessation-monthly">Cumulative</th>
+          </tr></thead><tbody class="divide-y divide-gray-200 dark:divide-gray-800">
+            <tr><th class="table-cell font-medium" i18n="@@cessation-inss-base">INSS base</th><td class="table-cell">{{ money(memory.result.previous.inssBase) }}</td><td class="table-cell">{{ money(memory.result.current.inssBase) }}</td><td class="table-cell">{{ money(memory.result.monthly.inssBase) }}</td></tr>
+            <tr><th class="table-cell font-medium" i18n="@@cessation-irt-subject">Subject to IRT before INSS</th><td class="table-cell">{{ money(memory.result.previous.irtSubject) }}</td><td class="table-cell">{{ money(memory.result.current.irtSubject) }}</td><td class="table-cell">{{ money(memory.result.monthly.irtSubject) }}</td></tr>
+            <tr><th class="table-cell font-medium" i18n="@@cessation-irt-base">IRT taxable base</th><td class="table-cell">{{ money(memory.result.previous.irtBase) }}</td><td class="table-cell">—</td><td class="table-cell">{{ money(memory.result.monthly.irtBase) }}</td></tr>
+            <tr><th class="table-cell font-medium" i18n="@@cessation-inss-worker">Worker INSS</th><td class="table-cell">{{ money(memory.result.previous.inssEmployee) }}</td><td class="table-cell">{{ money(memory.result.current.inssEmployee) }}</td><td class="table-cell">{{ money(memory.result.monthly.inssEmployee) }}</td></tr>
+            <tr><th class="table-cell font-medium" i18n="@@cessation-inss-employer">Employer INSS</th><td class="table-cell">{{ money(memory.result.previous.inssEmployer) }}</td><td class="table-cell">{{ money(memory.result.current.inssEmployer) }}</td><td class="table-cell">{{ money(memory.result.monthly.inssEmployer) }}</td></tr>
+            <tr><th class="table-cell font-medium">IRT</th><td class="table-cell">{{ money(memory.result.previous.irt) }}</td><td class="table-cell">{{ money(memory.result.current.irt) }}</td><td class="table-cell">{{ money(memory.result.monthly.irt) }}</td></tr>
+          </tbody></table>
+        </div>
+        <dl class="my-4 grid gap-3 text-sm sm:grid-cols-2 xl:grid-cols-3">
+          <div><dt class="font-medium" i18n="@@cessation-after-tax">After INSS and IRT</dt><dd>{{ money(memory.result.afterTax) }}</dd></div>
+          <div><dt class="font-medium" i18n="@@cessation-deduction-limit">Other deductions limit</dt><dd>{{ money(memory.result.deductionLimit) }}</dd></div>
+          <div><dt class="font-medium" i18n="@@cessation-deductions">Other deductions (Kz)</dt><dd>{{ money(memory.result.otherDeductions) }}</dd></div>
+          <div><dt class="font-medium" i18n="@@cessation-net-total">Net cessation amount</dt><dd class="font-semibold">{{ money(memory.result.net) }}</dd></div>
+          <div><dt class="font-medium" i18n="@@cessation-employer-cost">Additional employer cost</dt><dd>{{ money(employerCost(memory)) }}</dd></div>
+        </dl>
+        @if (memory.closings.length) {
+          <p class="font-semibold text-sm" i18n="@@cessation-source-runs">Source payroll closings</p>
+          <ul class="my-2 space-y-1 text-sm">@for (closing of memory.closings; track closing.runId) { <li>{{ closing.sequence }} · {{ closing.runId }}</li> }</ul>
+        }
+        @if (preview()) {
+          <button type="button" class="action action-primary" [disabled]="busy() || file.busy()" (click)="saveNet(key)" i18n="@@cessation-save-net">Save the reviewed net calculation</button>
+        } @else if (preparation.kind === 'NET_CESSATION') {
+          <button type="button" class="action" [disabled]="busy() || file.busy()" (click)="pdf(key, preparation)" i18n="@@cessation-download-pdf">Download saved PDF</button>
+        }
+        @if (file.error()) { <p class="feedback mt-3" role="alert">{{ file.error() }}</p> }
+      </app-component-card>
+    }
+  }
+}

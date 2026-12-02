@@ -35,8 +35,47 @@
             <dl class="grid gap-3 sm:grid-cols-2">
               <div class="pr-stat"><dt i18n="@@reports-active-workers">Active workers</dt><dd>{{ indicators.workforce.active | number }}</dd></div>
               <div class="pr-stat"><dt i18n="@@reports-total-workers">Total registered workers</dt><dd>{{ indicators.workforce.total | number }}</dd></div>
+              <div class="pr-stat"><dt>Departamentos com equipa</dt><dd>{{ indicators.workforce.departmentsWithTeam ?? '—' }}</dd></div>
+              <div class="pr-stat"><dt>Trabalhadores sem departamento</dt><dd>{{ indicators.workforce.withoutDepartment ?? '—' }}</dd></div>
             </dl>
           </app-component-card>
+          @if (indicators.attendance; as attendance) {
+            <app-component-card title="Assiduidade do mês">
+              <p class="pr-muted mb-3">{{ attendance.month }}</p>
+              <dl class="grid gap-3 sm:grid-cols-2">
+                <div class="pr-stat"><dt>Registos de faltas</dt><dd>{{ attendance.absenceRecords }}</dd></div>
+                <div class="pr-stat"><dt>Trabalhadores em férias aprovadas</dt><dd>{{ attendance.workersOnVacation }}</dd></div>
+                <div class="pr-stat">
+                  <dt>Faltas por estado</dt>
+                  <dd>@for (entry of attendance.absencesByStatus | keyvalue; track entry.key) { <span class="me-3">{{ label(entry.key) }} · {{ entry.value }}</span> } @empty { — }</dd>
+                </div>
+                <div class="pr-stat">
+                  <dt>Pedidos de férias por estado</dt>
+                  <dd>@for (entry of attendance.vacationRequestsByStatus | keyvalue; track entry.key) { <span class="me-3">{{ label(entry.key) }} · {{ entry.value }}</span> } @empty { — }</dd>
+                </div>
+              </dl>
+            </app-component-card>
+          }
+          @if (indicators.workspacePayroll; as salary) {
+            <app-component-card title="Posição salarial do último mês com processamento activo">
+              @if (salary.month) {
+                <p class="pr-muted mb-3">{{ salary.month }}</p>
+                <dl class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                  <div class="pr-stat"><dt>Fechados</dt><dd>{{ salary.closedRuns }}</dd></div>
+                  <div class="pr-stat"><dt>Pendentes</dt><dd>{{ salary.pendingRuns }}</dd></div>
+                  <div class="pr-stat"><dt>Pendentes por estado</dt><dd>@for (entry of salary.pendingByStatus | keyvalue; track entry.key) { <span class="me-3">{{ label(entry.key) }} · {{ entry.value }}</span> } @empty { — }</dd></div>
+                  @if (salary.closed; as closed) {
+                    <div class="pr-stat"><dt>Líquido dos fechos</dt><dd>{{ amount(closed.netAmount, closed.currency) }}</dd></div>
+                    <div class="pr-stat"><dt>Pago</dt><dd>{{ amount(closed.paid, closed.currency) }}</dd></div>
+                    <div class="pr-stat"><dt>Saldo dos fechos</dt><dd>{{ closed.closingBalance === undefined ? '—' : amount(closed.closingBalance, closed.currency) }}</dd></div>
+                    @if (closed.closingBalance !== closed.balance) {
+                      <div class="pr-stat"><dt>Saldo de pagamentos após ajustes</dt><dd>{{ amount(closed.balance, closed.currency) }}</dd></div>
+                    }
+                  }
+                </dl>
+              } @else { <p class="pr-muted">Sem processamentos activos.</p> }
+            </app-component-card>
+          }
           @if (allowed('reports:payroll:read', 'reports:salary:read-sensitive')) {
             <app-component-card title="Closed payroll" i18n-title="@@reports-closed-payroll">
               <p class="pr-muted mb-3">{{ dateRange((activePeriod()?.from | date:'mediumDate') || firstAvailable, (activePeriod()?.to | date:'mediumDate') || latestAvailable) }} · <ng-container i18n="@@company-reports-personnel-cost-note">Personnel cost includes gross pay and employer charges.</ng-container></p>
@@ -63,6 +102,12 @@
             }
           }
         }
+      }
+      @case ('annual') {
+        @for (id of [workspace.company.id]; track id) { <app-salary-summary-report [context]="workspace" [annual]="true" /> }
+      }
+      @case ('centers') {
+        @for (id of [workspace.company.id]; track id) { <app-salary-summary-report [context]="workspace" [annual]="false" /> }
       }
       @case ('catalog') {
         <app-component-card [title]="section()?.domain ? section()!.title : availableReportsLabel">
@@ -228,6 +273,9 @@
     }
     @if (keys.includes('departmentId')) {
       <label class="pr-label"><ng-container i18n="@@reports-department-id">Department ID</ng-container><input class="pr-input" type="number" min="1" [(ngModel)]="filters.departmentId" [ngModelOptions]="{ standalone: true }"></label>
+    }
+    @if (keys.includes('days')) {
+      <label class="pr-label"><ng-container i18n="@@reports-contract-days">Contract expiry window (days)</ng-container><input class="pr-input" type="number" min="1" max="365" step="1" [(ngModel)]="filters.days" [ngModelOptions]="{ standalone: true }"></label>
     }
     @if (keys.includes('status')) {
       <label class="pr-label"><ng-container i18n="@@company-reports-status-code">Status code</ng-container><input class="pr-input" maxlength="30" [(ngModel)]="filters.status" [ngModelOptions]="{ standalone: true }"></label>

@@ -1,4 +1,4 @@
-import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
+import { DatePipe, DecimalPipe, KeyValuePipe, NgTemplateOutlet } from '@angular/common';
 import { Component, DestroyRef, LOCALE_ID, PendingTasks, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -14,19 +14,21 @@ import { CompanyIndicators, CompanyReport, CompanyReportResult, CustomPreview, C
   FilterKey, ReportConfiguration, ReportFile, ReportFilters, RunSummary, domainLabels, fieldLabel } from '../domain/company-reports.models';
 import { CompanyReportSection, companyReportSections, hasReportGrants } from '../domain/company-reports.navigation';
 import { reportName, reportStatus } from '../domain/company-report-display';
-import { Format, currentScope } from '../domain/platform-reports.models';
+import { Format } from '../domain/platform-reports.models';
 import { CompanyReportsApi } from '../infrastructure/company-reports-api';
 import { CompanyReportTableComponent } from './company-report-table.component';
 
-type FilterDraft = { from: string; to: string; employeeId: string; departmentId: number | null; status: string; limit: number };
-const freshFilters = (): FilterDraft => ({ from: '', to: '', employeeId: '', departmentId: null, status: '', limit: 1000 });
+import { SalarySummaryReportComponent } from './salary-summary-report.component';
+
+type FilterDraft = { from: string; to: string; employeeId: string; departmentId: number | null; status: string; limit: number; days: number | null };
+const freshFilters = (): FilterDraft => ({ from: '', to: '', employeeId: '', departmentId: null, status: '', limit: 1000, days: null });
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 const day = 86400000;
 
 @Component({
   standalone: true,
-  imports: [FormsModule, RouterLink, DatePipe, DecimalPipe, NgTemplateOutlet, ComponentCardComponent,
-    PageBreadcrumbComponent, CompanyReportTableComponent],
+  imports: [FormsModule, RouterLink, DatePipe, DecimalPipe, KeyValuePipe, NgTemplateOutlet, ComponentCardComponent,
+    PageBreadcrumbComponent, CompanyReportTableComponent, SalarySummaryReportComponent],
   styleUrl: './platform-reports.css',
   templateUrl: './company-reports.component.html',
 })
@@ -97,10 +99,8 @@ export class CompanyReportsComponent {
       }
       this.section.set(section);
       if (section.view === 'dashboard') {
-        const { from, to } = currentScope();
-        this.filters = { ...this.filters, from, to };
         this.loadDashboard();
-      } else {
+      } else if (section.view !== 'annual' && section.view !== 'centers') {
         this.refresh();
       }
     });
@@ -283,6 +283,11 @@ export class CompanyReportsComponent {
     const employeeId = keys.includes('employeeId') ? values.employeeId.trim() || undefined : undefined;
     const departmentId = keys.includes('departmentId') ? values.departmentId ?? undefined : undefined;
     const status = keys.includes('status') ? values.status.trim().toUpperCase() || undefined : undefined;
+    const days = keys.includes('days') ? values.days ?? undefined : undefined;
+    if (days !== undefined && (!Number.isInteger(days) || days < 1 || days > 365)) {
+      this.error.set($localize`:@@reports-contract-days-validation:Enter a whole number of days from 1 to 365.`);
+      return null;
+    }
     const limit = includeLimit ? values.limit : undefined;
     if ((from && to && from > to) || (employeeId && !uuid.test(employeeId))
       || (departmentId !== undefined && (!Number.isInteger(departmentId) || departmentId < 1 || departmentId > 2147483647))
@@ -290,7 +295,7 @@ export class CompanyReportsComponent {
       this.error.set($localize`:@@reports-filter-validation:Check the date range, worker and department IDs, and row limit.`);
       return null;
     }
-    return { from, to, employeeId, departmentId, status, limit };
+    return { from, to, employeeId, departmentId, status, limit, days };
   }
 
   private reset() {

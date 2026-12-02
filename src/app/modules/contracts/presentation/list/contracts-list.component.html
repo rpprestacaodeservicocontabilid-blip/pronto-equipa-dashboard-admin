@@ -17,7 +17,7 @@
       }
     </div>
     <div class="mb-5 grid gap-5 xl:grid-cols-2">
-      <app-component-card i18n-title="@@contracts-upcoming-expirations" i18n-desc="@@contracts-active-contracts-ending-within-30-days" title="Upcoming expirations" desc="Active contracts ending within 30 days.">
+      <app-component-card i18n-title="@@contracts-upcoming-expirations" title="Upcoming expirations">
         <ul class="divide-y divide-gray-200 dark:divide-gray-800">
           @for (contract of upcoming(); track contract.id) {
             <li class="flex justify-between gap-3 py-2 text-sm">
@@ -25,6 +25,18 @@
               <span class="text-gray-600 dark:text-gray-400">{{ formatDate(contract.endDate) }}</span>
             </li>
           } @empty { <li class="text-sm text-gray-600 dark:text-gray-400"><ng-container i18n="@@contracts-no-upcoming-expirations">No upcoming expirations.</ng-container></li> }
+        </ul>
+      </app-component-card>
+      <app-component-card i18n-title="@@contracts-overdue-terms" title="Overdue contract terms">
+        <ul class="divide-y divide-gray-200 dark:divide-gray-800">
+          @for (contract of overdue(); track contract.id) {
+            <li class="flex justify-between gap-3 py-2 text-sm">
+              <a class="text-brand-600 dark:text-brand-400" [routerLink]="['/contracts', context.company.id, 'details', contract.id]">{{ contract.contractNumber }}</a>
+              <span class="text-warning-700 dark:text-warning-400"><ng-container i18n="@@contracts-days-overdue">{{ -daysToEnd(contract) }} days overdue</ng-container></span>
+            </li>
+          } @empty {
+            <li class="text-sm text-gray-600 dark:text-gray-400" i18n="@@contracts-no-overdue-terms">No overdue contract terms.</li>
+          }
         </ul>
       </app-component-card>
       <app-component-card i18n-title="@@contracts-contracts-by-type" title="Contracts by type">
@@ -43,6 +55,21 @@
   }
 
   <app-component-card [title]="view === 'dashboard' ? recentTitle : names[view]">
+    @if (employeeFilter()) {
+      <div class="mb-4 flex flex-wrap items-center gap-3 text-sm">
+        <span i18n="@@contracts-employee-filter-active">Showing contracts for the selected employee.</span>
+        <a class="action" [routerLink]="['/contracts', context.company.id, 'all']" i18n="@@contracts-clear-employee-filter">Clear employee filter</a>
+      </div>
+    }
+    @if (view === 'expiring' && context.permissions.includes('contracts.types.manage')) {
+      <form class="mb-5 flex flex-wrap items-end gap-3" (ngSubmit)="savePolicy()">
+        <label class="field"><ng-container i18n="@@contracts-expiration-windows">Alert windows in days</ng-container>
+          <input class="control" name="windows" maxlength="60" [(ngModel)]="policyDraft" [disabled]="savingPolicy()" />
+        </label>
+        <button class="action" [disabled]="savingPolicy()" i18n="@@contracts-save-expiration-windows">Save alert windows</button>
+      </form>
+      @if (policyError()) { <p role="alert" class="feedback mb-3">{{ policyError() }}</p> }
+    }
     @if (view !== 'dashboard') {
       <div class="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <label class="field"><ng-container i18n="@@contracts-search">Search</ng-container><input i18n-placeholder="@@contracts-contract-number-or-employee" class="control" type="search" maxlength="100" placeholder="Contract number or employee" [ngModel]="search()" (ngModelChange)="search.set($event); page.set(1)" /></label>
@@ -71,7 +98,10 @@
         @if (view === 'expiring') {
           <label class="field"><ng-container i18n="@@contracts-ending-within">Ending within</ng-container>
             <select class="control" [ngModel]="expiryDays()" (ngModelChange)="expiryDays.set($event); page.set(1)">
-              <option [ngValue]="30"><ng-container i18n="@@contracts-30-days">30 days</ng-container></option><option [ngValue]="15"><ng-container i18n="@@contracts-15-days">15 days</ng-container></option><option [ngValue]="7"><ng-container i18n="@@contracts-7-days">7 days</ng-container></option>
+              <option [ngValue]="null" i18n="@@contracts-all-expiration-windows">All windows</option>
+              @for (days of windows(); track days) {
+                <option [ngValue]="days" i18n="@@contracts-window-days">{{ days }} days</option>
+              }
             </select>
           </label>
         } @else {

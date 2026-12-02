@@ -13,6 +13,7 @@ import { PayrollProgress, RUN_TITLES, RunAction } from '../domain/payroll.models
 import { canCreatePayrollRun, HISTORY_READ, PAYMENTS_PREPARE, PAYMENTS_READ, PayrollSection, PayrollTab, SENSITIVE_RESULTS } from '../domain/payroll-sections';
 import { PayrollApi } from '../infrastructure/payroll-api.service';
 import { PayrollEvidenceComponent } from './payroll-evidence.component';
+import { PayrollPreparationComponent } from './payroll-preparation.component';
 import { payrollQuery } from './payroll-ui';
 
 const TABS: { id: PayrollTab; title: string; grants?: string[] }[] = [
@@ -33,13 +34,14 @@ const MESSAGES: Partial<Record<RunAction, string>> = {
   approve: $localize`:@@payroll-notice-approved:Approval recorded.`,
   reject: $localize`:@@payroll-notice-rejected:Run rejected.`,
   close: $localize`:@@payroll-notice-closed:Payroll run closed.`,
+  annul: $localize`:@@payroll-notice-annulled:Payroll closing annulled.`,
   cancel: $localize`:@@payroll-notice-cancelled:Run cancelled.`,
   'payment-instructions': $localize`:@@payroll-notice-payments-prepared:Payment instructions prepared.`,
 };
 
 @Component({
   selector: 'app-payroll-run', standalone: true,
-  imports: [FormsModule, RouterLink, ComponentCardComponent, PayrollEvidenceComponent], templateUrl: './payroll-run.component.html',
+  imports: [FormsModule, RouterLink, ComponentCardComponent, PayrollEvidenceComponent, PayrollPreparationComponent], templateUrl: './payroll-run.component.html',
 })
 export class PayrollRunComponent {
   readonly context = input.required<CompanyWorkspace>();
@@ -61,6 +63,7 @@ export class PayrollRunComponent {
   protected readonly notice = signal('');
   protected readonly confirmation = signal<PayrollAction | null>(null);
   protected readonly evidenceRevision = signal(0);
+  protected readonly showPreparation = signal(false);
   protected readonly date = payrollDate;
   protected readonly label = payrollLabel;
   protected readonly refreshingLabel = $localize`:@@payroll-refreshing:Refreshing…`;
@@ -165,11 +168,11 @@ export class PayrollRunComponent {
       return;
     }
     if (!this.actions().includes(action)) return;
-    const reason = action.id === 'reject' ? this.reason.trim() : undefined;
-    if (action.id === 'reject' && !reason) return;
+    const reason = this.reason.trim();
+    if (reason.length < (action.reasonMin ?? 0)) return;
     this.busy.set(true);
     this.failure.set('');
-    this.api.runAction(this.context().company.id, run, action.id, reason).pipe(
+    this.api.runAction(this.context().company.id, run, action.id, action.reasonMin ? reason : undefined).pipe(
       takeUntilDestroyed(this.destroyRef), finalize(() => this.busy.set(false)),
     ).subscribe({
       next: () => {

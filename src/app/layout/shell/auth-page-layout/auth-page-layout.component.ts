@@ -1,15 +1,13 @@
 import { Component } from '@angular/core';
 import { activeLocale, LANGUAGES, selectLocale } from '../../../core/i18n/locale';
-import { GridShapeComponent } from '../../../shared/components/common/grid-shape/grid-shape.component';
 import { RouterModule } from '@angular/router';
-import { ThemeToggleTwoComponent } from '../../../shared/components/common/theme-toggle-two/theme-toggle-two.component';
+import { AppearancePickerComponent } from '../../../shared/components/common/appearance-picker/appearance-picker.component';
 
 @Component({
   selector: 'app-auth-page-layout',
   imports: [
-    GridShapeComponent,
     RouterModule,
-    ThemeToggleTwoComponent
+    AppearancePickerComponent
   ],
   templateUrl: './auth-page-layout.component.html',
   styles: ``
